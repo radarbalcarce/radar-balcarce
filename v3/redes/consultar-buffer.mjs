@@ -3,7 +3,7 @@
 import { pedir, canales } from '../../redes/buffer.mjs';
 
 const ver = (x) => JSON.stringify(x, null, 0);
-const lista = await canales();
+const lista = (await canales()).canales ?? [];
 console.log('canales:', ver(lista));
 const campos = await pedir('query { __schema { queryType { fields { name args { name type { name kind ofType { name kind ofType { name kind } } } } } } } }');
 const q = campos.datos?.__schema?.queryType?.fields ?? [];
