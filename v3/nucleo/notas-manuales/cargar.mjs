@@ -24,14 +24,14 @@ export function sqlDeNota(n, ahora = new Date().toISOString()) {
   // `redes` opcional en el JSON (21/11/2026): { lista: ['posteo','historia'], menciones: ['@cuenta'] }. Sin él, la nota queda sólo en la web.
   const lista = (n.redes?.lista ?? []).filter((c) => ['posteo', 'historia', 'reel'].includes(c));
   const menciones = (n.redes?.menciones ?? []).filter((m) => /^@[\w.]{2,30}$/.test(m));
-  const redes = { eleccion: lista.length ? (lista.length === 3 ? 'todo' : 'posteo-historia') : 'solo-web', lista, confirmada: true, elegida: ahora, ...(menciones.length ? { menciones } : {}) };
+  const redes = { eleccion: lista.length ? (lista.length === 3 ? 'todo' : 'posteo-historia') : 'solo-web', lista, confirmada: true, elegida: ahora, ...(lista.length ? { forzada: n.redes?.forzada === true, pedida: ahora } : {}), ...(menciones.length ? { menciones } : {}) };
   const columnas = 'id, historia_id, creada, titulo, bajada, cuerpo, seccion, en_dos_lineas, ficha, no_publicar, verificacion, foto, fuentes, fecha_hecho, firma, pedidos, estado, origen, slug, publicada_en, redes';
   const valores = [
     q(n.id), q(`redaccion-${n.id}`), q(ahora), q(n.titulo), q(n.bajada), j(n.cuerpo), q(n.seccion), q(n.enDosLineas ?? ''), j(ficha), 'NULL',
     j({ oracionesQuitadas: [], reescrita: false, propia: true }), n.foto ? j(n.foto) : 'NULL', j(n.fuentes ?? []), q(ahora), q(n.firma), '0', q('publicada'), q('redaccion'), q(corte), q(ahora), j(redes),
   ].join(', ');
   // Si la nota ya existe se actualiza el texto, la foto y la firma, pero NO su fecha, su estado, su dirección ni lo que ya se eligió para las redes.
-  const actualiza = 'titulo = excluded.titulo, bajada = excluded.bajada, cuerpo = excluded.cuerpo, seccion = excluded.seccion, en_dos_lineas = excluded.en_dos_lineas, ficha = excluded.ficha, foto = excluded.foto, fuentes = excluded.fuentes, firma = excluded.firma';
+  const actualiza = 'titulo = excluded.titulo, bajada = excluded.bajada, cuerpo = excluded.cuerpo, seccion = excluded.seccion, en_dos_lineas = excluded.en_dos_lineas, ficha = excluded.ficha, foto = excluded.foto, fuentes = excluded.fuentes, firma = excluded.firma' + (lista.length && n.redes?.reenviar === true ? ', redes = excluded.redes' : '');
   const sql = [`INSERT INTO notas (${columnas}) VALUES (${valores}) ON CONFLICT(id) DO UPDATE SET ${actualiza};`];
   // Las imágenes que van entre los párrafos (despuesDe = después de qué párrafo) viven en sitio_notas.extra, como en la nota del media kit.
   // Un video PROPIO de YouTube (canal de Radar o de Se hace; Hernán, 17/11) va en el mismo lugar: sólo el id de 11 caracteres, nunca una dirección ni HTML.
