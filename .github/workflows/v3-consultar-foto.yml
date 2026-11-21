@@ -31,3 +31,4 @@ jobs:
           test -n "$DB" || { echo "No encuentro la base radar-nucleo"; exit 1; }
           printf 'name = "consulta"\ncompatibility_date = "2026-10-01"\n[[d1_databases]]\nbinding = "DB"\ndatabase_name = "radar-nucleo"\ndatabase_id = "%s"\n' "$DB" > wrangler.generado.toml
           npx --yes wrangler@4.139.0 d1 execute radar-nucleo --remote --config wrangler.generado.toml --command="SELECT id, titulo, foto, verificacion, creada, publicada_en FROM notas WHERE id = '$NOTA_ID';"
+          npx --yes wrangler@4.139.0 d1 execute radar-nucleo --remote --config wrangler.generado.toml --command="SELECT pieza, dia, estado, simulado, duracion, acciones FROM piezas WHERE pieza LIKE '%' || '$NOTA_ID' || '%' OR pieza LIKE 'reel-nota-%' ORDER BY id DESC LIMIT 5;"
