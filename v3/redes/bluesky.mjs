@@ -141,7 +141,15 @@ export function crearClienteBluesky({ handle = HANDLE_BLUESKY, password, fetchFn
       if (video.bytes.length > MAXIMO_VIDEO_BLUESKY_BYTES) throw new ErrorSocial(`el video pesa ${video.bytes.length} bytes (tope prudente ${MAXIMO_VIDEO_BLUESKY_BYTES})`, { red: 'bluesky' });
       if (duracion != null && duracion > MAXIMO_VIDEO_BLUESKY_SEG) throw new ErrorSocial(`el video dura ${Math.round(duracion)} s (tope ${MAXIMO_VIDEO_BLUESKY_SEG})`, { red: 'bluesky' });
       // El DID del PDS sale del documento DID de la sesión; si no viene, o el servicio no lo acepta, se prueba con el host del servicio (bsky.social).
-      const hostDelPds = (() => { try { const s = (sesion.didDoc?.service ?? []).find((x) => x.type === 'AtprotoPersonalDataServer' || String(x.id).endsWith('#atproto_pds')); return s ? new URL(s.serviceEndpoint).host : null; } catch { return null; } })();
+      let hostDelPds = (() => { try { const s = (sesion.didDoc?.service ?? []).find((x) => x.type === 'AtprotoPersonalDataServer' || String(x.id).endsWith('#atproto_pds')); return s ? new URL(s.serviceEndpoint).host : null; } catch { return null; } })();
+      // Sin documento DID en la sesión (pasó el 21/11/2026: «should be the user's PDS DID did:web:auriporia…»), se lee del directorio público de did:plc.
+      if (!hostDelPds && /^did:plc:[a-z0-9]+$/.test(String(sesion.did ?? ''))) {
+        try {
+          const d = await (await fetchFn(`https://plc.directory/${sesion.did}`, { signal: AbortSignal.timeout(15_000) })).json();
+          const s = (d?.service ?? []).find((x) => x.type === 'AtprotoPersonalDataServer' || String(x.id).endsWith('#atproto_pds'));
+          if (s?.serviceEndpoint) hostDelPds = new URL(s.serviceEndpoint).host;
+        } catch { /* se sigue con el host del servicio */ }
+      }
       const candidatos = [...new Set([hostDelPds, new URL(servicio).host].filter(Boolean))];
       // Un token por cada candidato (el DID del PDS y bsky.social). El servicio de video contesta 401 si el token es para otro DID: se prueba con el siguiente (21/11/2026: salió 401 en el reel de Pronto/Levain).
       const tokens = [];
