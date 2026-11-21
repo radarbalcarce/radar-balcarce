@@ -28,8 +28,8 @@ if (orgId && q.some((f) => f.name === 'posts')) {
   const ids = lista.filter((c) => ['youtube', 'tiktok', 'twitter'].includes(c.servicio)).map((c) => c.id);
   const intentos = [`{ organizationId: "${orgId}", filter: { channelIds: [${ids.map((x) => '"' + x + '"').join(',')}] } }`, `{ organizationId: "${orgId}" }`];
   for (const forma of intentos) {
-    const r = await pedir(`query { posts(input: ${forma}, first: 40) { edges { node { ${selSinError}${selError} } } } }`);
-    console.log('posts:', r.ok ? ver((r.datos?.posts?.edges ?? []).map((e) => e.node)) : r.motivo);
+    const r = await pedir(`query { posts(input: ${forma}, first: 100) { edges { node { ${selSinError}${selError} } } } }`);
+    const nodos = (r.datos?.posts?.edges ?? []).map((e) => e.node); const cuenta = {}; for (const n of nodos) { const k = `${(n.createdAt ?? '').slice(0, 10)} ${(lista.find((c) => c.id === n.channelId) ?? {}).servicio} ${n.status}`; cuenta[k] = (cuenta[k] ?? 0) + 1; } console.log('resumen:', ver(cuenta)); console.log('posts:', r.ok ? ver(nodos.map((x) => ({ s: x.status, c: x.channelId.slice(-4), t: (x.text ?? '').slice(0, 40), e: x.error?.message?.slice(0, 60) }))) : r.motivo);
     if (r.ok) break;
   }
 }
