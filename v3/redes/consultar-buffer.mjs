@@ -18,9 +18,18 @@ if (orgId && q.some((f) => f.name === 'posts')) {
   console.log('campos de Post:', ver(t2.datos?.__type?.fields?.map((f) => f.name)));
   const campos2 = (t2.datos?.__type?.fields ?? []).map((f) => f.name).filter((n) => ['id', 'status', 'text', 'channelId', 'service', 'dueAt', 'sentAt', 'createdAt', 'error', 'errorMessage', 'externalLink', 'statusMessage'].includes(n));
   const sel = campos2.length ? campos2.join(' ') : 'id status';
-  for (const forma of [`{ organizationId: "${orgId}" }`, `{ organizationId: "${orgId}", first: 40 }`]) {
-    const r = await pedir(`query { posts(input: ${forma}) { edges { node { ${sel} } } } }`);
-    console.log('posts', forma.includes('first') ? '(40)' : '', ':', r.ok ? ver(r.datos?.posts?.edges?.slice(0, 40).map((e) => e.node)) : r.motivo);
+  const tipoError = await pedir('query { __type(name: "PostPublishingError") { fields { name } } }');
+  const camposError = (tipoError.datos?.__type?.fields ?? []).map((f) => f.name);
+  console.log('campos del error:', ver(camposError));
+  const filtro = await pedir('query { __type(name: "PostsFilter") { inputFields { name } } }');
+  console.log('PostsFilter:', ver(filtro.datos?.__type?.inputFields?.map((f) => f.name)));
+  const selSinError = sel.split(' ').filter((n) => n !== 'error').join(' ');
+  const selError = camposError.includes('message') ? ' error { message }' : (camposError.length ? ` error { ${camposError[0]} }` : '');
+  const ids = lista.filter((c) => ['youtube', 'tiktok', 'twitter'].includes(c.servicio)).map((c) => c.id);
+  const intentos = [`{ organizationId: "${orgId}", filter: { channelIds: [${ids.map((x) => '"' + x + '"').join(',')}] } }`, `{ organizationId: "${orgId}" }`];
+  for (const forma of intentos) {
+    const r = await pedir(`query { posts(input: ${forma}, first: 40) { edges { node { ${selSinError}${selError} } } } }`);
+    console.log('posts:', r.ok ? ver((r.datos?.posts?.edges ?? []).map((e) => e.node)) : r.motivo);
     if (r.ok) break;
   }
 }
