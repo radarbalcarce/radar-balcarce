@@ -116,3 +116,8 @@ test('los colores por sección son los mismos de base.mjs (--s-<ranura>)', () =>
 test('resumen en palabras', () => {
   assert.match(resumenDelGrafico(linea()), /^Precio del litro de nafta\. Gráfico de línea con 4 datos\. Ene: \$ 1\.000;/);
 });
+
+test('la tabla escondida del gráfico no ensancha la página en el celular (21/11/2026): el contenedor la recorta', async () => {
+  const { ESTILOS_GRAFICO_NOTA } = await import('./grafico-nota.mjs');
+  assert.match(ESTILOS_GRAFICO_NOTA, /\.gn\{[^}]*position:relative[^}]*overflow:hidden/);
+});
