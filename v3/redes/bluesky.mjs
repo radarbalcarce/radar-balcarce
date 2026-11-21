@@ -153,13 +153,14 @@ export function crearClienteBluesky({ handle = HANDLE_BLUESKY, password, fetchFn
       const candidatos = [...new Set([hostDelPds, new URL(servicio).host].filter(Boolean))];
       // Un token por cada candidato (el DID del PDS y bsky.social). El servicio de video contesta 401 si el token es para otro DID: se prueba con el siguiente (21/11/2026: salió 401 en el reel de Pronto/Levain).
       const tokens = [];
+      const diag = [`candidatos=${candidatos.join('|')}`, `plc=${hostDelPds ?? 'no'}`];
       let ultimo = null;
       for (const host of candidatos) {
         try {
           const exp = Math.floor(ahora().getTime() / 1000) + 30 * 60;
           const token = (await consultar(servicio, 'com.atproto.server.getServiceAuth', { aud: `did:web:${host}`, lxm: 'com.atproto.repo.uploadBlob', exp: String(exp) }))?.token;
           if (token) tokens.push(token);
-        } catch (e) { ultimo = e; }
+        } catch (e) { ultimo = e; diag.push(`${host}: ${String(e?.message ?? e).slice(0, 80)}`); }
       }
       if (!tokens.length) throw ultimo ?? new ErrorSocial('Bluesky no dio el token de servicio para subir el video', { red: 'bluesky' });
       const nombre = String(video.nombre || 'video.mp4').replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 80);
@@ -173,7 +174,7 @@ export function crearClienteBluesky({ handle = HANDLE_BLUESKY, password, fetchFn
       let subida = null;
       try { subida = await rs.json(); } catch { /* sin cuerpo */ }
       // 409 «already_exists»: el mismo video ya se subió (reintento): trae el jobId del trabajo que ya está andando.
-      if (!rs.ok && !(rs.status === 409 && subida?.jobId)) throw new ErrorSocial(limpio(`Bluesky uploadVideo: HTTP ${rs.status} ${subida?.error ?? ''} ${subida?.message ?? ''}`.trim()).slice(0, 300), { http: rs.status, red: 'bluesky' });
+      if (!rs.ok && !(rs.status === 409 && subida?.jobId)) throw new ErrorSocial(limpio(`Bluesky uploadVideo: HTTP ${rs.status} ${subida?.error ?? ''} ${subida?.message ?? ''} [${diag.join('; ')}]`.trim()).slice(0, 500), { http: rs.status, red: 'bluesky' });
       let estado = subida?.jobStatus ?? (subida?.jobId ? { jobId: subida.jobId, state: subida.state } : null);
       if (!estado?.jobId) throw new ErrorSocial('Bluesky no devolvió el trabajo de video', { red: 'bluesky' });
       for (let i = 0; !(estado.state === 'JOB_STATE_COMPLETED' && estado.blob); i++) {
