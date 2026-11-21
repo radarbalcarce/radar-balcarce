@@ -1,0 +1,22 @@
+# Sólo LEE de Buffer: canales y estado de los posteos recientes (por qué YouTube no mostraba nada). No publica ni borra. A mano.
+name: 'Radar 3.0: consultar Buffer'
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  consultar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Leer Buffer
+        run: node v3/redes/consultar-buffer.mjs
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
