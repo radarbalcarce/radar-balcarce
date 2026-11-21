@@ -78,3 +78,12 @@ test('sqlDeNota: un `grafico` válido va a ficha.grafico; uno roto frena la carg
   assert.throws(() => sqlDeNota({ ...base, grafico: { ...grafico, datos: grafico.datos.slice(0, 2) } }), /pocas-filas/);
   assert.doesNotMatch(sqlDeNota(base), /grafico/);
 });
+
+test('redes opcional: la lista y las menciones válidas se guardan; sin él, sólo la web', async () => {
+  const { sqlDeNota } = await import('./cargar.mjs');
+  const base = { id: 'abc1234', titulo: 'Un título', bajada: 'b', seccion: 'Balcarce', firma: 'Hernán Accomo', cuerpo: ['a', 'b', 'c'] };
+  const con = sqlDeNota({ ...base, redes: { lista: ['posteo', 'historia', 'x'], menciones: ['@levain.bce', 'malo'] } });
+  assert.match(String(con), /"lista":\["posteo","historia"\]/);
+  assert.match(String(con), /"menciones":\["@levain\.bce"\]/);
+  assert.match(String(sqlDeNota(base)), /"eleccion":"solo-web"/);
+});

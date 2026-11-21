@@ -21,7 +21,10 @@ export function sqlDeNota(n, ahora = new Date().toISOString()) {
     if (!g.grafico) throw new Error(`gráfico inválido (${g.motivo})`);
     ficha.grafico = g.grafico;
   }
-  const redes = { eleccion: 'solo-web', lista: [], confirmada: true, elegida: ahora };
+  // `redes` opcional en el JSON (21/11/2026): { lista: ['posteo','historia'], menciones: ['@cuenta'] }. Sin él, la nota queda sólo en la web.
+  const lista = (n.redes?.lista ?? []).filter((c) => ['posteo', 'historia', 'reel'].includes(c));
+  const menciones = (n.redes?.menciones ?? []).filter((m) => /^@[\w.]{2,30}$/.test(m));
+  const redes = { eleccion: lista.length ? (lista.length === 3 ? 'todo' : 'posteo-historia') : 'solo-web', lista, confirmada: true, elegida: ahora, ...(menciones.length ? { menciones } : {}) };
   const columnas = 'id, historia_id, creada, titulo, bajada, cuerpo, seccion, en_dos_lineas, ficha, no_publicar, verificacion, foto, fuentes, fecha_hecho, firma, pedidos, estado, origen, slug, publicada_en, redes';
   const valores = [
     q(n.id), q(`redaccion-${n.id}`), q(ahora), q(n.titulo), q(n.bajada), j(n.cuerpo), q(n.seccion), q(n.enDosLineas ?? ''), j(ficha), 'NULL',
