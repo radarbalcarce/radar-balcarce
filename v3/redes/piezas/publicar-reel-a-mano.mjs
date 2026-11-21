@@ -99,6 +99,7 @@ export function accionesDeLaPieza(def) {
   return [
     ...def.redes.map((red) => ({ clave: `${red}:REELS`, red, tipo: 'REELS' })),
     ...(def.historias.length ? def.redes.map((red) => ({ clave: `${red}:STORIES`, red, tipo: 'STORIES' })) : []),
+    ...(def.historiaDeVideo ? def.redes.map((red) => ({ clave: `${red}:HISTORIA-VIDEO`, red, tipo: 'STORIES-VIDEO' })) : []),
     ...def.buffer.map((red) => ({ clave: red, red, tipo: 'VIDEO', buffer: true })),
   ];
 }
@@ -188,6 +189,12 @@ export async function publicarReelAMano({ def, carpeta, publicar = false, solo =
     if (await reelYaPublicado(cliente, a.red, def.nombre, log)) { poner(a, { estado: 'ya-publicada' }); continue; }
     const [r] = await publicarPieza({ cliente, mp4, acciones: [{ red: a.red, tipo: 'REELS', pie: textos[a.red] }], tapaMs: def.tapaMs ?? 300, tapa, sinToken: sinSecreto });
     poner(a, { estado: r.estado, id: r.id ?? null, url: r.url, error: r.error });
+  }
+
+  // 1b. El mismo reel como historia de VIDEO (con su voz), en cada red (21/11/2026, Hernán: «los reels siempre salen como historias también»; nunca una historia sin audio).
+  for (const a of hacer.filter((x) => x.tipo === 'STORIES-VIDEO')) {
+    const [r] = await publicarPieza({ cliente, mp4, acciones: [{ red: a.red, tipo: 'STORIES' }], sinToken: sinSecreto });
+    poner(a, { estado: r.estado, id: r.id ?? null, error: r.error });
   }
 
   // 2. Las historias: una imagen por lámina (JPEG público), en cada red.

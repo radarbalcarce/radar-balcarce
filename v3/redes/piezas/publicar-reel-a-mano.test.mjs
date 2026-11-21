@@ -47,7 +47,7 @@ test('enlaces: Facebook y YouTube llevan la nota con su origen; Instagram y TikT
 
 test('las acciones: reel e historia en Facebook e Instagram y los tres canales de Buffer; SOLO elige y rechaza lo que no existe', () => {
   const todas = accionesDeLaPieza(def);
-  assert.deepEqual(todas.map((a) => a.clave), ['facebook:REELS', 'instagram:REELS', 'facebook:STORIES', 'instagram:STORIES', 'tiktok', 'youtube', 'x']);
+  assert.deepEqual(todas.map((a) => a.clave), ['facebook:REELS', 'instagram:REELS', 'facebook:HISTORIA-VIDEO', 'instagram:HISTORIA-VIDEO', 'tiktok', 'youtube', 'x']);
   assert.deepEqual(elegirAcciones(todas, 'instagram:REELS, x').map((a) => a.clave), ['instagram:REELS', 'x']);
   assert.equal(elegirAcciones(todas, '').length, 7);
   assert.throws(() => elegirAcciones(todas, 'threads'), /no tiene/);
@@ -117,23 +117,19 @@ test('ENSAYO (publicar no): anota todo como «simulada» y no llama a nadie', as
   assert.equal(m.buffer.length, 0);
 });
 
-test('PUBLICAR: reel con tapa y texto en Facebook e Instagram, historia de IMAGEN (no el video) y los tres canales de Buffer con el mismo mp4', async () => {
+test('PUBLICAR: reel con tapa y texto en Facebook e Instagram, historia con el MISMO video y los tres canales de Buffer con el mismo mp4', async () => {
   const m = mundo();
   const r = await publicarReelAMano({ def, carpeta: CARPETA, publicar: true, deps: m.deps });
-  assert.deepEqual(r.acciones.map((a) => `${a.clave}=${a.estado}`), ['facebook:REELS=ok', 'instagram:REELS=ok', 'facebook:STORIES=ok', 'instagram:STORIES=ok', 'tiktok=ok', 'youtube=ok', 'x=ok']);
+  assert.deepEqual(r.acciones.map((a) => `${a.clave}=${a.estado}`), ['facebook:REELS=ok', 'instagram:REELS=ok', 'facebook:HISTORIA-VIDEO=ok', 'instagram:HISTORIA-VIDEO=ok', 'tiktok=ok', 'youtube=ok', 'x=ok']);
   const fb = m.cliente.llamadas.find((l) => l.fb === 'REELS');
   assert.equal(fb.tapa, true);
   assert.equal(fb.bytes, fs.statSync(path.join(CARPETA, def.video)).size);
   assert.equal(fb.pie, r.textos.facebook);
   assert.equal(m.cliente.llamadas.find((l) => l.ig === 'REELS').pie, r.textos.instagram);
-  assert.ok(!m.cliente.llamadas.some((l) => l.fb === 'STORIES' || l.ig === 'STORIES'), 'la historia no es el video');
-  // historia de Instagram: contenedor STORIES con la imagen y publicación
-  assert.ok(m.cliente.llamadas.some((l) => l.camino === 'ig1/media' && l.params.media_type === 'STORIES' && /\.jpg$/.test(l.params.image_url)));
-  assert.ok(m.cliente.llamadas.some((l) => l.camino === 'ig1/media_publish'));
-  // historia de Facebook: foto sin publicar + photo_stories
-  assert.ok(m.cliente.llamadas.some((l) => l.camino === 'PAG/photos' && l.params.published === 'false'));
-  assert.ok(m.cliente.llamadas.some((l) => l.camino === 'PAG/photo_stories' && l.params.photo_id === 'foto1'));
-  // Buffer: el mp4 se sube una sola vez, tres canales, con su texto; YouTube con el título entero
+  // la historia es el MISMO video con su voz (nunca una historia sin audio): una llamada STORIES por red con el mp4
+  assert.ok(m.cliente.llamadas.some((l) => l.fb === 'STORIES' && l.bytes === fs.statSync(path.join(CARPETA, def.video)).size));
+  assert.ok(m.cliente.llamadas.some((l) => l.ig === 'STORIES'));
+  assert.ok(!m.cliente.llamadas.some((l) => l.camino === 'PAG/photo_stories'), 'no hay historia de imagen');
   assert.equal(m.subidas.filter((s) => s.video).length, 1);
   assert.deepEqual(m.buffer.map((b) => b.redes[0]), ['tiktok', 'youtube', 'x']);
   assert.equal(m.buffer.find((b) => b.redes[0] === 'youtube').titulo, r.textos.youtubeTitulo);
@@ -153,10 +149,10 @@ test('una falla a medias queda anotada y no frena a las demás; SOLO reintenta �
   const m = mundo({ fallar: ['fb-reel', 'PAG/photo_stories', 'tiktok'] });
   const r = await publicarReelAMano({ def, carpeta: CARPETA, publicar: true, deps: m.deps });
   const est = Object.fromEntries(r.acciones.map((a) => [a.clave, a.estado]));
-  assert.deepEqual(est, { 'facebook:REELS': 'error', 'instagram:REELS': 'ok', 'facebook:STORIES': 'error', 'instagram:STORIES': 'ok', tiktok: 'error', youtube: 'ok', x: 'ok' });
+  assert.deepEqual(est, { 'facebook:REELS': 'error', 'instagram:REELS': 'ok', 'facebook:HISTORIA-VIDEO': 'error', 'instagram:HISTORIA-VIDEO': 'ok', tiktok: 'error', youtube: 'ok', x: 'ok' });
   assert.match(r.acciones.find((a) => a.clave === 'tiktok').error, /canal caído/);
   const otra = mundo();
-  const r2 = await publicarReelAMano({ def, carpeta: CARPETA, publicar: true, solo: 'facebook:REELS,facebook:STORIES,tiktok', deps: otra.deps });
+  const r2 = await publicarReelAMano({ def, carpeta: CARPETA, publicar: true, solo: 'facebook:REELS,facebook:HISTORIA-VIDEO,tiktok', deps: otra.deps });
   assert.deepEqual(r2.acciones.map((a) => a.estado), ['ok', 'ok', 'ok']);
   assert.ok(!otra.cliente.llamadas.some((l) => l.ig || l.camino === 'ig1/media'));
   assert.deepEqual(otra.buffer.map((b) => b.redes[0]), ['tiktok']);
@@ -165,7 +161,7 @@ test('una falla a medias queda anotada y no frena a las demás; SOLO reintenta �
 test('si no se puede subir la imagen de la historia, falla la historia y el reel sale igual', async () => {
   const m = mundo();
   m.deps.subirImagen = async () => { throw new Error('R2 caído'); };
-  const r = await publicarReelAMano({ def, carpeta: CARPETA, publicar: true, solo: 'instagram:REELS,instagram:STORIES', deps: m.deps });
+  const r = await publicarReelAMano({ def: { ...def, historias: ['historia-1.png'], historiaDeVideo: false }, carpeta: CARPETA, publicar: true, solo: 'instagram:REELS,instagram:STORIES', deps: m.deps });
   assert.deepEqual(r.acciones.map((a) => a.estado), ['ok', 'error']);
   assert.match(r.acciones[1].error, /R2 caído/);
 });
