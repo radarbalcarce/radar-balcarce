@@ -1,0 +1,67 @@
+# Publica UN reel ya renderizado (mp4 con voz) y su historia de imagen, a mano: Facebook e Instagram (reel con tapa e historia) y TikTok, YouTube Shorts y X por Buffer.
+# No dibuja, no pide voz ni IA: el mp4, la tapa y las imágenes están en v3/redes/piezas/reels-a-mano/<pieza>/ (primer uso: pronto-levain). Programa: v3/redes/piezas/publicar-reel-a-mano.mjs.
+# Dos pasos, siempre en este orden y con el OK de una persona entre uno y otro:
+#   1. publicar = no   ENSAYO: arma y revisa los textos y muestra qué HABRÍA publicado. No usa ninguna clave.
+#   2. publicar = si   PUBLICA DE VERDAD. Pide la nota ya publicada. Lo que ya salió no se repite; si algo falla a medias, el programa lo dice y se reintenta sólo eso con «solo».
+name: 'Radar 3.0: reel a mano (ensayo y publicación)'
+
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: 'PUBLICAR DE VERDAD. Sólo con la nota publicada, el ensayo visto y el OK de una persona. «no» = sólo muestra qué publicaría'
+        type: choice
+        options: ['no', 'si']
+        default: 'no'
+      pieza:
+        description: 'La carpeta de v3/redes/piezas/reels-a-mano/ (por defecto, pronto-levain)'
+        type: string
+        default: 'pronto-levain'
+      solo:
+        description: 'Reintentar sólo estas acciones, separadas por coma (facebook:REELS, instagram:REELS, facebook:STORIES, instagram:STORIES, tiktok, youtube, x). Vacío = todas'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v3-reel-a-mano
+  cancel-in-progress: false
+
+jobs:
+  reel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TZ: America/Argentina/Buenos_Aires
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Instalar
+        run: npm ci --no-audit --no-fund
+      - name: Armar y, si se pidió, publicar
+        run: node v3/redes/piezas/publicar-reel-a-mano.mjs
+        env:
+          PIEZA: ${{ inputs.pieza }}
+          SOLO: ${{ inputs.solo }}
+          PUBLICAR: ${{ inputs.publicar }}
+          SALIDA_PIEZAS: ${{ github.workspace }}/salida-reel-a-mano
+          # Las claves entran sólo al publicar: el ensayo no usa ninguna.
+          META_TOKEN: ${{ inputs.publicar == 'si' && secrets.META_TOKEN || '' }}
+          BUFFER_API_KEY: ${{ inputs.publicar == 'si' && secrets.BUFFER_API_KEY || '' }}
+          R2_ACCESS_KEY_ID: ${{ inputs.publicar == 'si' && secrets.R2_ACCESS_KEY_ID || '' }}
+          R2_SECRET_ACCESS_KEY: ${{ inputs.publicar == 'si' && secrets.R2_SECRET_ACCESS_KEY || '' }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ inputs.publicar == 'si' && secrets.CLOUDFLARE_ACCOUNT_ID || '' }}
+          R2_RENDER: ${{ vars.R2_RENDER }}
+      - name: Dejar el resultado
+        if: always() && hashFiles('salida-reel-a-mano/*.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-a-mano
+          path: salida-reel-a-mano/
+          retention-days: 7
