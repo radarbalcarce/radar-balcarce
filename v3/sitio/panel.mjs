@@ -95,7 +95,9 @@ async function sesionDe(pedido, env, ahora) {
 /** POST /panel/entrar: gasta el enlace (una vez, sin vencer) y abre una sesión de 30 días. */
 async function entrar(pedido, env, ahora, url) {
   const origen = pedido.headers.get('origin');
-  if (origen && origen !== url.origin) return html(paginaEnlaceVencido(), 403);
+  // Con `referrer-policy: no-referrer` los navegadores mandan `Origin: null` al enviar el formulario (aunque sea del mismo sitio): eso no es un ataque.
+  // Lo que cuida acá es el token secreto del cuerpo, que otro sitio no conoce.
+  if (origen && origen !== 'null' && origen !== url.origin) return html(paginaEnlaceVencido(), 403);
   let t = '';
   try { t = String((await pedido.formData()).get('t') ?? ''); } catch { /* queda vacío */ }
   if (!FORMA_DE_TOKEN.test(t)) return html(paginaEnlaceVencido(), 403);

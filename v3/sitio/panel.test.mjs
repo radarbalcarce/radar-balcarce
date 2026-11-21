@@ -101,6 +101,8 @@ test('entrar: un enlace vencido, inventado, mal formado o desde otro sitio no ab
   assert.equal((await t.entrar('enlaceDeOtroSitioDePrueba_1234567890ab', { origin: 'https://malo.example' })).status, 403);
   assert.match(await (await t.ir('/panel/entrar?t=<script>')).text(), /ya no sirve/);
   assert.equal(t.sqlite.prepare('SELECT COUNT(*) AS n FROM panel_sesiones').get().n, 0);
+  // El navegador manda `Origin: null` desde la página del panel (referrer-policy no-referrer): tiene que entrar (falla del 21/11).
+  assert.notEqual((await t.entrar('enlaceDeOtroSitioDePrueba_1234567890ab', { origin: 'null' })).status, 403);
   // Una sesión vencida tampoco sirve.
   const s = await t.sesion();
   t.reloj.ahora = new Date(AHORA.getTime() + 31 * 86400 * 1000);
