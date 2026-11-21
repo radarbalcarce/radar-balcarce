@@ -170,6 +170,7 @@ export function crearClienteBluesky({ handle = HANDLE_BLUESKY, password, fetchFn
           method: 'POST', headers: { authorization: `Bearer ${autorizacion}`, 'content-type': 'video/mp4' }, body: video.bytes, signal: AbortSignal.timeout(Math.max(espera, 120_000)),
         });
         if (rs.status !== 401) break;
+        try { diag.push(`401: ${JSON.stringify(await rs.clone().json()).slice(0, 160)}`); } catch { diag.push('401 sin cuerpo'); }
       }
       let subida = null;
       try { subida = await rs.json(); } catch { /* sin cuerpo */ }
