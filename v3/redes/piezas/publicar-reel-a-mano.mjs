@@ -1,6 +1,7 @@
 // Publica UN reel ya renderizado (mp4 vertical con voz) y sus historias de imagen, a mano, sin dibujar ni pedir voz: el mp4, la tapa y las imágenes ya existen en una carpeta de
 // `v3/redes/piezas/reels-a-mano/<nombre>/` con su `pieza.json` (título, textos, nota, menciones, redes y canales de Buffer). Primer uso: «pronto-levain» (21/11/2026).
 //   Facebook e Instagram: el reel (con tapa) y la historia (una IMAGEN por lámina; el reel no se vuelve a subir como historia).
+//   Threads y Bluesky (el mismo mp4, con `publicarVideosSociales` de videos-sociales.mjs: sus límites de largo, duración y peso; hace falta THREADS_VIDEOS/BLUESKY_VIDEOS=si y sus secretos).
 //   TikTok, YouTube Shorts y X por Buffer, con el mismo mp4 (Buffer pide una dirección pública: se sube al depósito R2 del render, como en previa-vino.mjs).
 // Los textos salen de las mismas funciones que las demás piezas (`publicar.mjs`: textoDePieza, textoParaBuffer, tituloDeYoutube) y pasan por `revisar-textos.mjs`: si hay algo GRAVE no se publica.
 // Esta pieza NO lleva el aviso «Voz generada con inteligencia artificial.» (decisión de Hernán, dueño del medio: la voz es la suya, clonada); el programa falla si aparece en algún texto.
@@ -21,11 +22,13 @@ import { textoDePieza, textoParaBuffer, tituloDeYoutube, publicarPieza, publicar
 import { textosDe, revisarTexto, GRAVE } from './revisar-textos.mjs';
 import { enlaceDeNota } from '../texto.mjs';
 import { AVISO_DE_IA_TEXTO } from './variables.mjs';
+import { textoDeVideo, publicarVideosSociales, REDES_DE_VIDEO } from './videos-sociales.mjs';
 
 const RAIZ = path.join(import.meta.dirname, '..', '..', '..');
 export const CARPETA_DE_REELS = path.join(import.meta.dirname, 'reels-a-mano');
 export const REDES_DE_META = Object.freeze(['facebook', 'instagram']);
 export const CANALES_DE_BUFFER = Object.freeze(['tiktok', 'youtube', 'x']);
+export const REDES_SOCIALES = REDES_DE_VIDEO; // threads y bluesky
 const NOMBRE_SEGURO = /^[a-z0-9][a-z0-9-]{1,40}$/;
 
 // ------------------------------------------------------------------ la pieza
@@ -45,6 +48,8 @@ export function leerPieza(carpeta) {
   if (!Array.isArray(def.menciones) || def.menciones.some((m) => !/^@[A-Za-z0-9._]+$/.test(m))) errores.push('menciones (@cuenta)');
   if (!Array.isArray(def.redes) || !def.redes.length || def.redes.some((r) => !REDES_DE_META.includes(r))) errores.push('redes (facebook, instagram)');
   if (!Array.isArray(def.buffer) || def.buffer.some((r) => !CANALES_DE_BUFFER.includes(r))) errores.push('buffer (tiktok, youtube, x)');
+  if (def.sociales !== undefined && (!Array.isArray(def.sociales) || def.sociales.some((r) => !REDES_SOCIALES.includes(r)))) errores.push('sociales (threads, bluesky)');
+  if (def.sociales?.length && !String(def.textoSocial ?? '').trim()) errores.push('textoSocial (el cuerpo corto para Threads y Bluesky)');
   if (!Array.isArray(def.historias)) errores.push('historias (lista de imágenes, puede ser vacía)');
   if (errores.length) throw new Error(`pieza.json incompleta o mal escrita: ${errores.join('; ')}`);
   const archivos = [def.video, def.tapa, ...def.historias].map((a) => String(a ?? ''));
@@ -67,8 +72,27 @@ export function armarItem(def) {
     datos: { texto: def.texto, nota, menciones: def.menciones },
   };
   // Sin `aviso` y sin `voz`: la pieza no lleva «Voz generada con inteligencia artificial.» (decisión de Hernán). `guion` es sólo lo que cuenta X.
-  const pieza = { id: def.id, guion: def.guion ?? '', escenas: [], duracion: def.duracion ?? null };
+  const pieza = { id: def.id, guion: def.guion ?? '', escenas: [], duracion: def.duracion ?? null, sinAviso: true };
   return { item, pieza };
+}
+
+/**
+ * Los textos de Threads (500) y Bluesky (300 grafemas): `textoDeVideo` con el cuerpo corto `textoSocial`, el enlace limpio de la nota y los hashtags si entran, sin aviso de IA. La cuenta de Instagram
+ * (@levain.bce) va sólo en Threads, que sí la entiende como mención; Bluesky no tiene esa cuenta y dice «Levain» a secas. Revisados como los demás: algo grave y no se publica.
+ */
+export function textosSociales(def) {
+  if (!def.sociales?.length) return {};
+  const { item, pieza } = armarItem(def);
+  const conCuenta = def.menciones[0] ?? '';
+  const para = (red) => ({ ...item, datos: { ...item.datos, texto: [red === 'threads' && conCuenta ? def.textoSocial.replace('Levain', `Levain (${conCuenta})`) : def.textoSocial] } });
+  const t = Object.fromEntries(def.sociales.map((red) => [red, textoDeVideo(pieza, para(red), red)]));
+  const malos = [];
+  for (const [red, texto] of Object.entries(t)) {
+    if (texto.includes(AVISO_DE_IA_TEXTO)) malos.push(`${red}: lleva el aviso de voz con IA`);
+    for (const h of revisarTexto(texto, { red, voz: false, tieneEnlace: true, nombre: def.nombre })) if (h.nivel === GRAVE) malos.push(`${red}: ${h.regla}: ${h.detalle}`);
+  }
+  if (malos.length) throw new Error(`textos con problemas, no se publica: ${malos.join(' | ')}`);
+  return t;
 }
 
 /** Los textos de cada red, ya revisados. Tira si alguno tiene un hallazgo GRAVE o trae el aviso de la voz con IA. */
@@ -89,6 +113,7 @@ export function textosDeLaPieza(def) {
     youtube: textoParaBuffer(pieza, item, 'youtube'),
     youtubeTitulo: tituloDeYoutube(item),
     x: textoParaBuffer(pieza, item, 'x'),
+    ...textosSociales(def),
   };
 }
 
@@ -101,6 +126,7 @@ export function accionesDeLaPieza(def) {
     ...(def.historias.length ? def.redes.map((red) => ({ clave: `${red}:STORIES`, red, tipo: 'STORIES' })) : []),
     ...(def.historiaDeVideo ? def.redes.map((red) => ({ clave: `${red}:HISTORIA-VIDEO`, red, tipo: 'STORIES-VIDEO' })) : []),
     ...def.buffer.map((red) => ({ clave: red, red, tipo: 'VIDEO', buffer: true })),
+    ...(def.sociales ?? []).map((red) => ({ clave: red, red, tipo: 'VIDEO', social: true })),
   ];
 }
 
@@ -234,6 +260,21 @@ export async function publicarReelAMano({ def, carpeta, publicar = false, solo =
       }
     }
   }
+  // 4. Threads y Bluesky: el mismo mp4, con los límites de cada red (videos-sociales.mjs). Una red apagada, sin secretos o con el video fuera de límites queda «omitida»: acá eso cuenta como error,
+  // porque se pidió a mano.
+  const sociales = hacer.filter((x) => x.social);
+  if (sociales.length) {
+    const env = deps.envSocial ?? {};
+    const rs = await publicarVideosSociales({
+      pieza, item: { ...item, buffer: ['tiktok'] }, mp4, duracion: def.duracion ?? null, subirVideo: () => subirUnaVez(mp4, { huella, nombre: `${item.id}.mp4` }),
+      clienteThreads: deps.clienteThreads ?? (async () => null), clienteBluesky: deps.clienteBluesky, env: { ...env, THREADS_VIDEOS: sociales.some((a) => a.red === 'threads') ? env.THREADS_VIDEOS : 'no', BLUESKY_VIDEOS: sociales.some((a) => a.red === 'bluesky') ? env.BLUESKY_VIDEOS : 'no' },
+      sinSecreto, textos: salida.textos,
+    });
+    for (const a of sociales) {
+      const r = rs.find((x) => x.red === a.red) ?? { estado: 'error', error: 'sin respuesta' };
+      poner(a, { estado: r.estado === 'omitida' ? 'error' : r.estado, id: r.id ?? null, error: r.estado === 'omitida' ? `omitida: ${r.error}` : r.error });
+    }
+  }
   return salida;
 }
 
@@ -247,6 +288,9 @@ export async function dependenciasDeVerdad(env = process.env) {
     subirVideo: base.subirVideo,
     subirImagen: base.subirLamina,
     publicarEnBuffer: env.BUFFER_API_KEY ? base.publicarEnBuffer : null,
+    clienteThreads: base.clienteThreadsVideo,
+    clienteBluesky: base.clienteBluesky,
+    envSocial: { THREADS_VIDEOS: env.THREADS_VIDEOS, BLUESKY_VIDEOS: env.BLUESKY_VIDEOS, THREADS_TOKEN: env.THREADS_TOKEN, BLUESKY_APP_PASSWORD: env.BLUESKY_APP_PASSWORD },
     paginaId: env.META_PAGE_ID || PAGINA_DE_FACEBOOK,
     async tapaJpeg(png) {
       const { default: ffmpeg } = await import('ffmpeg-static');
@@ -255,7 +299,7 @@ export async function dependenciasDeVerdad(env = process.env) {
       if (r.status !== 0 || !r.stdout?.length) throw new Error('no se pudo pasar la tapa a JPEG');
       return r.stdout;
     },
-    sinSecreto: (t) => [env.META_TOKEN, env.BUFFER_API_KEY, env.R2_SECRET_ACCESS_KEY, env.R2_ACCESS_KEY_ID].filter(Boolean).reduce((s, x) => s.split(x).join('[secreto]'), String(t)),
+    sinSecreto: (t) => [env.META_TOKEN, env.BUFFER_API_KEY, env.R2_SECRET_ACCESS_KEY, env.R2_ACCESS_KEY_ID, env.THREADS_TOKEN, env.BLUESKY_APP_PASSWORD].filter(Boolean).reduce((s, x) => s.split(x).join('[secreto]'), String(t)),
   };
 }
 

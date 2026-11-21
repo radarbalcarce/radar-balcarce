@@ -16,6 +16,14 @@ const RAIZ = path.join(AQUI, '..', '..', '..');
 const PUNTUACION = /^(.*?)([.,;:!?»”)"]*)$/s;
 const limpia = (w) => normalizar(String(w));
 /**
+* El subtítulo se escribe con el guion, NO con lo que «oyó» el transcriptor (21/11/2026: en el reel de Pronto/Levain salió «Moyano» por «Mollano»). Si la cantidad de palabras coincide, cada una toma su grafía del guion y conserva el tiempo medido; si no coincide, queda la transcripción y se avisa.
+*/
+export function palabraEscrita(p, i, cantidad, texto) {
+  const escritas = String(texto ?? '').trim().split(/\s+/).filter(Boolean);
+  return escritas.length === cantidad ? escritas[i] : String(p.w).trim();
+}
+
+/**
  * Texto de pantalla (la voz no cambia): los subtítulos nunca muestran lo deletreado ni la grafía fonética.
  *  «levain punto b c e» -> un solo cartel «@levain.bce»; «cuatro millones y medio» -> «4,5 millones»; «Levén/Leven» -> «Levain»; «Punto Ya» -> «PuntoYa».
  * Junta las palabras en una sola, con el tiempo de la primera (a) y el final de la última (b, fin, coma). Puro; sirve igual con tiempos estimados que con los de frases.json.
@@ -81,7 +89,7 @@ export function tiemposDeLasFrases(guion, audios = {}, { wps = PALABRAS_POR_SEGU
     let dur;
     if (au) {
       dur = au.dur;
-      if (au.palabras?.length) palabras = au.palabras.map((p) => ({ w: String(p.w).trim(), a: Number((cursor + p.ini).toFixed(3)), b: Number((cursor + Math.max(p.fin, p.ini + 0.05)).toFixed(3)) }));
+      if (au.palabras?.length) palabras = au.palabras.map((p, i) => ({ w: palabraEscrita(p, i, au.palabras.length, fr.texto), a: Number((cursor + p.ini).toFixed(3)), b: Number((cursor + Math.max(p.fin, p.ini + 0.05)).toFixed(3)) }));
       else { // sin tiempos por palabra: se reparte la duración real según el largo de cada palabra
         const total = web.reduce((s, w) => s + w.length + 1, 0);
         let acum = 0;

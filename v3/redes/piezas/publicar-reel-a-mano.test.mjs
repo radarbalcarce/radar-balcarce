@@ -47,10 +47,10 @@ test('enlaces: Facebook y YouTube llevan la nota con su origen; Instagram y TikT
 
 test('las acciones: reel e historia en Facebook e Instagram y los tres canales de Buffer; SOLO elige y rechaza lo que no existe', () => {
   const todas = accionesDeLaPieza(def);
-  assert.deepEqual(todas.map((a) => a.clave), ['facebook:REELS', 'instagram:REELS', 'facebook:HISTORIA-VIDEO', 'instagram:HISTORIA-VIDEO', 'tiktok', 'youtube', 'x']);
+  assert.deepEqual(todas.map((a) => a.clave), ['facebook:REELS', 'instagram:REELS', 'facebook:HISTORIA-VIDEO', 'instagram:HISTORIA-VIDEO', 'tiktok', 'youtube', 'x', 'threads', 'bluesky']);
   assert.deepEqual(elegirAcciones(todas, 'instagram:REELS, x').map((a) => a.clave), ['instagram:REELS', 'x']);
-  assert.equal(elegirAcciones(todas, '').length, 7);
-  assert.throws(() => elegirAcciones(todas, 'threads'), /no tiene/);
+  assert.equal(elegirAcciones(todas, '').length, 9);
+  assert.throws(() => elegirAcciones(todas, 'mastodon'), /no tiene/);
 });
 
 test('una pieza mal escrita o sin archivos falla con un mensaje claro', () => {
@@ -95,6 +95,7 @@ function mundo({ fallar = [], recientes = {} } = {}) {
   };
   const subidas = [];
   const buffer = [];
+  const sociales = [];
   const deps = {
     clienteMeta: () => cliente,
     paginaId: 'PAG',
@@ -102,16 +103,19 @@ function mundo({ fallar = [], recientes = {} } = {}) {
     subirVideo: async (archivo, o) => { subidas.push({ video: o.nombre }); return `https://radar-redes.example/video/${o.huella}/${o.nombre}`; },
     subirImagen: async (png, o) => { subidas.push({ imagen: path.basename(png), prefijo: o.prefijo }); return `https://radar-redes.example/placa/${o.prefijo}.jpg`; },
     publicarEnBuffer: async (o) => { buffer.push(o); return { [o.redes[0]]: fallar.includes(o.redes[0]) ? { ok: false, motivo: 'canal caído' } : { ok: true, id: `b-${o.redes[0]}` } }; },
+    clienteThreads: async () => ({ publicarVideo: async (o) => { sociales.push({ red: 'threads', ...o }); if (fallar.includes('threads')) throw new Error('Threads rechazó'); return { id: 'th1' }; } }),
+    clienteBluesky: () => ({ publicarVideo: async (o) => { sociales.push({ red: 'bluesky', ...o }); return { uri: 'at://bs1' }; } }),
+    envSocial: { THREADS_VIDEOS: 'si', BLUESKY_VIDEOS: 'si', BLUESKY_APP_PASSWORD: 'x' },
     log: () => {},
   };
-  return { cliente, deps, subidas, buffer };
+  return { cliente, deps, subidas, buffer, sociales };
 }
 
 test('ENSAYO (publicar no): anota todo como «simulada» y no llama a nadie', async () => {
   const m = mundo();
   const r = await publicarReelAMano({ def, carpeta: CARPETA, publicar: false, deps: m.deps });
   assert.deepEqual([...new Set(r.acciones.map((a) => a.estado))], ['simulada']);
-  assert.equal(r.acciones.length, 7);
+  assert.equal(r.acciones.length, 9);
   assert.equal(m.cliente.llamadas.length, 0);
   assert.equal(m.subidas.length, 0);
   assert.equal(m.buffer.length, 0);
@@ -120,7 +124,7 @@ test('ENSAYO (publicar no): anota todo como «simulada» y no llama a nadie', as
 test('PUBLICAR: reel con tapa y texto en Facebook e Instagram, historia con el MISMO video y los tres canales de Buffer con el mismo mp4', async () => {
   const m = mundo();
   const r = await publicarReelAMano({ def, carpeta: CARPETA, publicar: true, deps: m.deps });
-  assert.deepEqual(r.acciones.map((a) => `${a.clave}=${a.estado}`), ['facebook:REELS=ok', 'instagram:REELS=ok', 'facebook:HISTORIA-VIDEO=ok', 'instagram:HISTORIA-VIDEO=ok', 'tiktok=ok', 'youtube=ok', 'x=ok']);
+  assert.deepEqual(r.acciones.map((a) => `${a.clave}=${a.estado}`), ['facebook:REELS=ok', 'instagram:REELS=ok', 'facebook:HISTORIA-VIDEO=ok', 'instagram:HISTORIA-VIDEO=ok', 'tiktok=ok', 'youtube=ok', 'x=ok', 'threads=ok', 'bluesky=ok']);
   const fb = m.cliente.llamadas.find((l) => l.fb === 'REELS');
   assert.equal(fb.tapa, true);
   assert.equal(fb.bytes, fs.statSync(path.join(CARPETA, def.video)).size);
@@ -149,7 +153,7 @@ test('una falla a medias queda anotada y no frena a las demás; SOLO reintenta �
   const m = mundo({ fallar: ['fb-reel', 'PAG/photo_stories', 'tiktok'] });
   const r = await publicarReelAMano({ def, carpeta: CARPETA, publicar: true, deps: m.deps });
   const est = Object.fromEntries(r.acciones.map((a) => [a.clave, a.estado]));
-  assert.deepEqual(est, { 'facebook:REELS': 'error', 'instagram:REELS': 'ok', 'facebook:HISTORIA-VIDEO': 'error', 'instagram:HISTORIA-VIDEO': 'ok', tiktok: 'error', youtube: 'ok', x: 'ok' });
+  assert.deepEqual(est, { 'facebook:REELS': 'error', 'instagram:REELS': 'ok', 'facebook:HISTORIA-VIDEO': 'error', 'instagram:HISTORIA-VIDEO': 'ok', tiktok: 'error', youtube: 'ok', x: 'ok', threads: 'ok', bluesky: 'ok' });
   assert.match(r.acciones.find((a) => a.clave === 'tiktok').error, /canal caído/);
   const otra = mundo();
   const r2 = await publicarReelAMano({ def, carpeta: CARPETA, publicar: true, solo: 'facebook:REELS,facebook:HISTORIA-VIDEO,tiktok', deps: otra.deps });
@@ -205,4 +209,56 @@ test('armarItem: sin aviso ni voz de IA en la pieza (decisión de Hernán)', () 
   const { item, pieza } = armarItem(def);
   assert.equal(pieza.aviso, undefined);
   assert.equal(item.datos.nota.id, 'hpronto');
+});
+
+// ------------------------------------------------------------------ Threads y Bluesky
+
+test('Threads y Bluesky: textos al largo de cada red, sin aviso de IA, con el enlace limpio; la cuenta de Instagram sólo en Threads', async () => {
+  const { MAXIMO_THREADS, medidaDeThreads } = await import('../threads.mjs');
+  const { MAXIMO_BLUESKY, grafemas } = await import('../bluesky.mjs');
+  const t = textosDeLaPieza(def);
+  assert.ok(medidaDeThreads(t.threads) <= MAXIMO_THREADS && grafemas(t.bluesky) <= MAXIMO_BLUESKY);
+  for (const red of ['threads', 'bluesky']) {
+    assert.ok(!t[red].includes(AVISO_DE_IA_TEXTO), red);
+    assert.ok(t[red].includes(def.nota.url), `${red}: enlace limpio`);
+    assert.ok(!/utm_|\bacá\b|\bchic[oa]s?\b/i.test(t[red]), red);
+    assert.match(t[red], /Levain/);
+  }
+  assert.match(t.threads, /Levain \(@levain\.bce\)/);
+  assert.ok(!t.bluesky.includes('@levain.bce'), 'en Bluesky esa cuenta no existe');
+});
+
+test('PUBLICAR en Threads y Bluesky: el mismo mp4, el texto revisado y los límites de cada red (53 s y 8,8 MB entran)', async () => {
+  const m = mundo();
+  const r = await publicarReelAMano({ def, carpeta: CARPETA, publicar: true, solo: 'threads,bluesky', deps: m.deps });
+  assert.deepEqual(r.acciones.map((a) => `${a.clave}=${a.estado}`), ['threads=ok', 'bluesky=ok']);
+  const th = m.sociales.find((s) => s.red === 'threads');
+  const bs = m.sociales.find((s) => s.red === 'bluesky');
+  assert.equal(th.texto, r.textos.threads);
+  assert.equal(bs.texto, r.textos.bluesky);
+  assert.ok(th.video.startsWith('https://radar-redes.example/video/'));
+  assert.equal(bs.video.bytes.length, fs.statSync(path.join(CARPETA, def.video)).size);
+  assert.ok(!m.cliente.llamadas.length && !m.buffer.length, 'sólo esas dos redes');
+});
+
+test('Threads y Bluesky: una falla de una no frena a la otra; una apagada o sin secretos cuenta como error (se pidió a mano)', async () => {
+  const m = mundo({ fallar: ['threads'] });
+  const r = await publicarReelAMano({ def, carpeta: CARPETA, publicar: true, solo: 'threads,bluesky', deps: m.deps });
+  assert.deepEqual(r.acciones.map((a) => a.estado), ['error', 'ok']);
+  const apagado = mundo();
+  apagado.deps.envSocial = { THREADS_VIDEOS: 'si' };
+  const r2 = await publicarReelAMano({ def, carpeta: CARPETA, publicar: true, solo: 'bluesky', deps: apagado.deps });
+  assert.equal(r2.acciones[0].estado, 'error');
+  assert.match(r2.acciones[0].error, /omitida/);
+  const sinToken = mundo();
+  sinToken.deps.clienteThreads = async () => null;
+  const r3 = await publicarReelAMano({ def, carpeta: CARPETA, publicar: true, solo: 'threads', deps: sinToken.deps });
+  assert.match(r3.acciones[0].error, /sin secretos/);
+});
+
+test('el workflow pasa los secretos de Threads y Bluesky sólo al publicar', () => {
+  const y = fs.readFileSync(path.join(import.meta.dirname, '..', '..', '..', '.github', 'workflows', 'v3-reel-a-mano.yml'), 'utf8');
+  for (const s of ['TELEGRAM_TOKEN', 'THREADS_TOKEN', 'THREADS_USER_ID', 'BLUESKY_APP_PASSWORD']) assert.ok(y.includes(`${s}: ${'$'}{{ inputs.publicar == 'si' && secrets.${s} || '' }}`), s);
+  assert.match(y, /THREADS_VIDEOS: si/);
+  assert.match(y, /BLUESKY_VIDEOS: si/);
 });

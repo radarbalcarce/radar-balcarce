@@ -3,6 +3,7 @@
 // posteo adaptado al largo de cada red (Threads 500 caracteres, Bluesky 300). Reglas: v3/redes/REGLAS.md § 26.
 //
 // Una falla acá NUNCA frena ni marca como fallida la pieza en Meta o Buffer: cada red queda anotada en `acciones` con su propio estado (`ok`, `error`, `omitida`, `simulada`) y se sigue.
+// `pieza.sinAviso` (una pieza con la voz propia de su dueño, publicada a mano) saca el aviso del texto; `textos` ({ threads, bluesky }) reemplaza el texto armado.
 // Interruptores (variables de GitHub en el paso de armar las piezas de v3-piezas.yml): THREADS_VIDEOS y BLUESKY_VIDEOS; «no» apaga esa red.
 import { AVISO_DE_IA_TEXTO, HASHTAGS_FIJOS, DIRECCION_DEL_SITIO } from './variables.mjs';
 import { creditosDeLasFotos, lineaDeCreditos, notaDeLaPiezaEnLaWeb, resumenDelGuion, resumenEscrito } from './publicar.mjs';
@@ -66,7 +67,7 @@ export function textoDeVideo(pieza, item, red) {
   const credito = lineaDeCreditos(creditosDeLasFotos(pieza));
   const nombre = limpiar(item.nombre);
   const armar = ({ cuerpo, conCredito, conFrase, conEtiquetas, titulo = nombre }) => [
-    titulo, cuerpo, conFrase ? `${frase}: ${url}` : url, conCredito ? credito : '', AVISO_DE_IA_TEXTO, conEtiquetas ? etiquetas : '',
+    titulo, cuerpo, conFrase ? `${frase}: ${url}` : url, conCredito ? credito : '', pieza.sinAviso === true ? '' : AVISO_DE_IA_TEXTO, conEtiquetas ? etiquetas : '',
   ].filter(Boolean).join('\n\n');
   const cuerpos = cuerposPosibles(pieza, item);
   for (const conCredito of credito ? [true, false] : [false]) {
@@ -90,7 +91,7 @@ export function textoDeVideo(pieza, item, red) {
  * `clienteThreads()` (puede ser asíncrono y devolver null si no hay token) y `clienteBluesky()` se piden sólo si esa red está prendida. `salida` es donde se van anotando (así, si un tope corta a medias, lo ya hecho queda). Nunca tira: devuelve [{ red, tipo: 'VIDEO', estado, id?, error? }].
  * Estados: ok, error, omitida (apagada, sin secretos, o el video no entra en los límites de esa red).
  */
-export async function publicarVideosSociales({ pieza, item, mp4, duracion = null, subirVideo, clienteThreads, clienteBluesky, env = {}, sinSecreto = (t) => t, salida = [] }) {
+export async function publicarVideosSociales({ pieza, item, mp4, duracion = null, subirVideo, clienteThreads, clienteBluesky, env = {}, sinSecreto = (t) => t, salida = [], textos = {} }) {
   if (!vaALasRedesDeVideo(item)) return salida;
   const limpio = (e) => sinSecretos(sinSecreto(String(e?.message ?? e)), [env.THREADS_TOKEN, env.BLUESKY_APP_PASSWORD]).slice(0, 300);
   const anotar = (red, estado, extra = {}) => salida.push({ red, tipo: 'VIDEO', estado, ...extra });
@@ -109,13 +110,13 @@ export async function publicarVideosSociales({ pieza, item, mp4, duracion = null
     const cliente = await clienteThreads(); // null = sin token o sin número de cuenta
     if (!cliente) return null;
     const video = await subirVideo();
-    const r = await cliente.publicarVideo({ texto: textoDeVideo(pieza, item, 'threads'), video, duracion, bytes: peso });
+    const r = await cliente.publicarVideo({ texto: textos.threads ?? textoDeVideo(pieza, item, 'threads'), video, duracion, bytes: peso });
     return { id: r.id ?? null };
   }, { seg: MAXIMO_VIDEO_THREADS_SEG, bytes: MAXIMO_VIDEO_THREADS_BYTES });
   await hacer('bluesky', async () => {
     if (!env.BLUESKY_APP_PASSWORD) return null;
     const r = await clienteBluesky().publicarVideo({
-      texto: textoDeVideo(pieza, item, 'bluesky'), video: { bytes: mp4, nombre: `${item.id}.mp4` }, alt: pieza.guion, duracion,
+      texto: textos.bluesky ?? textoDeVideo(pieza, item, 'bluesky'), video: { bytes: mp4, nombre: `${item.id}.mp4` }, alt: pieza.guion, duracion,
       aspectRatio: { width: pieza.ancho > 0 && pieza.alto > 0 ? pieza.ancho : 1080, height: pieza.ancho > 0 && pieza.alto > 0 ? pieza.alto : 1920 },
     });
     return { id: r.uri ?? null };

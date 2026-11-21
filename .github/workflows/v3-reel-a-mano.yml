@@ -18,7 +18,7 @@ on:
         type: string
         default: 'pronto-levain'
       solo:
-        description: 'Reintentar sólo estas acciones, separadas por coma (facebook:REELS, instagram:REELS, facebook:STORIES, instagram:STORIES, tiktok, youtube, x). Vacío = todas'
+        description: 'Reintentar sólo estas acciones, separadas por coma (facebook:REELS, instagram:REELS, facebook:STORIES, instagram:STORIES, tiktok, youtube, x, threads, bluesky). Vacío = todas'
         type: string
         default: ''
 
@@ -58,6 +58,14 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ inputs.publicar == 'si' && secrets.R2_SECRET_ACCESS_KEY || '' }}
           CLOUDFLARE_ACCOUNT_ID: ${{ inputs.publicar == 'si' && secrets.CLOUDFLARE_ACCOUNT_ID || '' }}
           R2_RENDER: ${{ vars.R2_RENDER }}
+          # Threads y Bluesky (el mismo mp4, REGLAS § 26): como en v3-piezas.yml, con sus secretos sólo al publicar. El token vigente de Threads lo pide al Worker con TELEGRAM_TOKEN.
+          THREADS_VIDEOS: si
+          BLUESKY_VIDEOS: si
+          TELEGRAM_TOKEN: ${{ inputs.publicar == 'si' && secrets.TELEGRAM_TOKEN || '' }}
+          THREADS_TOKEN: ${{ inputs.publicar == 'si' && secrets.THREADS_TOKEN || '' }}
+          THREADS_USER_ID: ${{ inputs.publicar == 'si' && secrets.THREADS_USER_ID || '' }}
+          BLUESKY_APP_PASSWORD: ${{ inputs.publicar == 'si' && secrets.BLUESKY_APP_PASSWORD || '' }}
+          BLUESKY_HANDLE: ${{ vars.BLUESKY_HANDLE }}
       - name: Dejar el resultado
         if: always() && hashFiles('salida-reel-a-mano/*.json') != ''
         uses: actions/upload-artifact@v4
