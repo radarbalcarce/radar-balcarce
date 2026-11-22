@@ -101,7 +101,7 @@ const objeto = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? { ...x 
 
 /** El borrador de una nota hecha en el panel (estado borrador y origen redacción), o null. */
 export async function filaDeBorrador(env, id) {
-  const f = await env.DB.prepare(`SELECT n.id, n.titulo, n.bajada, n.cuerpo, n.seccion, n.en_dos_lineas, n.estado, n.foto, n.ficha, n.fuentes, n.firma, n.creada, n.origen, n.slug, s.slug AS s_slug, s.extra AS s_extra
+  const f = await env.DB.prepare(`SELECT n.id, n.titulo, n.bajada, n.cuerpo, n.seccion, n.en_dos_lineas, n.estado, n.foto, n.ficha, n.fuentes, n.firma, n.creada, n.origen, n.slug, n.redes, s.slug AS s_slug, s.extra AS s_extra
     FROM notas n LEFT JOIN sitio_notas s ON s.id = n.id WHERE n.id = ? AND n.estado = 'borrador' AND n.origen = 'redaccion'`).bind(id).first();
   return f || null;
 }
@@ -133,6 +133,8 @@ export function borradorParaVer(f) {
     grafico: normalizarGrafico(ficha.grafico).grafico ?? null,
     fotos: (Array.isArray(fotos) ? fotos : fotos ? [fotos] : []).filter((x) => x && typeof x === 'object').map((x) => ({ url: x.url ?? '', credito: x.credito ?? '' })),
     carga: ficha.carga ?? null,
+    codigo: typeof ficha.vista?.token === 'string' ? ficha.vista.token : null, // el código del enlace privado (/borrador/<id>/<código>), sólo se muestra en el panel
+    redes: objeto(analizar(f.redes, {})),
     enDosLineas: f.en_dos_lineas || '',
     ficha: { que: ficha.que ?? '', quien: ficha.quien ?? '', donde: ficha.donde ?? '', cuando: ficha.cuando ?? '', numeros: Array.isArray(ficha.numeros) ? ficha.numeros : [], faltaSaber: Array.isArray(ficha.faltaSaber) ? ficha.faltaSaber : [] },
     crudo: ficha.crudo && typeof ficha.crudo === 'object' ? ficha.crudo : null,
@@ -210,6 +212,9 @@ export async function publicarBorrador(env, f, { por, ahora, aceptado = false })
   }
   ficha.publicada = { por, cuando };
   let redes = { eleccion: 'solo-web', lista: [], confirmada: true, elegida: cuando };
+  // Un borrador cargado con lo que Hernán quiere para las redes (v3/nucleo/notas-manuales/cargar.mjs: redes.lista y redes.voz) lo conserva al publicarse: el OK del botón es el de ese pedido, sin recargar la nota.
+  const previa = objeto(analizar(f.redes, {}));
+  if (Array.isArray(previa.lista) && previa.lista.length) redes = { ...previa, confirmada: true, elegida: cuando, ...(previa.forzada === true ? { forzada: true, pedida: cuando } : {}) };
   // «Que salga en reel» pedido en el formulario del material crudo: se aplica recién al publicar (lo mismo que guarda la pantalla del reel de la nota).
   if (crudo?.reel?.destinos?.length) {
     const fotos = analizar(f.foto, null);
@@ -225,6 +230,33 @@ export async function publicarBorrador(env, f, { por, ahora, aceptado = false })
   await env.DB.prepare("UPDATE notas SET estado = 'publicada', publicada_en = ?, fecha_hecho = ?, ficha = ?, redes = ? WHERE id = ? AND estado = 'borrador' AND origen = 'redaccion'")
     .bind(cuando, cuando, JSON.stringify(ficha), JSON.stringify(redes), f.id).run();
   return { ok: 'publicada-nueva', slug };
+}
+
+/** El código largo del enlace privado: 32 bytes al azar en base64url (43 caracteres), imposible de adivinar. */
+export function codigoNuevo() {
+  const bytes = new Uint8Array(32);
+  globalThis.crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** La dirección completa del enlace privado de un borrador (/borrador/<id>/<código>), o null si no tiene. */
+export const enlaceDeBorrador = (b, base) => (b.codigo ? `${base}/borrador/${encodeURIComponent(b.id)}/${b.codigo}` : null);
+
+/** Crea el enlace privado del borrador (si ya tiene uno, lo deja: el que ya se mandó sigue valiendo). */
+export async function compartirBorrador(env, f, { por, ahora }) {
+  const ficha = objeto(analizar(f.ficha, {}));
+  if (typeof ficha.vista?.token === 'string') return { ok: 'enlace-listo' };
+  ficha.vista = { token: codigoNuevo(), creada: ahora.toISOString(), por };
+  await env.DB.prepare("UPDATE notas SET ficha = ? WHERE id = ? AND estado = 'borrador' AND origen = 'redaccion'").bind(JSON.stringify(ficha), f.id).run();
+  return { ok: 'enlace-creado' };
+}
+
+/** Apaga el enlace privado: el código se borra y ese enlace deja de andar (da 404). Se puede crear otro después, distinto. */
+export async function dejarDeCompartirBorrador(env, f) {
+  const ficha = objeto(analizar(f.ficha, {}));
+  delete ficha.vista;
+  await env.DB.prepare("UPDATE notas SET ficha = ? WHERE id = ? AND estado = 'borrador' AND origen = 'redaccion'").bind(JSON.stringify(ficha), f.id).run();
+  return { ok: 'enlace-apagado' };
 }
 
 /** Descartar: queda `descartada` (no se ve ni en la lista del panel ni en el sitio); no se borra nada. */

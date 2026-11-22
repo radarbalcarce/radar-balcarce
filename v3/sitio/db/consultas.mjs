@@ -53,6 +53,39 @@ export function aNota(f) {
   };
 }
 
+const CODIGO_DE_BORRADOR = /^[A-Za-z0-9_-]{32,64}$/;
+/** Compara dos textos sin cortar en la primera diferencia (que el tiempo de respuesta no delate cuántas letras acertó quien prueba códigos). */
+export function igualesSinPista(a, b) {
+  const x = String(a ?? ''), y = String(b ?? '');
+  let d = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x.charCodeAt(i) || 0) ^ (y.charCodeAt(i) || 0);
+  return d === 0;
+}
+
+/**
+ * La nota propia (origen redacción) con ese id para el enlace privado /borrador/<id>/<código> (v3/sitio/REGLAS.md § 14). Devuelve:
+ *   { estado: 'borrador', nota }    el código coincide con el de su ficha (ficha.vista.token) y es un borrador: se muestra con el formato real;
+ *   { estado: 'publicada', nota }   el código coincide y la nota ya salió: el enlace redirige a su dirección pública;
+ *   null                            todo lo demás (no existe, no es un borrador de una persona, sin enlace, código mal): la misma respuesta siempre, nunca se sabe qué falló.
+ * La foto va directa (https), sin la copia propia ni /foto-nota/, que sólo sirven notas publicadas.
+ */
+export async function borradorPorCodigo(env, id, codigo) {
+  if (!/^[a-z0-9]{2,40}$/i.test(String(id ?? '')) || !CODIGO_DE_BORRADOR.test(String(codigo ?? ''))) return null;
+  const f = await env.DB.prepare(`SELECT ${CAMPOS}, n.estado AS n_estado FROM notas n LEFT JOIN sitio_notas s ON s.id = n.id WHERE n.id = ? AND n.origen = 'redaccion' AND n.estado IN ('borrador', 'publicada')`).bind(id).first();
+  if (!f) return null;
+  const token = jsonONull(f.ficha)?.vista?.token;
+  if (typeof token !== 'string' || !igualesSinPista(token, codigo)) return null;
+  const nota = aNota(f);
+  if (f.n_estado === 'borrador') {
+    const cruda = jsonONull(f.foto);
+    const lista = (Array.isArray(cruda) ? cruda : cruda ? [cruda] : []).filter((x) => x && typeof x === 'object').map(conFotoHttps);
+    nota.foto = lista.find((x) => x.url) ?? null;
+    nota.fotos = lista;
+    nota.publicada = f.creada;
+  }
+  return { estado: f.n_estado, nota };
+}
+
 /** La foto cruda (tal cual está en la base) de una nota publicada, o null. Es lo que usa /foto-nota/<id>.jpg para saber qué bajar. */
 export async function fotoCrudaDeNota(env, id) {
   const f = await env.DB.prepare("SELECT foto FROM notas WHERE id = ? AND estado = 'publicada'").bind(id).first();

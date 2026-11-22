@@ -148,6 +148,14 @@ el nombre original del medio. Nunca una foto real de un menor o una víctima.
 
 **Espera nacional (10/11, Hernán: «no hay apuro, que mejore la calidad»):** una historia nacional (`nacional-3` o `area-chica-2`) no se redacta hasta llevar **60 minutos** en el sistema (`historia.creada`; variable `NUCLEO_ESPERA_NACIONAL_MIN`, 0 la apaga). Mientras tanto queda `no_sale` con motivo `madurando` y se retoma cada vuelta junto con las que esperan cupo (`historiasEsperandoCupo`). Así se escribe con más fuentes y más fotos candidatas. No rige para lo muy contado (8 medios o más) ni para Balcarce.
 
+### 7 sept. Flyers y avisos publicitarios: ni foto ni redes (21/11/2026, Hernán: «esas notas parecen auspiciantes de otras fuentes, hay que tener cuidado»)
+
+Caso: la nota «Ser garante en un contrato…» salió con un flyer de un estudio jurídico (título gigante y, abajo, el nombre y el logo del estudio) que un diario había publicado como nota. Tres reglas:
+
+1. **La visión descarta el flyer.** El pedido de visión de `fotos.mjs` suma `aviso_publicitario`: true sólo si la imagen ES un flyer, afiche o aviso (texto promocional, logo o nombre de un negocio, estudio o marca ajena ocupando buena parte de la imagen, precios, teléfonos, banners). Una foto de una escena real con un cartel o un logo chico de fondo NO cuenta; ante la duda, false. Se descarta igual que la marca de agua (motivo final `todas-con-marca`; la nota sigue con foto de otra fuente, foto de archivo, placa o ilustración). Una fuente de Balcarce (`alcance: balcarce`) no se descarta por esto (afiches de eventos locales), igual que con la marca de agua.
+2. **La nota queda marcada `verificacion.posibleAviso: true`** cuando la visión vio un flyer entre las imágenes de las fuentes (aunque después haya elegido otra foto). La nota sigue en la web, porque ya pasó la verificación, pero **no sale a redes** (ver `v3/redes/REGLAS.md` § 31).
+3. **`FOTO_REVISION` = 3:** las notas sin foto por «todas-con-marca» se vuelven a mirar una vez con el criterio nuevo. Las que ya tienen foto no se reevalúan solas: una foto mala ya publicada se cambia a mano (workflow «poner foto a una nota» o `/ocultar` en el bot).
+
 ### 7 bis. La copia propia de la foto (5/11/2026, Hernán: «lo más importante, aplicalo todo»)
 
 - **Por qué.** La foto de una nota sale de las fuentes, pero mostrarla desde el servidor del otro medio es frágil: si la borra o la bloquea (Clarín y Olé ya rechazan pedidos sin cabeceras de navegador),
@@ -431,3 +439,11 @@ Reemplaza a la tarea programada de la PC («radar-notas-desde-sehace»), que se 
 - **Mirar:** `/salud` del núcleo trae `sehace` (activa, tope, publicadas hoy, descartadas con motivo) y el resultado de cada vuelta trae `sehace: { accion, … }` (`publicada`, `ya-salio`, `fuera-de-hora`, `espera`, `tope-del-dia`, `sin-candidatas`, `descartada`, `reintentar`, `feed-error`…).
 - **Pruebas** (`sehace/sehace.test.mjs`, sin red ni IA real): elige bien (novedad primero, rotación, no repite lo usado ni lo sembrado), no toma «Hache y Clau», no publica sin verificar, respeta el tope de 3 y los 20 minutos, una por ventana, exactamente dos pedidos, descarta lo grave y saca hasta dos oraciones, el interruptor apagado no hace nada, la portada propia en R2, y la semilla de la base contra `sehace-usadas.json`.
 
+
+## 15. Notas propias cargadas a mano (`notas-manuales/`): borrador invisible y voz (21/11/2026)
+
+`v3/nucleo/notas-manuales/cargar.mjs` arma el INSERT de una nota propia (`node cargar.mjs <archivo.json>`; lo corre el workflow «Radar 3.0: cargar una nota a mano»). Dos campos nuevos del JSON:
+
+- **`"estado": "borrador"`**: la nota se carga **invisible** (`estado = 'borrador'`, sin fecha de publicación): no está en el sitio, el mapa, el feed ni las redes y se ve con su formato real en `/borrador/<id>/<código>` (el código se genera al azar y se guarda en `ficha.vista.token`; **nunca se imprime**: se lee en el panel, `/panel/borrador/<id>`). Publicarla es el botón «Publicar» del panel, **sin recargar el archivo**. Volver a cargar el mismo archivo actualiza el texto pero **conserva el código** (el enlace ya mandado sigue valiendo) y **no saca del aire** una nota ya publicada. Sin `estado` (o `publicada`) todo sigue como siempre. Un estado distinto falla. Detalle y cuidados: `v3/sitio/REGLAS.md` § 31. **Ojo: el `.json` queda en el repositorio público**; para algo que no se puede leer antes de tiempo, el formulario del panel.
+- **`redes.voz`** (`"locutora"` por defecto o `"mia"`) y **`redes.sinAviso`** (sólo con `"mia"`): con qué voz habla el reel o la historia. Se guardan en `notas.redes` (si pide `historia` o `reel`, siempre; si no, sólo cuando se escribe `voz`). Una voz que no sea ninguna de las dos hace fallar la carga (no se carga a medias). Qué pasa con cada una: `v3/redes/REGLAS.md` § 8.
+- **Hay que desplegar:** nada de `nucleo` (el script corre en GitHub Actions desde el repositorio; el Worker no lo usa). Pruebas: `notas-manuales/cargar.test.mjs`.

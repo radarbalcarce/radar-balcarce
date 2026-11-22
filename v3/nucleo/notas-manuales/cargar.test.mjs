@@ -87,3 +87,14 @@ test('redes opcional: la lista y las menciones válidas se guardan; sin él, só
   assert.match(String(con), /"menciones":\["@levain\.bce"\]/);
   assert.match(String(sqlDeNota(base)), /"eleccion":"solo-web"/);
 });
+
+test('redes.voz: «locutora» por defecto, «mia» con su aviso opcional; una voz rara no se carga; sin video pedido no se anota nada', () => {
+  const redesDe = (sql) => JSON.parse(/'(\{"eleccion"[^;]*?\})'(?=\)? ON CONFLICT|,)/.exec(sql)?.[1].replace(/''/g, "'") ?? 'null');
+  const con = (redes) => sqlDeNota({ ...base, redes }, '2026-11-21T12:00:00.000Z');
+  assert.equal(redesDe(con({ lista: ['posteo'] })).voz, undefined);
+  assert.equal(redesDe(con({ lista: ['posteo', 'reel'] })).voz, 'locutora');
+  assert.deepEqual([redesDe(con({ lista: ['historia'], voz: 'mia' })).voz, redesDe(con({ lista: ['historia'], voz: 'mia' })).sinAviso], ['mia', undefined]);
+  assert.equal(redesDe(con({ lista: ['reel'], voz: 'mia', sinAviso: true })).sinAviso, true);
+  assert.equal(redesDe(con({ lista: ['reel'], voz: 'locutora', sinAviso: true })).sinAviso, undefined, 'con la locutora el aviso es obligatorio');
+  assert.throws(() => con({ lista: ['reel'], voz: 'otra' }), /voz/);
+});

@@ -56,7 +56,7 @@ export function origenDe(referer, hostPropio = 'radarbalcarce.com') {
 // ---------------------------------------------------------------- qué páginas cuentan
 
 /** Lo que NUNCA se cuenta aunque sea HTML: el panel, lo administrativo, los feeds, los mapas, lo que sirve archivos y las rutas técnicas. */
-const NO_CUENTAN = /^\/(?:panel|admin|agentes|foto|fotos-notas|fuentes|estaticos|escudos|ir|csp-reporte|buscar|\.well-known)(?:\/|$)|\.(?:txt|xml|json|png|jpg|jpeg|webp|ico|webmanifest|ics)$/i;
+const NO_CUENTAN = /^\/(?:panel|borrador|admin|agentes|foto|fotos-notas|fuentes|estaticos|escudos|ir|csp-reporte|buscar|\.well-known)(?:\/|$)|\.(?:txt|xml|json|png|jpg|jpeg|webp|ico|webmanifest|ics)$/i;
 
 /** El tipo de una página que se cuenta, o null si esa ruta no cuenta. `ruta` ya viene sin la barra final. */
 export function tipoDePagina(ruta) {

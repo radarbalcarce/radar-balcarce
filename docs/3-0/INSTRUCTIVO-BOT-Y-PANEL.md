@@ -92,10 +92,18 @@ Arriba, el título, la bajada, la portada y el enlace a la nota pública. Abajo,
 
 Después de cada cambio, el sitio se actualiza. En tu pantalla se ve enseguida; en las demás, **hasta 5 minutos**.
 
+### Una nota que todavía no se ve, para mostrársela a alguien (21/11/2026)
+1. En el panel, **«Cargar una nota»**: escribí la nota y tocá **«Guardar como borrador y ver la vista previa»**. Queda **invisible**: no está en el sitio, ni en la portada, ni en Google, ni sale a las redes.
+2. En la vista previa, tocá **«Crear el enlace privado»**. Aparece una dirección larga (`radarbalcarce.com/borrador/…`): copiala y mandásela a quien quieras. Con ese enlace se ve la nota **con el formato real** y una franja roja que dice «BORRADOR»; sin el enlace no hay forma de llegar (el código es imposible de adivinar). Sólo lo ves vos en el panel.
+3. Cuando esté lista, **«Publicar»** (te pregunta antes). Sale con la fecha de ese momento y no hay que cargarla de nuevo; el enlace privado pasa a llevar a la nota ya publicada. Si no va, **«Descartar»**. Si te arrepentís de haber mandado el enlace, **«Apagar el enlace»**: el que ya mandaste deja de andar.
+
+### Con qué voz habla el reel o la historia (21/11/2026)
+En la pantalla **«Reel»** de una nota (botón en la nota), el paso 4 pregunta **la voz**: **la locutora de siempre** (por defecto; el video sale solo y lleva el aviso «Voz generada con inteligencia artificial.») o **la tuya** (clonada). Con la tuya la máquina **no arma el video**, porque no tiene tu audio: te avisa por Telegram y no sale nada hasta que se publique a mano el reel con tu voz. **Nunca sale con la locutora si elegiste la tuya, ni sin audio.** La casilla «sin el aviso» sólo vale con tu voz y la decidís vos. El bot de Telegram todavía no tiene esta opción.
+
 ### Lo que el panel todavía no hace
 - No achica las fotos que subís (conviene subirlas ya livianas).
 - Si sacás una foto, la nota deja de usarla pero el archivo queda guardado.
-- No crea notas nuevas: eso se hace con el bot.
+- Crea notas nuevas sólo como borrador («Cargar una nota», sin IA); las que se dictan, con el bot.
 
 ---
 

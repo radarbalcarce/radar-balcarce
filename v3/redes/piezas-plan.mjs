@@ -234,6 +234,7 @@ export async function planear(env, { ahora = new Date(), simulado = true, solo =
     const conVoz = !deNota.sinVoz;
     if (conVoz && tope - usados <= 0) { descartes.push({ pieza: deNota.id, motivo: 'sin-cupo-de-voz', quedan: 0 }); continue; }
     const siguiente = conVoz ? await proximaNotaConReel(env, { ahora, simulado }) : await proximaNotaConCarrusel(env, { ahora, simulado });
+    for (const e of siguiente?.esperanVoz ?? []) avisos.push({ pieza: `reel-nota-${e.id}`, motivo: 'voz-propia-sin-audio', nota: e.id, titulo: e.titulo, voz: e.voz }); // con voz propia no se arma solo: se avisa (avisarVozPropia)
     if (siguiente?.motivo) descartes.push({ pieza: deNota.id, motivo: `sin-nota (${siguiente.motivo})` });
     if (!siguiente || siguiente.motivo) continue;
     const fila = await dbp.reservarPieza(env, { pieza: siguiente.pieza, dia, hora: deNota.hora, bloque: null, simulado, ahoraISO, notas: null, auspicio: null, vozPrevista: conVoz ? 1 : 0 });
@@ -244,6 +245,30 @@ export async function planear(env, { ahora = new Date(), simulado = true, solo =
     salen.push({ fila, id: siguiente.pieza, nombre: siguiente.nota.titulo, arma: deNota.arma, variante: null, momento: null, formato: deNota.formato, hora: deNota.hora, horaDelDia: Math.floor(minutoDe(deNota.hora) / 60), bloque: null, saluda: false, buffer, voz: deNota.voz, hashtag: deNota.hashtag, primeraDelBloque: false, datos: { nota: siguiente.nota, ...(siguiente.nota.menciones?.length ? { menciones: siguiente.nota.menciones } : {}) } });
   }
   return { dia, simulado, vozTope: tope, vozQuedan: Math.max(0, tope - usados), piezas: salen, descartes, avisos };
+}
+
+/**
+ * Avisa por Telegram, UNA sola vez por nota, que una nota pidió video (reel o historia) con la voz de Hernán (o con una voz inválida) y que la máquina no lo arma: nunca cae a la locutora ni sale sin audio.
+ * Se anota en la nota (redes.avisoVoz) para no repetir. En ensayo no avisa. Nunca rompe nada. Devuelve cuántos avisos mandó.
+ */
+export async function avisarVozPropia(env, avisos, { avisar = null, ahora = new Date() } = {}) {
+  if (!avisar) return 0;
+  let enviados = 0;
+  for (const a of (avisos ?? []).filter((x) => x?.motivo === 'voz-propia-sin-audio' && typeof x.nota === 'string')) {
+    try {
+      const f = await env.DB.prepare('SELECT redes FROM notas WHERE id = ?').bind(a.nota).first();
+      let redes = null;
+      try { redes = f?.redes ? JSON.parse(f.redes) : null; } catch { redes = null; }
+      if (!redes || typeof redes !== 'object' || redes.avisoVoz) continue;
+      const que = a.voz === 'mia' ? 'con TU voz (clonada)' : 'con una voz que no es válida (tiene que ser «locutora» o «mia»)';
+      if (await avisar(`Falta el audio: «${String(a.titulo ?? 'una nota').slice(0, 80)}» pidió reel o historia ${que}, y la máquina no arma ese video. NO sale con la locutora ni sin voz. Cuando tengas el audio, se publica a mano (v3/redes/piezas/publicar-reel-a-mano.mjs).`)) {
+        // Recién con el aviso enviado se anota (si Telegram falla, se reintenta en la próxima vuelta).
+        await env.DB.prepare('UPDATE notas SET redes = ? WHERE id = ?').bind(JSON.stringify({ ...redes, avisoVoz: ahora.toISOString() }), a.nota).run();
+        enviados += 1;
+      }
+    } catch (e) { console.error(`redes: no pude avisar de la voz propia: ${(e && e.message) || e}`); }
+  }
+  return enviados;
 }
 
 const MODOS = new Set(['lista', 'publicada', 'error', 'sin-datos', 'sin-cupo']);

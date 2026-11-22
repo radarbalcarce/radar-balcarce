@@ -5,7 +5,9 @@ import { marco, aviso, opciones, fotoMostrable, badge, DESTINOS_DEL_REEL } from 
 import { nombreDeRed } from '../panel-redes.mjs';
 import { REGLAS_PIEZAS } from '../../redes/piezas-plan.mjs';
 import { graficoHtml } from './grafico-nota.mjs';
-import { valoresDeGrafico } from '../panel-pedir.mjs';
+import { valoresDeGrafico, enlaceDeBorrador } from '../panel-pedir.mjs';
+import { BASE } from '../util.mjs';
+import { vozDeLaNota, sinAvisoDeLaNota, NOMBRE_DE_VOZ } from '../../redes/voz-de-nota.mjs';
 
 const hora = (iso) => { const d = new Date(Date.parse(iso) - 3 * 3600 * 1000); return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(11, 16); };
 const FECHA_LARGA = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -155,6 +157,21 @@ ${b.parrafos.length ? '' : video}
 ${fuente}
 ${b.fotos.length > 1 ? `<p class="nota-chica">Más fotos: ${b.fotos.length - 1}.</p>` : ''}
 </article>`;
+  // El enlace privado (v3/sitio/REGLAS.md § 14): la nota con su formato real en una dirección con código largo, para pasársela a alguien antes de publicar. No sale en el sitio, el mapa, las redes ni Google.
+  const enlace = enlaceDeBorrador(b, BASE);
+  const compartir = `<section class="caja"><h2>Pasársela a alguien (enlace privado)</h2>${enlace
+    ? `<p>Quien tenga este enlace ve la nota con su formato real, sin que esté publicada. Nadie más la ve: no está en la portada, ni en el mapa, ni en Google.</p>
+<p><input type="text" readonly value="${esc(enlace)}" onclick="this.select()" aria-label="Enlace privado" style="width:100%"></p>
+<form method="post" action="${base}/dejar-de-compartir" onsubmit="return confirm('¿Apagar el enlace? El que ya mandaste deja de funcionar.')">${oculto}<button class="peligro" type="submit">Apagar el enlace</button></form>`
+    : `<p>Todavía no tiene enlace. Al crearlo, la nota se puede ver con su formato real desde una dirección con un código larguísimo que nadie puede adivinar; no se publica nada.</p>
+<form method="post" action="${base}/compartir">${oculto}<button type="submit">Crear el enlace privado</button></form>`}</section>`;
+  // Qué va a salir a las redes al publicar y con qué voz (sólo si la nota vino con un pedido de redes, p. ej. cargada desde un archivo): se dice antes del OK.
+  const lista = Array.isArray(b.redes?.lista) ? b.redes.lista : [];
+  const voz = vozDeLaNota(b.redes);
+  const salidaARedes = lista.length
+    ? `<section class="caja"><h2>Qué sale a las redes al publicar</h2><p>${esc(lista.join(', '))}${lista.some((c) => c === 'historia' || c === 'reel') ? `. Voz: <strong>${esc(voz ? NOMBRE_DE_VOZ[voz] : 'ninguna válida (no sale video)')}</strong>${voz === 'mia' ? ' (la máquina no arma ese video: hay que publicarlo a mano con tu audio)' : ''}${sinAvisoDeLaNota(b.redes) ? '. Sin el aviso de voz con IA' : ''}.` : ''}</p></section>`
+    : '';
+  const confirmacion = `¿Publicar la nota? Se va a ver en el sitio.${lista.length ? ' Y sale a las redes: ' + lista.join(', ') + (lista.some((c) => c === 'historia' || c === 'reel') ? ' (voz: ' + (voz ? NOMBRE_DE_VOZ[voz] : 'inválida') + ')' : '') : ''}`;
   const marcadas = b.crudo?.verificacion?.marcadas ?? [];
   const bloqueada = marcadas.length > 0 && !b.crudo?.aceptada;
   const rojo = marcadas.length
@@ -186,8 +203,10 @@ ${rojo}${graficoSin}
 ${criterio}
 ${vista}
 ${ficha}
+${compartir}
+${salidaARedes}
 <section class="caja"><div class="rapidas">
-<form method="post" action="${base}/publicar" onsubmit="return confirm('¿Publicar la nota? Se va a ver en el sitio.')">${oculto}${bloqueada ? '<label class="sala"><input type="checkbox" name="acepto" value="si" style="width:22px;height:22px"> Lo revisé y la quiero publicar así</label>' : ''}<button type="submit">Publicar</button></form>
+<form method="post" action="${base}/publicar" onsubmit="return confirm(${JSON.stringify(confirmacion).replace(/"/g, '&quot;')})">${oculto}${bloqueada ? '<label class="sala"><input type="checkbox" name="acepto" value="si" style="width:22px;height:22px"> Lo revisé y la quiero publicar así</label>' : ''}<button type="submit">Publicar</button></form>
 <a class="boton claro" href="${base}/editar">Seguir editando</a>
 <form method="post" action="${base}/descartar" onsubmit="return confirm('¿Descartar el borrador? Deja de aparecer en el panel.')">${oculto}<button class="peligro" type="submit">Descartar</button></form>
 </div><p class="nota-chica">Publicada, queda como una nota propia: firma «${esc(b.firma)}», origen redacción, y sin salir a las redes hasta que pidas un reel desde la nota.</p></section>

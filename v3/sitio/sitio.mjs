@@ -104,7 +104,7 @@ export function esRutaPropia(pathname) {
   const ruta = pathname.replace(/\/+$/, '') || '/';
   return ruta === '/' || ruta === '/robots.txt' || ruta === '/buscar' || ruta === '/sitemap.xml' || ruta === '/rss.xml' || ruta === '/feed.xml'
     || ruta === '/ads.txt' || ruta === '/clima' || ruta === '/farmacias' || ruta === '/dolar' || RUTAS_DE_TEXTO.includes(ruta.slice(1))
-    || /^\/sitemap-\d{4}-(?:0[1-9]|1[0-2])\.xml$/.test(ruta) || /^\/seccion\/[a-z]+(?:-\d+)?$/.test(ruta) || /^\/nota\/[^/]+$/.test(ruta)
+    || /^\/sitemap-\d{4}-(?:0[1-9]|1[0-2])\.xml$/.test(ruta) || /^\/seccion\/[a-z]+(?:-\d+)?$/.test(ruta) || /^\/nota\/[^/]+$/.test(ruta) || /^\/borrador\/[^/]+\/[^/]+$/.test(ruta)
     // Lo que servía el sitio viejo y ahora es de acá (el cierre, REGLAS.md § 10).
     || ruta === '/farmacia' || ruta === '/rss' || ruta === '/media-kit' || ruta === '/hoy' || ruta === '/util' || ruta === '/tablas' || ruta === '/tablas/liga-profesional' || ruta === '/tablas/formula-1' || ruta === '/compartir'
     || ruta === '/agenda' || /^\/agenda\/[^/]+(?:\/evento\.ics)?$/.test(ruta) || ruta === '/llms.txt' || ruta === '/.well-known/security.txt' || ruta === '/security.txt' || ruta === '/humans.txt' || /^\/agentes\/(?:ultimas|indice|servicios)\.json$/.test(ruta)
@@ -230,6 +230,9 @@ async function recibirReporteCsp(pedido) {
 
 /** Atajo barato para no clonar lo que no se cuenta: contador prendido y respuesta HTML. */
 const contadorPrendidoYHtml = (env, r) => String(env?.CONTADOR_PROPIO ?? 'si').trim().toLowerCase() !== 'no' && /^text\/html/i.test(r.headers.get('content-type') ?? '');
+
+/** La franja de arriba del enlace privado: que quien lo mira sepa que no es una nota publicada. Escrita adentro (no hay hoja de estilos aparte). */
+const AVISO_DE_BORRADOR = '<div role="note" style="background:#7a1f1f;color:#fff;padding:10px 16px;text-align:center;font:600 15px/1.4 system-ui,sans-serif">BORRADOR privado de Radar Balcarce: todavía no está publicado. No lo compartas.</div>';
 
 const noEncontrada = (contexto) => respuesta(paginaNoEncontrada({ contexto }), { estado: 404, indexar: false });
 
@@ -430,6 +433,23 @@ export function crearSitio({ traer = (...a) => globalThis.fetch(...a), ahora = (
       return { r: respuesta(paginaDeNota(nota, { indexar: indexarNota, contexto: contextoNota, seguir, contadas, conGrafico: env.NOTAS_CON_GRAFICO === 'si', conLineaDeTiempo: env.NOTAS_CON_LINEA_DE_TIEMPO === 'si' }), { cache: contextoNota.publicidad.hayAvisos ? CACHE.conAvisos : CACHE.nota, indexar: indexarNota }), cachear: true };
     }
 
+    // El enlace privado de un borrador (v3/sitio/REGLAS.md § 14): /borrador/<id>/<código largo>. La nota con su formato real pero SIN anuncios, sin medición, sin caché, noindex y sin pasar el código por el Referer.
+    // Un código mal, una nota que no existe o que no es un borrador de una persona dan la misma 404: nunca se sabe qué falló.
+    m = /^\/borrador\/([^/]+)\/([^/]+)$/.exec(ruta);
+    if (m) {
+      let id = '', codigo = '';
+      try { id = decodeURIComponent(m[1]); codigo = decodeURIComponent(m[2]); } catch { return { r: noEncontrada() }; }
+      const privada = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer' };
+      const hallada = await consultas.borradorPorCodigo(env, id, codigo).catch(() => null);
+      if (!hallada) return { r: respuesta(paginaNoEncontrada({}), { estado: 404, indexar: false, cabeceras: { 'referrer-policy': 'no-referrer' } }) };
+      if (hallada.estado === 'publicada') return { r: new Response(null, { status: 302, headers: { ...privada, location: rutaDeNota(hallada.nota) } }) };
+      const base = await contextoDelDia();
+      const contexto = { ...base, cfBeacon: null, publicidad: crearPublicidad([], { adsense: null }) };
+      const html = paginaDeNota(hallada.nota, { indexar: false, contexto, seguir: [], contadas: [], conGrafico: env.NOTAS_CON_GRAFICO === 'si', conLineaDeTiempo: env.NOTAS_CON_LINEA_DE_TIEMPO === 'si' })
+        .replace(/<body[^>]*>/, (b) => b + AVISO_DE_BORRADOR);
+      return { r: respuesta(html, { indexar: false, cabeceras: privada }) };
+    }
+
     if (ruta === '/buscar') {
       const q = (url.searchParams.get('q') || '').trim().slice(0, 80);
       const notas = q.length >= 2 ? await consultas.buscar(env, q) : [];
@@ -509,7 +529,7 @@ export function crearSitio({ traer = (...a) => globalThis.fetch(...a), ahora = (
       if (fijo) return fijo.status === 404 ? alViejo(pedido, env, traer, () => fijo) : fijo;
       if (!esRutaPropia(url.pathname)) return alViejo(pedido, env, traer, () => noEncontrada());
       const clave = new Request(url.toString(), { method: 'GET' });
-      const usaCache = cache && url.pathname !== '/buscar';
+      const usaCache = cache && url.pathname !== '/buscar' && !url.pathname.startsWith('/borrador/');
       if (usaCache) {
         const guardada = await cache.match(clave);
         if (guardada) return guardada;

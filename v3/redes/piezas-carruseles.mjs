@@ -10,6 +10,7 @@ import { esTragediaParaRedes } from './tono.mjs';
 import { notasParaRedes } from './db.mjs';
 import * as dbp from './piezas-db.mjs';
 import { SEMANA } from './piezas/variables.mjs';
+import { sePuedeArmarSola, vozDeLaNota } from './voz-de-nota.mjs';
 
 /** Cuántas fotos pide un carrusel de nota propia y cuánto tiempo después de publicada todavía sale. */
 export const CARRUSEL_DE_NOTA = Object.freeze({ fotosMin: 3, fotosMax: 10, horasDespuesDePublicada: 72 });
@@ -118,6 +119,18 @@ export async function proximaNotaConCarrusel(env, { ahora, simulado }) {
  * con dirección pública, de servicio no, sin tono triste (R41) y publicadas hace menos de 72 horas. Las más nuevas primero.
  */
 export function propiasConReel(notas, { ahora }) {
+  return pidenVideo(notas, { ahora }).filter((n) => sePuedeArmarSola(n.redes));
+}
+
+/**
+ * Las que pidieron video (reel o historia) pero con una voz que la máquina NO genera: la voz de Hernán ('mia', su audio hay que ponerlo a mano con publicar-reel-a-mano.mjs) o un valor inválido.
+ * Esas NO salen solas (nunca con la locutora ni sin audio: Hernán, 21/11/2026); el plan las cuenta como pendientes y se avisa por Telegram una vez por nota. Ver voz-de-nota.mjs.
+ */
+export function propiasConVozAjena(notas, { ahora }) {
+  return pidenVideo(notas, { ahora }).filter((n) => !sePuedeArmarSola(n.redes));
+}
+
+function pidenVideo(notas, { ahora }) {
   const limite = new Date(ahora).getTime() - CARRUSEL_DE_NOTA.horasDespuesDePublicada * 3600_000;
   return notas.filter((n) => !n.deServicio && n.titulo
     && new Date(n.publicada).getTime() >= limite
@@ -133,15 +146,18 @@ export function propiasConReel(notas, { ahora }) {
 export async function proximaNotaConReel(env, { ahora, simulado }) {
   const notas = await dbp.notasPropiasParaCarrusel(env, { desdeISO: new Date(new Date(ahora).getTime() - CARRUSEL_DE_NOTA.horasDespuesDePublicada * 3600_000).toISOString() });
   const elegibles = propiasConReel(notas, { ahora });
+  // Con voz propia (o inválida) y sin audio listo: no sale; se devuelve para que el plan avise (una sola vez por nota, ver avisarVozPropia en piezas-plan.mjs).
+  const esperanVoz = [];
+  for (const n of propiasConVozAjena(notas, { ahora })) if (!(await dbp.piezaYaSalio(env, `reel-nota-${n.id}`, simulado))) esperanVoz.push({ id: n.id, titulo: n.titulo, voz: vozDeLaNota(n.redes) ?? 'invalida' });
   let yaSalieron = 0;
   for (const n of elegibles) {
     const pieza = `reel-nota-${n.id}`;
     if (await dbp.piezaYaSalio(env, pieza, simulado)) yaSalieron += 1;
     if (!(await dbp.piezaYaSalio(env, pieza, simulado)) && (await dbp.intentosFallidosDe(env, pieza, simulado)) < 3) {
-      return { pieza, nota: { ...notaParaElCarrusel(n), bajada: n.bajada, cuerpo: n.cuerpo, fotos: fotosDelReel(n), ...(n.grafico ? { grafico: n.grafico } : {}), ...(destinosPedidos(n.redes).length ? { destinos: destinosPedidos(n.redes) } : {}) } };
+      return { pieza, esperanVoz, nota: { ...notaParaElCarrusel(n), bajada: n.bajada, cuerpo: n.cuerpo, fotos: fotosDelReel(n), ...(n.grafico ? { grafico: n.grafico } : {}), ...(destinosPedidos(n.redes).length ? { destinos: destinosPedidos(n.redes) } : {}) } };
     }
   }
   // Sin nota: se cuenta en qué filtro se cayeron, para que el plan lo diga (10/11: el primer reel no salió y no había forma de saber por qué).
   const confirmadas = notas.filter((n) => n.redes?.confirmada === true).length;
-  return { motivo: `propias ${notas.length}, confirmadas ${confirmadas}, con reel y fotos ${elegibles.length}, ya salieron ${yaSalieron}` };
+  return { esperanVoz, motivo: `propias ${notas.length}, confirmadas ${confirmadas}, con reel y fotos ${elegibles.length}, ya salieron ${yaSalieron}` };
 }

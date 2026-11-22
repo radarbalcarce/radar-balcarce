@@ -186,6 +186,10 @@ export const MENSAJES_OK = {
   fotos: 'Listo, las fotos quedaron guardadas.',
   'reel-pedido': 'Listo, el pedido quedó anotado. El reloj de las piezas lo toma en su próxima vuelta (de 8 a 23 h).',
   subidas: 'Listo, las fotos nuevas quedaron subidas.',
+  'reel-pedido-voz-propia': 'Listo, quedó anotado con TU voz. Ojo: la máquina no arma ese video sola (no tiene tu audio): no sale nada hasta que se publique a mano el reel con tu voz. Nunca sale con la locutora.',
+  'enlace-creado': 'Listo, el enlace privado quedó creado. Copialo de acá abajo y pasáselo a quien quieras que la lea.',
+  'enlace-listo': 'Esta nota ya tenía su enlace privado: es el de abajo.',
+  'enlace-apagado': 'Listo, el enlace privado quedó apagado: el que ya mandaste dejó de funcionar.',
   'borrador-guardado': 'Listo, el borrador quedó guardado. Todavía no se ve en el sitio.',
   'publicada-nueva': 'Listo, la nota quedó publicada. El sitio la muestra en unos minutos.',
   descartada: 'Listo, el borrador quedó descartado.',
@@ -210,6 +214,7 @@ export const MENSAJES_ERROR = {
   'sin-deposito': 'El sitio no tiene dónde guardar fotos (falta el depósito). No se cambió nada.',
   credito: 'Un crédito puede tener como mucho 200 letras.',
   formato: 'No entendí el formato. Elegí Reel, Historia o Posteo.',
+  voz: 'No entendí la voz. Elegí la locutora o la tuya.',
   destino: 'Una de las redes elegidas no existe.',
   'sin-destinos': 'Elegí al menos una red donde tiene que salir.',
   'foto-elegida': 'Una de las fotos elegidas no sirve (no está en la nota o no tiene dirección pública).',
@@ -378,6 +383,11 @@ ${casilla('repaso', 'si', 'Sumarla también al próximo repaso en video', nota.r
 </section>
 <section class="caja"><h2>3) Fotos (elegí de 1 a 3)</h2>
 ${fotos}
+</section>
+<section class="caja"><h2>4) ¿Con qué voz habla? (reel e historia)</h2>
+${[['locutora', 'La locutora de siempre'], ['mia', 'La voz de Hernán (clonada)']].map(([v, t]) => `<label class="sala"><input type="radio" name="voz" value="${v}"${nota.redes.voz === v || (v === 'locutora' && nota.redes.voz === 'invalida') ? ' checked' : ''} style="width:22px;height:22px"> ${esc(t)}</label>`).join('\n')}
+${casilla('sin_aviso', 'si', 'Sin el aviso «Voz generada con inteligencia artificial.» (sólo con la voz de Hernán; lo decide él)', nota.redes.sinAviso)}
+<p class="nota-chica">Con la locutora el video sale solo y lleva el aviso de voz con IA. Con la voz de Hernán la máquina NO arma el video: hace falta el reel con su audio, que se publica a mano. Nunca sale sin audio ni con una voz distinta a la elegida. Posteo: no lleva voz.</p>
 </section>
 <section class="caja"><h2>¿Cuándo sale?</h2>
 <p>El reloj de las piezas lo arma en su próxima vuelta (de 8 a 23 h) y respeta el cupo de voz del día (15 audios). Una nota tiene un solo reel.</p>

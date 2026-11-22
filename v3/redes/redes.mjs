@@ -13,7 +13,7 @@ import { publicarEnInstagram } from './instagram/publicar.mjs';
 import { crearCliente, ErrorMeta, PAGINA_DE_FACEBOOK, sinToken } from './meta.mjs';
 import * as db from './db.mjs';
 import * as dbp from './piezas-db.mjs';
-import { planear, registrarResultado, lineasDeLasPiezas, validarRehacer } from './piezas-plan.mjs';
+import { planear, registrarResultado, lineasDeLasPiezas, validarRehacer, avisarVozPropia } from './piezas-plan.mjs';
 import { planearEnlaces, registrarEnlace } from './enlaces.mjs';
 import { medirDia, compararSemanas, lineasDeLaComparacion } from './estadisticas.mjs';
 import { claveDeVideo, servirVideo } from './video-publico.mjs';
@@ -305,7 +305,9 @@ export function crearRedes(deps = {}) {
         if (simulado) return json({ error: 'rehacer sólo vale con las redes prendidas (REDES_ACTIVAS = si)' }, 400);
         opciones.rehacer = cuerpo.rehacer.map(String);
       }
-      return json({ activas: !simulado, ...(await planear(env, opciones)) });
+      const plan = await planear(env, opciones);
+      if (!simulado) { try { await avisarVozPropia(env, plan.avisos, { avisar: (t) => decirPorTelegram(env, t, fetchFn), ahora: reloj() }); } catch { /* el aviso es un extra */ } }
+      return json({ activas: !simulado, ...plan });
     }
     // Bluesky y Threads: el programa de GitHub Actions (v3/redes/piezas/enlaces.mjs) pide qué notas toca publicar, dibuja la imagen de enlace, llama a las APIs y cuenta cómo salió.
     if (pedido.method === 'POST' && (url.pathname === '/enlaces/plan' || url.pathname === '/enlaces/resultado')) {

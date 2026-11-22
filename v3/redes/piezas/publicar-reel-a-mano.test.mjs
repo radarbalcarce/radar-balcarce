@@ -262,3 +262,26 @@ test('el workflow pasa los secretos de Threads y Bluesky sólo al publicar', () 
   assert.match(y, /THREADS_VIDEOS: si/);
   assert.match(y, /BLUESKY_VIDEOS: si/);
 });
+
+test('voz y aviso (21/11/2026): esta herramienta es sólo para la voz propia («mia»); «locutora» se niega; «sinAviso: false» pone el aviso exactamente una vez en cada red', () => {
+  const copia = fs.mkdtempSync(path.join(os.tmpdir(), 'reel-a-mano-'));
+  try {
+    for (const a of fs.readdirSync(CARPETA)) fs.copyFileSync(path.join(CARPETA, a), path.join(copia, a));
+    const escribir = (extra) => fs.writeFileSync(path.join(copia, 'pieza.json'), JSON.stringify({ ...def, ...extra }));
+    escribir({ voz: 'locutora' });
+    assert.throws(() => leerPieza(copia), /voz/);
+    escribir({ sinAviso: 'no' });
+    assert.throws(() => leerPieza(copia), /sinAviso/);
+    escribir({ voz: 'mia' });
+    assert.equal(leerPieza(copia).voz, 'mia');
+    assert.equal(armarItem(def).pieza.sinAviso, true, 'por defecto, como siempre: sin aviso');
+    const conAviso = { ...def, sinAviso: false };
+    const { pieza } = armarItem(conAviso);
+    assert.equal(pieza.sinAviso, false);
+    const textos = textosDeLaPieza(conAviso);
+    for (const [red, texto] of Object.entries(textos)) if (typeof texto === 'string' && red !== 'youtubeTitulo') assert.ok((texto.split(AVISO_DE_IA_TEXTO).length - 1) <= 1, red);
+    assert.equal((textos.facebook.split(AVISO_DE_IA_TEXTO).length - 1), 1, 'Facebook lo lleva una vez');
+    assert.equal((textos.instagram.split(AVISO_DE_IA_TEXTO).length - 1), 1, 'Instagram lo lleva una vez');
+    assert.equal((textosDeLaPieza(def).facebook.split(AVISO_DE_IA_TEXTO).length - 1), 0, 'sin la marca, ninguno');
+  } finally { fs.rmSync(copia, { recursive: true, force: true }); }
+});

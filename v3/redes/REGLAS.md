@@ -158,6 +158,10 @@ GitHub dejó de lanzar sus horarios (`schedule:`) durante horas el 10/11/2026, a
   - Lo que **no** cambia: lo que ya salió (publicaciones, `piezas`) no se repite; una nota `oculta` o `retirada` no entra a nada (todas las consultas de las redes piden `estado = 'publicada'`).
 - **`/repaso <nota>`** deja `redes.repaso = true` y `pedida`. `notasParaRedes` la trae con `alRepaso` (y también las propias, que de otro modo no entran en los repasos). `notasDelRepaso` pone primeras (hasta 3, la más reciente pedida primero) las que tienen `alRepaso` y el pedido de hace menos de 24 horas, aunque no las cuenten tantos medios; después completa como siempre (Balcarce hasta 2 contando las pedidas, y lo más contado). Mismo filtro de ley, tono y foto. «Una nota, un formato» no frena el pedido a mano si ya salió como posteo, pero lo que ya contó otro repaso (hoy o ayer) no se repite.
 
+## 31. Posible gacetilla o aviso: no sale a redes, sí queda en la web (21/11/2026, Hernán)
+
+Una nota del motor que parece publicidad de otro negocio (un diario que publica el aviso de un estudio, un comercio o una marca) puede estar bien redactada y verificada, pero **no se le presta la voz ni la cara del medio**: no va a posteos, repasos, reels, historias, carruseles ni «número del día». Es la razón `posible-aviso` de `motivoDeExclusion` (`elegir.mjs`, `esPosibleAviso`), la misma compuerta que usan todas las piezas. Dos señales: (a) la marca `posibleAviso` que deja el núcleo cuando la visión vio un flyer en las imágenes de las fuentes (`v3/nucleo/REGLAS.md` § 7 sept.; `db.mjs` la lee de `notas.verificacion`), y (b) lenguaje claramente promocional en el titular, la bajada o el resumen («publirreportaje», «contenido patrocinado», «espacio publicitario», «consulta sin cargo», «pedí tu turno», «escribinos», «estudio jurídico integral»…; es una lista corta a propósito: la palabra «estudio» sola no frena nada). Lo pedido a mano (`/redes`, `/repaso`, panel) y las notas propias no se frenan: ahí ya decidió una persona. Si una nota buena queda frenada por error, se manda con `/redes`.
+
 ## 13. Los carruseles (5/11)
 
 *Desde el 11/11 sin carrusel de nota propia; sólo el del domingo (Hernán): la pieza `carrusel-nota` está `pausada: true` y el plan sólo la arma si se la pide con `solo`.*
@@ -341,3 +345,15 @@ Lo que sale en redes sale en siete lugares a la vez y no se puede deshacer del t
   y **todos los días** si ya venció o GitHub lo rechaza (401), y también si falta el token en el Worker. **Si el token no vence (no viene el encabezado), no avisa.** Un tropiezo de red no avisa.
 - **El arreglo** que dice el aviso: crear un token nuevo (grano fino, «Actions: lectura y escritura» sobre este repositorio), pegarlo en el secreto `RELOJ_GITHUB_TOKEN` de GitHub y volver a desplegar «redes».
 - Código: `vigilar-token-reloj.mjs`. Pruebas: `vigilar-token-reloj.test.mjs`. Hay que desplegar «redes» para que corra.
+
+## 8. La voz de una nota propia en video: la locutora o la de Hernán (21/11/2026, Hernán: «un tilde para elegir la voz»)
+
+Una nota propia que pide **reel o historia** habla con una de dos voces, elegida por una persona (`notas.redes.voz`, código en `voz-de-nota.mjs`):
+
+- **`locutora`** (por defecto, también si no hay dato): la de siempre. El programa de las piezas la pide a Gemini (cupo de 15 audios por día) y el video lleva «Voz generada con inteligencia artificial.». Si no hay cupo, la pieza no sale.
+- **`mia`** (la voz clonada de Hernán): **la máquina no la genera**. Sin audio propio listo, la pieza automática **no sale** (`propiasConReel` la deja afuera): **nunca cae a la locutora y nunca sale sin audio ni con una voz distinta a la elegida**. El video con su voz se arma aparte y se publica a mano (`v3/redes/piezas/publicar-reel-a-mano.mjs`, sólo para la voz propia).
+- **Cualquier otro valor** (un error de tipeo) cuenta como inválido: tampoco sale ni se lee como «locutora».
+- **Aviso por Telegram:** cuando una nota con `mia` (o inválida) pidió reel o historia, el plan la cuenta (`avisos`, motivo `voz-propia-sin-audio`) y `redes.mjs` manda **un solo** mensaje por nota («Falta el audio… NO sale con la locutora»); se anota en `redes.avisoVoz` para no repetir (si Telegram falla, se reintenta en la vuelta siguiente). En ensayo no avisa.
+- **El aviso «Voz generada con inteligencia artificial.»:** con la locutora es obligatorio (`sinAviso` se ignora). Con la voz de Hernán lo decide él: `redes.sinAviso = true` lo saca; `publicar-reel-a-mano.mjs` por defecto no lo lleva (como siempre) y con `"sinAviso": false` en su `pieza.json` lo lleva exactamente una vez en cada red.
+- **Dónde se elige:** el JSON de una nota a mano (`redes.voz`, `redes.sinAviso`; ver `v3/nucleo/REGLAS.md` § 15) y la pantalla del reel del panel (`sitio/REGLAS.md` § 31). **El bot de Telegram no la elige** (sigue todo con la locutora); `/redes` sobre una nota que ya tiene `mia` la respeta (no la pisa).
+- **Hay que desplegar `redes`** (el plan y el aviso) y `sitio` (el panel). Sin cambios de base. Pruebas: `voz-de-nota.test.mjs`, `piezas/publicar-reel-a-mano.test.mjs`.

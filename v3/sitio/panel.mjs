@@ -8,7 +8,8 @@ import { paginaRedesDeHoy, paginaEstado, paginaPedir, paginaBorrador, paginaEdit
 import { validarCrudo, armarNotaDesdeCrudo } from './panel-crudo.mjs';
 import { datosDeRedesDeHoy, datosDeEstado, piezasDeLaNota } from './panel-redes.mjs';
 import { configuracionDeAccess, verificarAccess, CABECERA_ACCESS } from './panel-acceso.mjs';
-import { crearBorrador, guardarBorrador, publicarBorrador, descartarBorrador, filaDeBorrador, borradoresRecientes, borradorParaVer } from './panel-pedir.mjs';
+import { crearBorrador, guardarBorrador, publicarBorrador, descartarBorrador, filaDeBorrador, borradoresRecientes, borradorParaVer, compartirBorrador, dejarDeCompartirBorrador } from './panel-pedir.mjs';
+import { normalizarVoz, vozDeLaNota } from '../redes/voz-de-nota.mjs';
 
 export const POR = 'Hernán (panel)';
 export const DIAS_DE_SESION = 30;
@@ -183,6 +184,7 @@ function notaParaVer(f) {
       lista: Array.isArray(redes.lista) ? redes.lista : [], repaso: redes.repaso === true, menciones: Array.isArray(redes.menciones) ? redes.menciones : [],
       destinos: Array.isArray(redes.destinos) ? redes.destinos.filter((d) => CLAVES_DE_DESTINO.includes(d)) : [],
       fotos: Array.isArray(redes.fotos) ? redes.fotos.filter((n) => Number.isInteger(n)) : [], pedida: typeof redes.pedida === 'string' ? redes.pedida : null,
+      voz: vozDeLaNota(redes) ?? 'invalida', sinAviso: redes.sinAviso === true,
     },
     noPublicable: f.estado !== 'publicada' || !!analizar(f.no_publicar, null),
     url: BASE + rutaPublica(f), origen: f.origen, fecha: f.fecha, firma: f.firma,
@@ -349,6 +351,9 @@ async function pedirReel(env, f, form, ahora) {
   const destinos = CLAVES_DE_DESTINO.filter((c) => form.getAll('destinos').map(String).includes(c));
   if (form.getAll('destinos').map(String).some((d) => !CLAVES_DE_DESTINO.includes(d))) return { error: 'destino' };
   if (!destinos.length) return { error: 'sin-destinos' };
+  // La voz del video (21/11/2026): 'locutora' (por defecto) o 'mia' (la de Hernán). Nunca otra y nunca sin audio: con 'mia' la máquina no arma el video (hay que publicarlo a mano con su audio). Ver v3/redes/voz-de-nota.mjs.
+  const voz = normalizarVoz({ voz: form.get('voz'), sinAviso: String(form.get('sin_aviso') ?? '') === 'si' });
+  if (voz.error) return { error: 'voz' };
   const fotosDeLaNota = listaDeFotos(f.foto);
   const crudas = form.getAll('fotos').map(String);
   const indices = [];
@@ -370,8 +375,10 @@ async function pedirReel(env, f, form, ahora) {
   if (!pide) { redes.forzada = true; redes.pedida = ahora.toISOString(); }
   redes.destinos = destinos;
   redes.fotos = indices;
+  // La locutora es la de siempre: no se anota (queda sin la clave); sólo la voz de Hernán se guarda, y con ella el aviso sólo se saca si él lo marcó.
+  if (formato !== 'posteo') { if (voz.voz === 'mia') redes.voz = 'mia'; else delete redes.voz; if (voz.sinAviso) redes.sinAviso = true; else delete redes.sinAviso; }
   await env.DB.prepare('UPDATE notas SET redes = ? WHERE id = ?').bind(JSON.stringify(redes), f.id).run();
-  return { ok: 'reel-pedido' };
+  return { ok: formato !== 'posteo' && voz.voz === 'mia' ? 'reel-pedido-voz-propia' : 'reel-pedido' };
 }
 
 async function cambiarFotos(env, f, form, ahora) {
@@ -479,7 +486,7 @@ async function atenderBorradores(env, ruta, metodo, form, { url, csrf, ahora, ca
     if (r.error) return html(paginaPedir({ csrf, rol, valores: r.valores, error: r.error, borradores: await borradoresRecientes(env) }), 400);
     return irA(`${rutaDelBorrador(r.id)}?${r.fotos?.error ? 'error=fotos-no-subidas' : 'ok=borrador-guardado'}`);
   }
-  const m = /^\/panel\/borrador\/([^/]+)(?:\/(editar|publicar|descartar|fotos))?$/.exec(ruta);
+  const m = /^\/panel\/borrador\/([^/]+)(?:\/(editar|publicar|descartar|fotos|compartir|dejar-de-compartir))?$/.exec(ruta);
   if (!m) return null;
   let id = '';
   try { id = decodeURIComponent(m[1]); } catch { /* queda vacío */ }
@@ -506,6 +513,14 @@ async function atenderBorradores(env, ruta, metodo, form, { url, csrf, ahora, ca
     if (r.error) return irA(`${rutaDelBorrador(id)}?error=${r.error}`);
     await purgar(cache, url.origin, rutasAPurgar({ id: f.id, titulo: f.titulo, s_slug: r.slug }, f.seccion));
     return irA(`/panel/nota/${encodeURIComponent(id)}?ok=${r.ok}`);
+  }
+  if (accion === 'compartir') {
+    const r = await compartirBorrador(env, f, { por: ctx.por, ahora });
+    return irA(`${rutaDelBorrador(id)}?ok=${r.ok}`);
+  }
+  if (accion === 'dejar-de-compartir') {
+    const r = await dejarDeCompartirBorrador(env, f);
+    return irA(`${rutaDelBorrador(id)}?ok=${r.ok}`);
   }
   if (accion === 'descartar') {
     const r = await descartarBorrador(env, f);
