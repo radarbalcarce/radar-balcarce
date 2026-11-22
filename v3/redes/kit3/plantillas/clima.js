@@ -170,7 +170,7 @@ function tapaAviso(K, S) {
   if (S.tapaFondo) { const im = new Image(); im.src = 'fotos/tapa-fondo.jpg'; im.style.cssText = 'position:absolute;left:0;top:0;width:1080px;height:1920px'; T.appendChild(im); }
   else { const cc = K.div(T, '', 'position:absolute;inset:0;overflow:hidden'); cielo(K, cc, D, true, 0); }
   K.div(T, '', 'position:absolute;inset:0;background:' + S.scrim);
-  K.div(T, '', 'position:absolute;left:60px;top:315px;height:58px;padding:0 24px;display:flex;align-items:center;background:' + AZUL + ';color:#fff;font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;border-radius:4px', X.chip);
+  K.div(T, '', 'position:absolute;left:60px;top:315px;height:58px;padding:0 24px;display:flex;align-items:center;background:' + ((D.aviso && D.aviso.color) || AZUL) + ';color:#fff;font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;border-radius:4px', X.chip);
   K.div(T, '', 'position:absolute;left:50px;top:440px;' + LAB, X.etiqueta);
   const tam = K.fit(c.valor, 940, 560, 200, 0.8);
   K.div(T, '', 'position:absolute;left:40px;top:482px;font-size:' + tam + 'px;font-variant-numeric:normal;' + NUM + 'font-variant-numeric:normal', c.valor);
@@ -217,7 +217,7 @@ function escenasAviso(K, S) {
   const tD = Math.max(tK + 0.9, (A.textos.length ? A.textos[A.textos.length - 1].t : tB) + 0.5), wd = Math.floor((900 - 12 * (A.dias.length - 1)) / A.dias.length);
   A.dias.forEach((d, i) => {
     const g = K.div(K.CT, '', 'position:absolute;left:' + (60 + i * (wd + 12)) + 'px;top:1120px;width:' + wd + 'px;height:116px;border-radius:16px;background:rgba(250,248,243,.92);overflow:hidden');
-    K.div(g, '', 'position:absolute;left:18px;top:14px;font-weight:700;font-size:24px;letter-spacing:.1em;text-transform:uppercase;color:' + AZUL + ';white-space:nowrap', d.etiqueta);
+    K.div(g, '', 'position:absolute;left:18px;top:14px;font-weight:700;font-size:24px;letter-spacing:.1em;text-transform:uppercase;color:' + (A.color || AZUL) + ';white-space:nowrap', d.etiqueta);
     K.div(g, '', 'position:absolute;left:18px;top:52px;font-weight:700;font-size:42px;line-height:1.1;color:#14161A;font-variant-numeric:tabular-nums;white-space:nowrap', d.max + '° / ' + d.min + '°');
     K.aparece(g, tD + i * 0.15, { y: 20 });
   });

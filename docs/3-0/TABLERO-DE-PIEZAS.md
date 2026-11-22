@@ -8,25 +8,25 @@ Marcas: ✅ lo dibuja el kit 3.0 · ❌ sale con el diseño anterior sin excepci
 
 | Hora | Pieza (id) | Tipo | Lun | Mar | Mié | Jue | Vie | Sáb | Dom | Dibujante | Detalle |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 07:00 (ventana) | Aviso de granizo (`aviso-granizo`) | reel + historia con voz | cond. | cond. | cond. | cond. | cond. | cond. | cond. | ⚠️ | en obra hasta el 2026-11-30: Avisos de clima pasando al kit 3.0 |
-| 07:00 (ventana) | Aviso de helada (`aviso-helada`) | reel + historia con voz | cond. | cond. | cond. | cond. | cond. | cond. | cond. | ⚠️ | en obra hasta el 2026-11-30: Avisos de clima pasando al kit 3.0 |
-| 07:00 (ventana) | Aviso de viento (`aviso-viento`) | reel + historia con voz | cond. | cond. | cond. | cond. | cond. | cond. | cond. | ⚠️ | en obra hasta el 2026-11-30: Avisos de clima pasando al kit 3.0 |
+| 07:00 (ventana) | Aviso de granizo (`aviso-granizo`) | reel + historia con voz | cond. | cond. | cond. | cond. | cond. | cond. | cond. | ✅ | kit3 `aviso-granizo` |
+| 07:00 (ventana) | Aviso de helada (`aviso-helada`) | reel + historia con voz | cond. | cond. | cond. | cond. | cond. | cond. | cond. | ✅ | kit3 `aviso-helada` |
+| 07:00 (ventana) | Aviso de viento (`aviso-viento`) | reel + historia con voz | cond. | cond. | cond. | cond. | cond. | cond. | cond. | ✅ | kit3 `aviso-viento` |
 | 07:00 | El clima de la mañana (`clima-manana`) | reel + historia con voz | x | x | x | x | x | x | x | ✅ | kit3 `clima` |
 | 08:00 (ventana) | Las fotos de la nota (`carrusel-nota`) | carrusel 4:5 | pausa | pausa | pausa | pausa | pausa | pausa | pausa | ➖ | pausada: carrusel 4:5 (imágenes) |
-| 08:00 | El feriado (`feriado`) | reel con voz | cond. | cond. | cond. | cond. | cond. | cond. | cond. | ⚠️ | en obra hasta el 2026-11-30: El feriado pasando al kit 3.0 |
+| 08:00 | El feriado (`feriado`) | reel con voz | cond. | cond. | cond. | cond. | cond. | cond. | cond. | ✅ | kit3 `feriado` |
 | 08:00 (ventana) | El reel de la nota (`reel-nota`) | reel con voz de una nota (a pedido) | a pedido | a pedido | a pedido | a pedido | a pedido | a pedido | a pedido | ✅ | kit3 `nota-propia` |
 | 09:00 | Un día como hoy (`efemeride`) | reel con voz | x | x | x | x | x | x | x | ✅ | kit3 `efemeride` |
 | 11:00 | La semana en Balcarce (`carrusel-semana`) | carrusel 4:5 |  |  |  |  |  |  | x | ⚠️ | excepción aprobada: carrusel 4:5 (imágenes, no video): el kit sólo dibuja video; rediseño por decidir con Hernán |
 | 11:00 | El repaso de la mañana (`noticia1`) | repaso (reel con voz, 3 notas) | x | x | x | x | x | x | x | ✅ | kit3 `repaso-manana` |
 | 12:00 | Qué hacer este fin de semana (`agenda`) | reel con voz |  |  |  | pausa |  |  |  | ➖ | pausada: Hernán, 5/11 (sin eventos al día) |
 | 12:00 | Tu reclamo (`participa-reclamos`) | convocatoria / Participá (reel con voz) |  |  | pausa |  |  |  |  | ➖ | pausada: «Tu reclamo» no tiene diseño nuevo ni día en la rotación |
-| 13:00 | El número del día (`numero-del-dia`) | reel con voz | x | x | x | x | x | x | x | ✅ | kit3 `numero-del-dia` |
+| 13:00 | El número del día (`numero-del-dia`) | reel con voz | pausa | pausa | pausa | pausa | pausa | pausa | pausa | ✅ | kit3 `numero-del-dia` |
 | 15:00 | El repaso de la tarde (`noticia2`) | repaso (reel con voz, 3 notas) | x | x | x | x | x | x | x | ✅ | kit3 `repaso-tarde` |
 | 17:00 | Tu evento o emprendimiento (`participa-evento`) | convocatoria / Participá (reel con voz) |  |  | x |  |  |  |  | ✅ | kit3 `participa-evento` |
 | 17:00 | Sumá tu marca (`participa-marca`) | convocatoria / Participá (reel con voz) |  |  |  | x |  |  |  | ✅ | kit3 `participa-marca` |
 | 17:00 | Tu nota (`participa-nota`) | convocatoria / Participá (reel con voz) |  | x |  |  |  |  |  | ✅ | kit3 `participa-nota` |
 | 17:00 | Participá con noticias (`participa-noticias`) | convocatoria / Participá (reel con voz) | x |  |  |  | x |  |  | ✅ | kit3 `participa-noticia` |
-| 17:00 | Teléfonos útiles (`utiles`) | reel con voz |  |  |  |  |  | x |  | ⚠️ | en obra hasta el 2026-11-30: Teléfonos útiles pasando al kit 3.0 |
+| 17:00 | Teléfonos útiles (`utiles`) | reel con voz |  |  |  |  |  | x |  | ✅ | kit3 `utiles` |
 | 18:00 | El finde en Balcarce (`carrusel-finde`) | carrusel 4:5 |  |  |  | pausa |  |  |  | ➖ | pausada: carrusel 4:5 (imágenes) |
 | 18:00 | Farmacia de turno (`farmacia`) | reel + historia con voz | x | x | x | x | x | x | x | ✅ | kit3 `farmacia` |
 | 20:00 | El clima de la noche (`clima-noche`) | reel + historia con voz | x | x | x | x | x | x | x | ✅ | kit3 `clima` |
@@ -52,13 +52,9 @@ Marcas: ✅ lo dibuja el kit 3.0 · ❌ sale con el diseño anterior sin excepci
 
 - ninguna
 
-### ⚠️ En obra, con fecha límite (5)
+### ⚠️ En obra, con fecha límite (0)
 
-- `aviso-granizo` (Aviso de granizo; todos 07:00): en obra hasta el 2026-11-30: Avisos de clima pasando al kit 3.0
-- `aviso-helada` (Aviso de helada; todos 07:00): en obra hasta el 2026-11-30: Avisos de clima pasando al kit 3.0
-- `aviso-viento` (Aviso de viento; todos 07:00): en obra hasta el 2026-11-30: Avisos de clima pasando al kit 3.0
-- `feriado` (El feriado; todos 08:00): en obra hasta el 2026-11-30: El feriado pasando al kit 3.0
-- `utiles` (Teléfonos útiles; Sáb 17:00): en obra hasta el 2026-11-30: Teléfonos útiles pasando al kit 3.0
+- ninguna
 
 ### Excepciones aprobadas activas (1)
 
@@ -77,7 +73,7 @@ Marcas: ✅ lo dibuja el kit 3.0 · ❌ sale con el diseño anterior sin excepci
 - Enlace de una nota (imagen 1,91:1 o placa + enlace): ⚠️ `armarEnlace` con resvg; el kit sólo hace video
 - Estadísticas y resumen por Telegram: ➖ no aplica
 
-Resumen: 13 de 23 filas de la tabla las dibuja el kit 3.0.
+Resumen: 18 de 23 filas de la tabla las dibuja el kit 3.0.
 
 ## Cómo se usa para autoauditarse
 

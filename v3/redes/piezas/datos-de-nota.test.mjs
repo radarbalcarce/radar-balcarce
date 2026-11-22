@@ -130,10 +130,10 @@ test('los armadores llevan el gráfico válido en la placa de la nota (y nada si
   assert.equal(armarNotaReel(n(2), {}).escenas[0].datos.grafico, undefined);
 });
 
-test('la tabla: «El número del día» existe, PRENDIDO desde el 20/11/2026, a las 13:00, con la voz de menor prioridad y un margen de cupo', () => {
+test('la tabla: «El número del día» existe, PAUSADO desde el 21/11/2026, a las 13:00, con la voz de menor prioridad y un margen de cupo', () => {
   const f = PIEZAS_DEL_DIA.find((p) => p.id === 'numero-del-dia');
   assert.ok(f);
-  assert.ok(!f.pausada);
+  assert.equal(f.pausada, true);
   assert.equal(f.hora, '13:00');
   assert.equal(f.formato, 'reel');
   assert.equal(f.voz, Math.max(...PIEZAS_DEL_DIA.map((p) => p.voz)));

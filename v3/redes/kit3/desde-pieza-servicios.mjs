@@ -4,6 +4,7 @@
 import { buscarFrase, buscarMarcas, tiempoDe } from './tiempos.mjs';
 import { MARCA, SUBS_TOP } from './variables.mjs';
 import { frases } from '../piezas/voz.mjs';
+import { temaDelFeriado } from '../piezas/feriado-fondo.mjs';
 
 const palabrasDe = (t) => String(t ?? '').split(/\s+/).filter(Boolean).length;
 const mayuscula = (t) => { const s = String(t ?? '').trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; };
@@ -115,14 +116,15 @@ export function adaptarFeriado(pieza, P, ctx) {
   // La imagen alusiva (sólo si ya bajó: `resolverFotos`) o, si no hay, la ilustración propia del tema. Nunca se pone un crédito dentro del video.
   const fotos = [];
   const imagen = ctx?.kitFoto ? ctx.kitFoto(f.imagen ?? null, fotos) : null;
+  const tema = temaDelFeriado(f.ilustracion ?? 'bandera', !!imagen); // la identidad cromática de este feriado (etiqueta, hoja, panel y subtítulos la usan)
   const datos = {
-    color: COLOR_FERIADOS, imagen, ilustracion: f.ilustracion ?? 'bandera', rotulo: rotuloTxt, nombre: f.nombre, alcance: local ? f.alcance : '',
+    color: tema.acento, tema, imagen, ilustracion: f.ilustracion ?? 'bandera', rotulo: rotuloTxt, nombre: f.nombre, alcance: local ? f.alcance : '',
     dia: d, diaAnterior: Math.max(1, d - 1), mes: MESES[m - 1], semana: mayuscula(semana), beats,
     tapa: { chip: rotuloTxt },
   };
   return {
     plantilla: 'feriado', datos, fotos, fondo: null, subsTop: SUBS_TOP,
-    hl: { bg: PAPEL, fg: COLOR_FERIADOS }, rotulo: { txt: rotuloTxt, bg: PAPEL, fg: COLOR_FERIADOS },
+    hl: { bg: PAPEL, fg: tema.acento }, rotulo: { txt: rotuloTxt, bg: PAPEL, fg: tema.acento },
     scrim: 'linear-gradient(0deg,rgba(8,10,14,.4) 0%,rgba(8,10,14,0) 30%)',
   };
 }
@@ -131,6 +133,8 @@ export function adaptarFeriado(pieza, P, ctx) {
 
 /** El fondo de cada aviso (los estados del cielo del kit, ver `cielo.mjs`): helada = frío, granizo = tormenta, viento = viento. */
 const ESTADO_DEL_AVISO = { helada: 'helada-frio', granizo: 'tormenta', viento: 'viento' };
+/** El color de cada aviso (etiqueta y subtítulos): glaciar para la helada, pizarra violeta para la tormenta, verde mar para el viento. */
+const COLOR_DEL_AVISO = { helada: '#2E7C93', granizo: '#5B5F8C', viento: '#3C8071' };
 const NOMBRE_DEL_AVISO = { helada: 'Helada', granizo: 'Granizo', viento: 'Viento fuerte' };
 
 /** Las dos cifras del día del aviso (las mismas de la escena de siempre): la primera es la grande. */
@@ -168,14 +172,15 @@ export function adaptarAviso(pieza, P, ctx) {
   const dias = clima.dias.slice(idx, idx + 3).map((x, i) => ({ etiqueta: i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : mayuscula(x.dia), max: x.max, min: x.min }));
   const cuando = aviso.dia === fecha ? 'hoy' : 'mañana';
   const estado = ESTADO_DEL_AVISO[aviso.tipo] ?? 'viento';
+  const colorAviso = COLOR_DEL_AVISO[aviso.tipo] ?? MARCA.azulClima;
   const datos = {
-    aviso: { tipo: aviso.tipo, nombre: NOMBRE_DEL_AVISO[aviso.tipo] ?? 'Aviso', titulo: aviso.titulo, cuando, textos, cifras, dias, tTexto, tCifra: 0.8 },
+    aviso: { tipo: aviso.tipo, nombre: NOMBRE_DEL_AVISO[aviso.tipo] ?? 'Aviso', titulo: aviso.titulo, cuando, textos, cifras, dias, tTexto, tCifra: 0.8, color: COLOR_DEL_AVISO[aviso.tipo] ?? MARCA.azulClima },
     estado, noche: false,
     tapa: { chip: 'Aviso del clima', titulo: aviso.titulo, cifra: cifras[0], etiqueta: cifras[0].titulo },
   };
   return {
     plantilla: 'clima', datos,
-    hl: { bg: MARCA.azulClima, fg: '#fff' }, rotulo: { txt: 'Aviso del clima', bg: MARCA.azulClima }, subsTop: SUBS_TOP,
+    hl: { bg: colorAviso, fg: '#fff' }, rotulo: { txt: 'Aviso del clima', bg: colorAviso }, subsTop: SUBS_TOP,
     scrim: 'linear-gradient(180deg,rgba(14,18,28,.5) 0%,rgba(14,18,28,.34) 55%,rgba(14,18,28,.55) 100%)',
     fondo: { estado, noche: false, oscurecer: false, cortes: [tTexto], clave: `${fecha}-aviso-${aviso.tipo}` },
     fotos: [],

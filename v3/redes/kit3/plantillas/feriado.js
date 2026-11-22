@@ -116,41 +116,60 @@ function bandera(K, c, est, dur) {
   };
   lienzo(K, c, dibuja, est, dur, 1.0);
 }
-/* Fechas religiosas (Navidad, Inmaculada, Viernes Santo): un cielo de atardecer cálido (azul noche arriba, ámbar abajo), una estrella grande y suave que titila, una guirnalda de luces cálidas desenfocadas que respiran y partículas doradas que suben despacio. Sin rayos ni nada estridente. */
-function luz(K, c, est, dur) {
-  const r = K.rng(13);
-  K.div(c, '', ABS + 'inset:0;background:linear-gradient(180deg,#101C45 0%,#2A3366 30%,#5A4670 55%,#B5703A 86%,#D9954B 100%)');
-  K.div(c, '', ABS + 'left:-200px;top:1200px;width:1480px;height:900px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,196,110,.55),rgba(255,196,110,0))');
-  // la estrella: cuatro puntas finas sobre un resplandor
+/* Navidad (verde profundo y oro cálido) y fechas marianas (marfil, celeste empolvado y oro): un cielo de atardecer con una estrella grande y suave que titila, una guirnalda de luces cálidas desenfocadas que respiran y partículas doradas que suben despacio. */
+const LUCES = {
+  navidad: { cielo: 'linear-gradient(180deg,#06201A 0%,#0E3A2C 30%,#1B4D3A 52%,#5A5A2C 78%,#B78532 100%)', suelo: 'rgba(238,184,86,.55)', luces: ['#FFD27A', '#FFB25B', '#FFE7A8', '#F2A04E'], estrella: '#FFF3CC' },
+  celestial: { cielo: 'linear-gradient(180deg,#27475E 0%,#527C97 32%,#A4BCC4 62%,#EAD9B4 100%)', suelo: 'rgba(255,238,196,.55)', luces: ['#FFF1C8', '#FFE29A', '#FFFFFF', '#F6D58A'], estrella: '#FFFFFF' },
+};
+function luz(K, c, est, dur, tipo) {
+  const P = LUCES[tipo] || LUCES.navidad, r = K.rng(13);
+  K.div(c, '', ABS + 'inset:0;background:' + P.cielo);
+  K.div(c, '', ABS + 'left:-200px;top:1200px;width:1480px;height:900px;border-radius:50%;background:radial-gradient(closest-side,' + P.suelo + ',rgba(255,196,110,0))');
   const e = K.div(c, '', ABS + 'left:290px;top:60px;width:500px;height:500px');
-  K.div(e, '', ABS + 'inset:0;border-radius:50%;background:radial-gradient(closest-side,rgba(255,244,205,.95),rgba(255,226,150,.38) 40%,rgba(255,226,150,0))');
-  K.div(e, '', ABS + 'left:225px;top:20px;width:50px;height:460px;background:linear-gradient(180deg,rgba(255,250,225,0),#FFF6D6 50%,rgba(255,250,225,0));clip-path:polygon(50% 0,62% 46%,100% 50%,62% 54%,50% 100%,38% 54%,0 50%,38% 46%)');
-  K.div(e, '', ABS + 'left:20px;top:225px;width:460px;height:50px;background:linear-gradient(90deg,rgba(255,250,225,0),#FFF6D6 50%,rgba(255,250,225,0));clip-path:polygon(0 50%,46% 38%,50% 0,54% 38%,100% 50%,54% 62%,50% 100%,46% 62%)');
+  K.div(e, '', ABS + 'inset:0;border-radius:50%;background:radial-gradient(closest-side,rgba(255,244,205,.9),rgba(255,226,150,.34) 40%,rgba(255,226,150,0))');
+  K.div(e, '', ABS + 'left:225px;top:20px;width:50px;height:460px;background:linear-gradient(180deg,rgba(255,250,225,0),' + P.estrella + ' 50%,rgba(255,250,225,0));clip-path:polygon(50% 0,62% 46%,100% 50%,62% 54%,50% 100%,38% 54%,0 50%,38% 46%)');
+  K.div(e, '', ABS + 'left:20px;top:225px;width:460px;height:50px;background:linear-gradient(90deg,rgba(255,250,225,0),' + P.estrella + ' 50%,rgba(255,250,225,0));clip-path:polygon(0 50%,46% 38%,50% 0,54% 38%,100% 50%,54% 62%,50% 100%,46% 62%)');
   if (!est) K.TL.fromTo(e, { scale: 0.94, opacity: 0.85 }, { scale: 1.06, opacity: 1, duration: 2.2, ease: 'sine.inOut', yoyo: true, repeat: Math.ceil(dur / 2.2) + 1 }, 0);
-  // estrellitas chicas
   for (let i = 0; i < 46; i++) {
     const z = 2 + Math.round(r() * 4), p = K.div(c, '', ABS + 'left:' + Math.round(r() * 1070) + 'px;top:' + Math.round(r() * 900) + 'px;width:' + z + 'px;height:' + z + 'px;border-radius:50%;background:#FFF1C8;opacity:' + (0.35 + r() * 0.5).toFixed(2));
     if (!est) K.TL.to(p, { opacity: 0.1, duration: 0.9 + r() * 1.6, yoyo: true, repeat: Math.ceil(dur / 1.5) + 1, ease: 'sine.inOut' }, r() * 2);
   }
-  // guirnalda de luces cálidas (curva suave de lado a lado, a media altura)
-  const col = ['#FFD27A', '#FFB25B', '#FFE7A8', '#FF9F5A'];
-  for (let i = 0; i < 15; i++) {
-    const x = 20 + i * 72, u = (x - 540) / 540, y = 840 + 70 * (1 - u * u) - 40, z = 34 + Math.round(r() * 22);
-    const l = K.div(c, '', ABS + 'left:' + (x - z) + 'px;top:' + Math.round(y - z) + 'px;width:' + z * 2 + 'px;height:' + z * 2 + 'px;border-radius:50%;background:radial-gradient(closest-side,' + col[i % 4] + ',' + col[i % 4] + '88 35%,rgba(255,200,120,0));filter:blur(2px);opacity:.9');
+  for (let i = 0; i < 15; i++) { // guirnalda de luces cálidas
+    const x = 20 + i * 72, u = (x - 540) / 540, y = 840 + 70 * (1 - u * u) - 40, z = 34 + Math.round(r() * 22), col = P.luces[i % 4];
+    const l = K.div(c, '', ABS + 'left:' + (x - z) + 'px;top:' + Math.round(y - z) + 'px;width:' + z * 2 + 'px;height:' + z * 2 + 'px;border-radius:50%;background:radial-gradient(closest-side,' + col + ',' + col + '88 35%,rgba(255,200,120,0));filter:blur(2px);opacity:.9');
     if (!est) K.TL.to(l, { opacity: 0.45, scale: 0.8, duration: 1.1 + r() * 1.2, yoyo: true, repeat: Math.ceil(dur / 1.6) + 1, ease: 'sine.inOut' }, r() * 1.5);
   }
-  // partículas doradas que suben
   for (let i = 0; i < 30; i++) {
     const z = 4 + Math.round(r() * 7), p = K.div(c, '', ABS + 'left:' + Math.round(r() * 1060) + 'px;top:' + Math.round(1000 + r() * 920) + 'px;width:' + z + 'px;height:' + z + 'px;border-radius:50%;background:#FFE29A;opacity:' + (0.3 + r() * 0.4).toFixed(2));
     if (!est) { const d = 9 + r() * 7; K.TL.fromTo(p, { y: 0 }, { y: -900 - r() * 500, opacity: 0, duration: d, ease: 'none', repeat: Math.ceil(dur / d) + 1 }, -r() * d); }
   }
 }
-/* Año nuevo: cielo de noche con fuegos artificiales dorados, plateados y celestes dibujados partícula por partícula (explotan, se abren, caen con estela y se apagan), uno tras otro y sin parar. Sin confeti. */
+const navidad = (K, c, est, dur) => luz(K, c, est, dur, 'navidad');
+const celestial = (K, c, est, dur) => luz(K, c, est, dur, 'celestial');
+/* Viernes Santo: violetas profundos, un haz de luz tenue que baja desde arriba, una cruz fina de luz dorada a la derecha y polvo que flota. Recogido, sin dramatismo. */
+function pasion(K, c, est, dur) {
+  const r = K.rng(19);
+  K.div(c, '', ABS + 'inset:0;background:linear-gradient(180deg,#140B27 0%,#2B1852 32%,#563A7C 62%,#9C7A9E 90%,#C9A58F 100%)');
+  const haz = K.div(c, '', ABS + 'left:380px;top:-40px;width:760px;height:1500px;background:linear-gradient(180deg,rgba(255,228,190,.30),rgba(255,228,190,0) 80%);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%)');
+  if (!est) K.TL.fromTo(haz, { opacity: 0.55 }, { opacity: 1, duration: 3.6, ease: 'sine.inOut', yoyo: true, repeat: Math.ceil(dur / 3.6) + 1 }, 0);
+  const cr = K.div(c, '', ABS + 'left:700px;top:40px;width:240px;height:320px');
+  K.div(cr, '', ABS + 'inset:-80px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,170,.5),rgba(255,226,170,0))');
+  K.div(cr, '', ABS + 'left:112px;top:0;width:14px;height:320px;border-radius:7px;background:linear-gradient(180deg,#FFF1CC,#E2BC72)');
+  K.div(cr, '', ABS + 'left:30px;top:84px;width:178px;height:14px;border-radius:7px;background:linear-gradient(90deg,#E2BC72,#FFF1CC,#E2BC72)');
+  if (!est) K.TL.fromTo(cr, { opacity: 0.8 }, { opacity: 1, duration: 2.6, ease: 'sine.inOut', yoyo: true, repeat: Math.ceil(dur / 2.6) + 1 }, 0);
+  K.div(c, '', ABS + 'left:-300px;top:1350px;width:1680px;height:700px;border-radius:50%;background:radial-gradient(closest-side,rgba(232,190,140,.45),rgba(232,190,140,0))');
+  for (let i = 0; i < 34; i++) {
+    const z = 3 + Math.round(r() * 6), p = K.div(c, '', ABS + 'left:' + Math.round(r() * 1070) + 'px;top:' + Math.round(r() * 1900) + 'px;width:' + z + 'px;height:' + z + 'px;border-radius:50%;background:#F3DFB8;opacity:' + (0.15 + r() * 0.3).toFixed(2));
+    if (!est) K.TL.to(p, { y: -90 - r() * 120, opacity: 0.04, duration: 5 + r() * 4, yoyo: true, repeat: Math.ceil(dur / 6) + 1, ease: 'sine.inOut' }, r() * 3);
+  }
+}
+/* Año nuevo: carbón verdoso (verde botella) con un resplandor de champán abajo y fuegos artificiales champán, plateados y dorados, dibujados partícula por partícula (explotan, se abren, caen con estela y se apagan), uno tras otro. */
 function fiesta(K, c, est, dur) {
-  K.div(c, '', ABS + 'inset:0;background:linear-gradient(180deg,#070D26 0%,#12214F 48%,#2B2A66 82%,#43306A 100%)');
+  K.div(c, '', ABS + 'inset:0;background:linear-gradient(180deg,#09120F 0%,#0F241C 42%,#1A3A2B 72%,#3B3624 100%)');
+  K.div(c, '', ABS + 'left:-250px;top:1200px;width:1580px;height:800px;border-radius:50%;background:radial-gradient(closest-side,rgba(236,205,140,.34),rgba(236,205,140,0))');
   const r = K.rng(41);
   for (let i = 0; i < 40; i++) K.div(c, '', ABS + 'left:' + Math.round(r() * 1070) + 'px;top:' + Math.round(r() * 1100) + 'px;width:3px;height:3px;border-radius:50%;background:#fff;opacity:' + (0.2 + r() * 0.4).toFixed(2));
-  const COLORES = [[255, 214, 120], [235, 240, 255], [150, 195, 255], [255, 178, 110]];
+  const COLORES = [[255, 226, 160], [236, 240, 242], [244, 190, 100], [255, 244, 214]];
   const NP = 54, CICLO = 3.4, VIDA = 2.6;
   const parts = [];
   for (let k = 0; k < NP; k++) parts.push({ a: (k / NP) * Math.PI * 2 + (k % 2) * 0.05, v: 250 + (k % 3) * 55 });
@@ -179,24 +198,65 @@ function fiesta(K, c, est, dur) {
   };
   lienzo(K, c, dibuja, est, dur, 1.6);
 }
-function sobrio(K, c, est, dur) {
-  const r = K.rng(3);
-  K.div(c, '', ABS + 'inset:0;background:linear-gradient(170deg,#243F73 0%,#1E3A6E 40%,#0B1A3C 100%)');
-  [[0, CELESTE], [1, '#F7FAFD'], [2, CELESTE]].forEach(([i, col]) => {
-    const b = K.div(c, '', ABS + 'left:-200px;top:' + (80 + i * 560) + 'px;width:1480px;height:420px;background:' + col + ';opacity:.13;filter:blur(30px);transform:rotate(-8deg)');
-    if (!est) K.TL.fromTo(b, { x: -60 }, { x: 60, duration: 6 + i, ease: 'sine.inOut', yoyo: true, repeat: Math.ceil(dur / 6) + 1 }, 0);
-  });
-  const haz = K.div(c, '', ABS + 'left:-300px;top:-200px;width:380px;height:2400px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.10),rgba(255,255,255,0));transform:rotate(16deg)');
-  if (!est) K.TL.fromTo(haz, { x: 0 }, { x: 1900, duration: 10, ease: 'none', repeat: Math.ceil(dur / 10) + 1 }, 0);
-  for (let i = 0; i < 26; i++) {
-    const z = 4 + Math.round(r() * 6), p = K.div(c, '', ABS + 'left:' + Math.round(r() * 1060) + 'px;top:' + Math.round(r() * 1900) + 'px;width:' + z + 'px;height:' + z + 'px;border-radius:50%;background:#fff;opacity:' + (0.15 + r() * 0.3).toFixed(2));
-    if (!est) K.TL.to(p, { y: -120 - r() * 120, opacity: 0.05, duration: 5 + r() * 4, yoyo: true, repeat: Math.ceil(dur / 6) + 1, ease: 'sine.inOut' }, r() * 3);
+/* Carnaval: colores vivos pero elegantes (ciruela, frambuesa, coral y dorado) con serpentinas finas que caen balanceándose y luces desenfocadas. Sin confeti suelto. */
+function carnaval(K, c, est, dur) {
+  const r = K.rng(53);
+  K.div(c, '', ABS + 'inset:0;background:linear-gradient(170deg,#2B0E3A 0%,#651C59 36%,#B3365F 68%,#E2874F 100%)');
+  for (let i = 0; i < 9; i++) {
+    const z = 120 + Math.round(r() * 260), col = ['255,200,110', '40,190,176', '255,130,100', '255,230,190'][i % 4];
+    const b = K.div(c, '', ABS + 'left:' + Math.round(r() * 900) + 'px;top:' + Math.round(r() * 1700) + 'px;width:' + z + 'px;height:' + z + 'px;border-radius:50%;background:radial-gradient(closest-side,rgba(' + col + ',.38),rgba(' + col + ',0))');
+    if (!est) K.TL.to(b, { x: 60 - r() * 120, y: 40 - r() * 80, scale: 1.2, duration: 3 + r() * 3, yoyo: true, repeat: Math.ceil(dur / 4) + 1, ease: 'sine.inOut' }, r() * 2);
+  }
+  const col = ['#1FB5A8', '#F4BE4D', '#FF7B5A', '#FFE9C8', '#C63A78'];
+  for (let i = 0; i < 18; i++) {
+    const h = 200 + Math.round(r() * 260), d = 9 + r() * 6, s = K.div(c, '', ABS + 'left:' + Math.round(r() * 1060) + 'px;top:-' + (h + 40) + 'px;width:' + (7 + Math.round(r() * 5)) + 'px;height:' + h + 'px;border-radius:6px;background:linear-gradient(180deg,' + col[i % 5] + ',' + col[i % 5] + 'AA);opacity:.82');
+    if (est) { s.style.top = Math.round(r() * 1700) + 'px'; s.style.transform = 'rotate(' + Math.round(-30 + r() * 60) + 'deg)'; }
+    else K.TL.fromTo(s, { y: 0, rotation: -26 }, { y: 2300 + h, rotation: 26, x: 90 - r() * 180, duration: d, ease: 'sine.inOut', repeat: Math.ceil(dur / d) + 1 }, -r() * d);
   }
 }
-const ILUSTRACIONES = { rio, bandera, luz, fiesta, sobrio };
-/* --------------------------------------------------------------- el fondo: imagen con Ken Burns o ilustración, más el velo que cuida el texto */
+/* Día de la Memoria, Malvinas y veteranos: grises cálidos (piedra y humo), haces de luz tenue que cruzan en diagonal y polvo que flota. Sobrio. */
+function memoria(K, c, est, dur) {
+  const r = K.rng(3);
+  K.div(c, '', ABS + 'inset:0;background:linear-gradient(175deg,#34302B 0%,#544C43 38%,#86796B 72%,#B6A998 100%)');
+  [[-200, 0.10, 9], [260, 0.08, 12], [700, 0.07, 15]].forEach(([x, a, d], i) => {
+    const h = K.div(c, '', ABS + 'left:' + x + 'px;top:-300px;width:300px;height:2500px;background:linear-gradient(90deg,rgba(255,246,228,0),rgba(255,246,228,' + a + '),rgba(255,246,228,0));transform:rotate(20deg)');
+    if (!est) K.TL.fromTo(h, { x: -80 }, { x: 140, duration: d, ease: 'sine.inOut', yoyo: true, repeat: Math.ceil(dur / d) + 1 }, i);
+  });
+  K.div(c, '', ABS + 'left:-200px;top:1300px;width:1480px;height:800px;border-radius:50%;background:radial-gradient(closest-side,rgba(232,220,198,.34),rgba(232,220,198,0))');
+  for (let i = 0; i < 34; i++) {
+    const z = 3 + Math.round(r() * 6), p = K.div(c, '', ABS + 'left:' + Math.round(r() * 1070) + 'px;top:' + Math.round(r() * 1900) + 'px;width:' + z + 'px;height:' + z + 'px;border-radius:50%;background:#F3EBDD;opacity:' + (0.15 + r() * 0.3).toFixed(2));
+    if (!est) K.TL.to(p, { y: -120 - r() * 140, opacity: 0.04, duration: 6 + r() * 5, yoyo: true, repeat: Math.ceil(dur / 7) + 1, ease: 'sine.inOut' }, r() * 3);
+  }
+}
+/* Día del Trabajador: ocres y terracota con dos engranajes enormes y tenues que giran despacio en sentidos opuestos y brasas que suben. */
+function engranaje(K, c, x, y, S, giro, est, dur, a) {
+  const g = K.div(c, '', ABS + 'left:' + (x - S / 2) + 'px;top:' + (y - S / 2) + 'px;width:' + S + 'px;height:' + S + 'px;opacity:' + a);
+  const dientes = K.div(g, '', ABS + 'inset:0;border-radius:50%;background:repeating-conic-gradient(from 0deg,#FFE6C0 0deg 11deg,rgba(255,230,192,0) 11deg 22.5deg);-webkit-mask-image:radial-gradient(closest-side,rgba(0,0,0,0) 80%,#000 81%);mask-image:radial-gradient(closest-side,rgba(0,0,0,0) 80%,#000 81%)');
+  K.div(g, '', ABS + 'inset:' + Math.round(S * 0.11) + 'px;border-radius:50%;border:' + Math.round(S * 0.09) + 'px solid #FFE6C0;box-sizing:border-box');
+  K.div(g, '', ABS + 'inset:' + Math.round(S * 0.41) + 'px;border-radius:50%;background:#FFE6C0');
+  if (!est) K.TL.to(g, { rotation: giro * 40, duration: Math.max(dur, 10), ease: 'none' }, 0);
+  return dientes;
+}
+function trabajo(K, c, est, dur) {
+  const r = K.rng(61);
+  K.div(c, '', ABS + 'inset:0;background:linear-gradient(170deg,#2A170F 0%,#6A3720 36%,#B0663A 68%,#E6B56C 100%)');
+  K.div(c, '', ABS + 'left:-250px;top:1250px;width:1580px;height:800px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,206,130,.40),rgba(255,206,130,0))');
+  engranaje(K, c, 900, 300, 760, 1, est, dur, 0.14);
+  engranaje(K, c, 120, 1180, 920, -1, est, dur, 0.11);
+  for (let i = 0; i < 28; i++) {
+    const z = 3 + Math.round(r() * 6), p = K.div(c, '', ABS + 'left:' + Math.round(r() * 1070) + 'px;top:' + Math.round(1000 + r() * 920) + 'px;width:' + z + 'px;height:' + z + 'px;border-radius:50%;background:#FFB45C;box-shadow:0 0 12px #FF9A3C;opacity:' + (0.4 + r() * 0.4).toFixed(2));
+    if (!est) { const d = 8 + r() * 6; K.TL.fromTo(p, { y: 0, x: 0 }, { y: -900 - r() * 400, x: 50 - r() * 100, opacity: 0, duration: d, ease: 'none', repeat: Math.ceil(dur / d) + 1 }, -r() * d); }
+  }
+}
+const ILUSTRACIONES = { rio, bandera, navidad, celestial, pasion, fiesta, carnaval, memoria, trabajo };
+/* --------------------------------------------------------------- el fondo: imagen con Ken Burns o ilustración, más el velo que cuida el texto y un grano fino (nada de colores lisos) */
+const GRANO = 'url("data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>') + '")';
+/* alfas del velo de arriba a abajo (0, 22 %, 52 % y 100 % del alto); la bandera va más luminosa */
+const VELOS = { imagen: [0.4, 0.06, 0.28, 0.84], bandera: [0.3, 0.1, 0.06, 0.76], def: [0.5, 0.06, 0.14, 0.7] };
 function fondo(K, cont, D, est, dur) {
-  const base = K.div(cont, '', ABS + 'inset:0;overflow:hidden;background:#0C1D40');
+  const T = D.tema, v = T.velo;
+  const base = K.div(cont, '', ABS + 'inset:0;overflow:hidden;background:rgb(' + v + ')');
+  let al;
   if (D.imagen) {
     const f = D.imagen, esc = Math.max(1080 / f.w, 1920 / f.h), w = Math.round(f.w * esc), h = Math.round(f.h * esc);
     const cx = K.div(base, '', ABS + 'left:' + Math.round((1080 - w) / 2) + 'px;top:' + Math.round((1920 - h) / 2) + 'px;width:' + w + 'px;height:' + h + 'px;transform-origin:50% 30%');
@@ -204,18 +264,20 @@ function fondo(K, cont, D, est, dur) {
     cx.appendChild(im);
     if (!est) K.TL.fromTo(cx, { scale: 1.04, x: 0, y: 0 }, { scale: 1.2, x: -26, y: -30, duration: Math.max(dur, 8), ease: 'none' }, 0);
     else cx.style.transform = 'scale(1.04)';
-    K.div(base, '', ABS + 'inset:0;background:linear-gradient(180deg,rgba(12,29,64,.40) 0%,rgba(12,29,64,.06) 22%,rgba(12,29,64,.28) 50%,rgba(12,29,64,.84) 100%)');
+    al = VELOS.imagen;
   } else {
-    (ILUSTRACIONES[D.ilustracion] || sobrio)(K, base, est, dur);
-    K.div(base, '', ABS + 'inset:0;background:linear-gradient(180deg,rgba(12,29,64,.55) 0%,rgba(12,29,64,.06) 22%,rgba(12,29,64,.12) 55%,rgba(12,29,64,.62) 100%)');
+    (ILUSTRACIONES[D.ilustracion] || bandera)(K, base, est, dur);
+    al = VELOS[D.ilustracion] || VELOS.def;
   }
+  K.div(base, '', ABS + 'inset:0;background:linear-gradient(180deg,rgba(' + v + ',' + al[0] + ') 0%,rgba(' + v + ',' + al[1] + ') 22%,rgba(' + v + ',' + al[2] + ') 52%,rgba(' + v + ',' + al[3] + ') 100%)');
+  K.div(base, '', ABS + 'inset:0;background-image:' + GRANO + ';background-size:240px 240px;opacity:.10;mix-blend-mode:overlay');
   return base;
 }
-/* La hoja del calendario como detalle: banda azul con el mes, el número de día (Inter), el día de la semana. `pasa`: segundo en que el número pasa del día anterior al de hoy. */
+/* La hoja del calendario como detalle: banda del color del feriado con el mes, el número de día (Inter), el día de la semana. `pasa`: segundo en que el número pasa del día anterior al de hoy. */
 function hoja(K, parent, D, o) {
   const w = o.w, h = o.h, bh = Math.round(h * 0.2);
   const c = K.div(parent, '', ABS + 'left:' + o.x + 'px;top:' + o.y + 'px;width:' + w + 'px;height:' + h + 'px;border-radius:' + Math.round(w * 0.1) + 'px;overflow:hidden;background:' + PAPEL + ';box-shadow:0 22px 50px rgba(0,0,0,.5)');
-  K.div(c, '', ABS + 'left:0;top:0;width:100%;height:' + bh + 'px;background:' + AZUL + ';display:flex;align-items:center;justify-content:center;font-weight:700;font-size:' + Math.round(bh * 0.36) + 'px;letter-spacing:.16em;color:#fff', D.mes);
+  K.div(c, '', ABS + 'left:0;top:0;width:100%;height:' + bh + 'px;background:' + D.tema.acento + ';display:flex;align-items:center;justify-content:center;font-weight:700;font-size:' + Math.round(bh * 0.36) + 'px;letter-spacing:.16em;color:#fff', D.mes);
   const ns = ABS + 'left:0;width:100%;text-align:center;font-weight:700;line-height:1;letter-spacing:-.04em;color:' + TINTA + ';font-variant-numeric:tabular-nums;top:' + Math.round(bh + (h - bh) * 0.06) + 'px;font-size:' + Math.round(h * 0.5) + 'px';
   const nuevo = K.div(c, '', ns, String(D.dia));
   if (o.pasa) {
@@ -228,18 +290,18 @@ function hoja(K, parent, D, o) {
   return c;
 }
 function tapa(K, S) {
-  const T = K.TAPA, D = S.datos;
+  const T = K.TAPA, D = S.datos, v = D.tema.velo;
   const bg = K.div(T, '', ABS + 'inset:0;overflow:hidden');
   fondo(K, bg, D, true, 0);
-  K.div(T, '', ABS + 'left:60px;top:315px;height:58px;padding:0 24px;display:flex;align-items:center;background:' + PAPEL + ';color:' + AZUL + ';font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;border-radius:4px;z-index:6', D.tapa.chip);
+  K.div(T, '', ABS + 'left:60px;top:315px;height:58px;padding:0 24px;display:flex;align-items:center;background:' + PAPEL + ';color:' + D.tema.acento + ';font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;border-radius:4px;z-index:6', D.tapa.chip);
   hoja(K, T, D, { x: D.imagen ? 610 : 60, y: 440, w: 330, h: 360 }).style.zIndex = 6;
-  K.div(T, '', ABS + 'left:0;top:880px;width:1080px;height:640px;z-index:5;background:linear-gradient(180deg,rgba(8,16,38,0),rgba(8,16,38,.78) 38%,rgba(8,16,38,.9))');
+  K.div(T, '', ABS + 'left:0;top:880px;width:1080px;height:640px;z-index:5;background:linear-gradient(180deg,rgba(' + v + ',0),rgba(' + v + ',.78) 38%,rgba(' + v + ',.9))');
   const yN = D.imagen ? 960 : 1110, alto = 1500 - yN;
   const t = K.div(T, '', ABS + 'left:60px;top:' + yN + 'px;width:960px;z-index:6;font-family:SS4;font-weight:900;font-size:' + K.fitBox(D.nombre, 960, Math.min(alto, 420), 124, 54, 1.04, 0.56) + 'px;line-height:1.04;color:#fff;text-shadow:0 5px 26px rgba(0,0,0,.5);text-wrap:balance', '');
   t.textContent = D.nombre;
 }
 function escenas(K, S) {
-  const D = S.datos, B = D.beats, tD = B[0].t - 0.05;
+  const D = S.datos, B = D.beats, tD = B[0].t - 0.05, T = D.tema, v = T.velo;
   const pl = K.div(K.PL, 'plano');
   fondo(K, pl, D, false, S.dur);
   /* siempre: la hoja (detalle) y el nombre al lado */
@@ -252,14 +314,16 @@ function escenas(K, S) {
     const ln = K.linea(nb, D.nombre, '', SERIF + 'font-size:' + tamN + 'px;text-wrap:balance', 0.9, {});
     ln.style.width = anN + 'px';
   }
-  /* 1. «Hoy es feriado», grande, hasta que la voz empieza a contar */
+  /* 1. «Hoy es feriado», grande, sobre un resplandor oscuro del color del feriado, hasta que la voz empieza a contar */
+  const brillo = K.div(K.CT, '', ABS + 'left:-40px;top:660px;width:1160px;height:560px;background:radial-gradient(ellipse at 36% 50%,rgba(' + v + ',.62),rgba(' + v + ',0) 70%)');
+  K.aparece(brillo, 0.9, { y: 0, d: 0.5, salida: tD });
   const g1 = K.div(K.CT, '', ABS + 'left:60px;top:730px;width:960px');
   ['Hoy es', 'feriado'].forEach((l, i) => K.linea(g1, l, '', SERIF + 'font-size:168px;white-space:nowrap', 1.0 + i * 0.18, { salida: tD }));
   if (der) { // con un retrato de fondo el nombre no va arriba (taparía la cara): va abajo de «Hoy es feriado» y se va cuando empieza el relato
     const tn = K.fitBox(D.nombre, 900, 150, 60, 34, 1.04, 0.56), bn = K.div(K.CT, '', ABS + 'left:60px;top:1090px;width:900px');
     K.linea(bn, D.nombre, '', SERIF + 'font-size:' + tn + 'px;text-wrap:balance', 1.5, { salida: tD });
   }
-  /* 2. el relato: una escena por frase, con su propio panel oscuro del alto justo del contenido, todo centrado */
+  /* 2. el relato: una escena por frase, con su propio panel del alto justo del contenido, todo centrado */
   const PY = 700, PB = 1245, PAD = 34, X0 = 80, AN = 880;
   B.forEach((b, i) => {
     const sal = i < B.length - 1 ? B[i + 1].t - 0.05 : null, tt = i === 0 ? tD + 0.15 : b.t;
@@ -269,14 +333,14 @@ function escenas(K, S) {
     const tam = K.fitBox(b.texto, AN, reg, b.anio ? 54 : 64, 30, 1.24, 0.55);
     const textoH = Math.ceil(K.lineasDe(b.texto, AN, tam, 0.55) * tam * 1.24) + 8;
     const alto = Math.min(PB - PY, arriba - PY + textoH + PAD);
-    const panel = K.div(K.CT, '', ABS + 'left:40px;top:' + PY + 'px;width:1000px;height:' + alto + 'px;border-radius:30px;background:linear-gradient(180deg,rgba(8,16,38,.76),rgba(8,16,38,.88));box-shadow:0 20px 60px rgba(0,0,0,.35)');
+    const panel = K.div(K.CT, '', ABS + 'left:40px;top:' + PY + 'px;width:1000px;height:' + alto + 'px;border-radius:30px;background:linear-gradient(180deg,' + T.panel[0] + ',' + T.panel[1] + ');box-shadow:0 20px 60px rgba(0,0,0,.35),inset 0 3px 0 ' + T.raya + 'AA,inset 0 0 0 1px rgba(255,255,255,.07)');
     K.aparece(panel, tt - 0.1, { y: 30, d: 0.45, salida: sal });
     let y = PY + PAD;
     if (b.anio) {
       const an = K.div(K.CT, '', ABS + 'left:' + X0 + 'px;top:' + y + 'px;width:' + AN + 'px;text-align:center');
       K.linea(an, b.anio, '', 'font-weight:700;font-size:' + ta + 'px;line-height:1;letter-spacing:-.045em;color:' + PAPEL + ';font-variant-numeric:tabular-nums;text-shadow:0 6px 30px rgba(0,0,0,.4);white-space:nowrap;text-align:center', tt, { salida: sal });
       y += ta + 14;
-      const raya = K.div(K.CT, '', ABS + 'left:' + (540 - 130) + 'px;top:' + y + 'px;width:260px;height:6px;background:' + ROJO + ';transform-origin:center');
+      const raya = K.div(K.CT, '', ABS + 'left:' + (540 - 130) + 'px;top:' + y + 'px;width:260px;height:6px;background:' + T.raya + ';transform-origin:center');
       K.TL.set(raya, { autoAlpha: 0 }, 0); K.TL.set(raya, { autoAlpha: 1 }, tt + 0.2);
       K.TL.fromTo(raya, { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: 'power3.out' }, tt + 0.2);
       if (sal != null) K.TL.to(raya, { autoAlpha: 0, duration: 0.2 }, sal);

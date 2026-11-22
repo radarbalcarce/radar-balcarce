@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fondoDelFeriado, IMAGENES_LIBRES, ILUSTRACIONES } from './feriado-fondo.mjs';
+import { fondoDelFeriado, IMAGENES_LIBRES, ILUSTRACIONES, TEMAS, temaDelFeriado } from './feriado-fondo.mjs';
 import { armarFeriado } from './armadores.mjs';
 
 const RAIZ = path.join(import.meta.dirname, '..', '..', '..');
@@ -21,18 +21,22 @@ test('feriado: Soberanía = río (sin imagen), Belgrano = imagen libre, respaldo
   const b = fondoDelFeriado({ nombre: 'Paso a la Inmortalidad del General Manuel Belgrano', tipo: 'inamovible' });
   assert.match(b.imagen.ruta, /belgrano\.jpg$/);
   assert.equal(b.ilustracion, 'bandera', 'si la imagen no baja, queda una ilustración');
-  assert.equal(fondoDelFeriado({ nombre: 'Navidad' }).ilustracion, 'luz');
+  assert.equal(fondoDelFeriado({ nombre: 'Navidad' }).ilustracion, 'navidad');
   assert.equal(fondoDelFeriado({ nombre: 'Año nuevo' }).ilustracion, 'fiesta');
-  assert.equal(fondoDelFeriado({ nombre: 'Día de la Memoria por la Verdad y la Justicia' }).ilustracion, 'sobrio');
-  assert.equal(fondoDelFeriado({ nombre: 'Un feriado cualquiera', tipo: 'religioso' }).ilustracion, 'luz');
-  assert.equal(fondoDelFeriado({ nombre: 'Un feriado cualquiera', tipo: 'puente' }).ilustracion, 'sobrio');
+  assert.equal(fondoDelFeriado({ nombre: 'Día de la Memoria por la Verdad y la Justicia' }).ilustracion, 'memoria');
+  assert.equal(fondoDelFeriado({ nombre: 'Día del Trabajador' }).ilustracion, 'trabajo');
+  assert.equal(fondoDelFeriado({ nombre: 'Viernes Santo' }).ilustracion, 'pasion');
+  assert.equal(fondoDelFeriado({ nombre: 'Carnaval' }).ilustracion, 'carnaval');
+  assert.equal(fondoDelFeriado({ nombre: 'Día de la Inmaculada Concepción de María' }).ilustracion, 'celestial');
+  assert.equal(fondoDelFeriado({ nombre: 'Un feriado cualquiera', tipo: 'religioso' }).ilustracion, 'celestial');
+  assert.equal(fondoDelFeriado({ nombre: 'Un feriado cualquiera', tipo: 'puente' }).ilustracion, 'memoria');
   assert.equal(fondoDelFeriado({ nombre: 'Un feriado cualquiera' }).ilustracion, 'bandera');
 });
 
 test('feriado: el campo imagen / ilustracion de la ficha manda sobre la tabla', () => {
   const f = fondoDelFeriado({ nombre: 'Navidad', imagen: { ruta: 'x/y.jpg', credito: 'Autor' }, ilustracion: 'fiesta' });
   assert.deepEqual(f, { imagen: { ruta: 'x/y.jpg', credito: 'Autor' }, ilustracion: 'fiesta' });
-  assert.equal(fondoDelFeriado({ nombre: 'Navidad', ilustracion: 'inventada' }).ilustracion, 'luz', 'una ilustración que no existe se ignora');
+  assert.equal(fondoDelFeriado({ nombre: 'Navidad', ilustracion: 'inventada' }).ilustracion, 'navidad', 'una ilustración que no existe se ignora');
 });
 
 test('feriado: todos los feriados de la ficha tienen fondo y las ilustraciones existen', { skip: !hayDatos }, () => {
@@ -49,4 +53,14 @@ test('feriado: el armador pasa el fondo en la escena (la imagen se baja con reso
   const e = p.escenas[0].datos.feriado;
   assert.equal(e.ilustracion, 'bandera');
   assert.match(e.imagen.ruta, /belgrano/);
+});
+
+test('feriado: cada ilustración tiene su tema de color y el retrato el suyo', () => {
+  for (const i of ILUSTRACIONES) {
+    const t = TEMAS[i];
+    assert.ok(t && /^#[0-9A-Fa-f]{6}$/.test(t.acento) && /^\d+,\d+,\d+$/.test(t.velo) && t.panel.length === 2 && t.raya, `tema de ${i}`);
+  }
+  assert.equal(temaDelFeriado('bandera', true), TEMAS.retrato);
+  assert.equal(temaDelFeriado('navidad'), TEMAS.navidad);
+  assert.equal(new Set(ILUSTRACIONES.map((i) => TEMAS[i].acento)).size, ILUSTRACIONES.length, 'cada feriado tiene un acento propio');
 });

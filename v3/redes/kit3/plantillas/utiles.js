@@ -46,7 +46,7 @@ function tapa(K, S) {
   const n = X.cortos.length, g = 18, w = n ? Math.floor((960 - g * (n - 1)) / n) : 0;
   X.cortos.forEach((c, i) => {
     const p = K.div(T, '', 'position:absolute;left:' + (60 + i * (w + g)) + 'px;top:' + (ySub + 140) + 'px;width:' + w + 'px;height:210px;border-radius:24px;background:' + PAPEL + ';z-index:6;overflow:hidden');
-    K.div(p, '', 'position:absolute;left:0;top:0;bottom:0;width:12px;background:' + ['#B91C1C', '#0B7285', '#B45309'][i % 3]);
+    K.div(p, '', 'position:absolute;left:0;top:0;bottom:0;width:12px;background:' + ['#9A3F2B', '#0B7285', '#B45309'][i % 3]);
     K.div(p, '', 'position:absolute;left:34px;top:22px;font-weight:700;font-size:96px;line-height:1;letter-spacing:-.03em;color:' + TINTA + ';font-variant-numeric:tabular-nums;white-space:nowrap', c.numero);
     K.div(p, '', 'position:absolute;left:34px;top:140px;font-weight:600;font-size:34px;color:' + GRIS + ';white-space:nowrap', c.nombre);
   });
