@@ -20,13 +20,14 @@ export const GUION = 'Este domingo, el Museo Fangio de Balcarce cumple 40 años.
   + 'Guarda la historia del hombre que fue cinco veces campeón del mundo: 1951, 1954, 1955, 1956 y 1957. En 51 Grandes Premios ganó 24: casi la mitad. '
   + 'Y su último título lo logró a los 46 años: sigue siendo el campeón más veterano de la historia. Todo en Radar Balcarce punto com.';
 
-/** Fotos libres (Wikimedia Commons; autores y licencias en fotos-libres.json). El crédito va en el texto del posteo, nunca en el video. */
+/** Fotos de archivo del Museo Fangio (biografía en museofangio.com; Hernán, 22/11: fotos históricas con la fuente citada). El crédito va en el texto del posteo, nunca en el video. */
 const FOTOS = {
-  fachada: ['museo-fachada-vertical-erikao-1.jpg', 'Foto: Erikao (Wikimedia Commons, CC BY-SA 3.0)'],
-  fangio: ['fangio-mercedes-zandvoort-1955-cc0.jpg', 'Foto: Harry Pot / Anefo, Archivo Nacional de los Países Bajos (Wikimedia Commons, CC0)'],
-  maserati: ['auto-maserati-250f-fangio.jpg', 'Foto: LSDSL (Wikimedia Commons, CC BY-SA 2.0 de)'],
-  maserati300: ['museo-maserati-300s.jpg', 'Foto: Mrtngrsbch (Wikimedia Commons, CC BY-SA 4.0)'],
-  chevrolet: ['fangio-chevrolet-tc-1939.jpg', 'Foto: GNC1808 (Wikimedia Commons, CC BY-SA 4.0)'],
+  fachada: ['museo-obras-1985.jpg', 'Foto: Museo Fangio (archivo)'],
+  sala: ['museo-inauguracion-1986.jpg', 'Foto: Museo Fangio (archivo)'],
+  fangio: ['fangio-alfa-1951.jpg', 'Foto: Museo Fangio (archivo)'],
+  maserati: ['fangio-mercedes-1955.jpg', 'Foto: Museo Fangio (archivo)'],
+  maserati300: ['fangio-maserati-1957.jpg', 'Foto: Museo Fangio (archivo)'],
+  cierre: ['fangio-1987.jpg', 'Foto: Museo Fangio (archivo)'],
 };
 
 export const configDelMuseo = (carpetaDeFotos) => {
@@ -34,11 +35,12 @@ export const configDelMuseo = (carpetaDeFotos) => {
   return {
     id: 'aniversario-museo-fangio', guion: GUION, numero: 40, unidad: 'Años', titulo: 'Museo Fangio', rotulo: 'Balcarce · Aniversario',
     escenas: [
-      { foto: f('fachada'), cifra: { n: 40, que: 'años del Museo Fangio' }, linea: 'Edificio de 1906, antigua sede municipal', fecha: '22 · 11 · 1986', fechaDesde: 'inauguro' },
+      { foto: f('fachada'), cifra: { n: 40, que: 'años del Museo Fangio' }, linea: 'Edificio de 1906, antigua sede municipal' },
+      { abre: 'inauguro', foto: f('sala'), cifra: { n: 40, que: 'años del Museo Fangio', fijo: true }, linea: 'Inaugurado el 22 de noviembre de 1986', fecha: '22 · 11 · 1986', fechaDesde: 'inauguro' },
       { abre: 'guarda', foto: f('fangio'), cifra: { n: 5, que: 'títulos mundiales' }, chips: ['1951', '1954', '1955', '1956', '1957'], chipsDesde: '1951', pasoChips: 0.55 },
       { abre: '51', foto: f('maserati'), cifra: { n: 24, que: 'victorias' }, linea: 'en 51 Grandes Premios · el 47 %' },
       { abre: 'ultimo', foto: f('maserati300'), cifra: { n: 46, que: 'años' }, linea: 'el campeón más veterano de la historia' },
-      { abre: 'todo', foto: f('chevrolet'), cifra: { n: 40, que: 'años de historia', fijo: true }, linea: '22/11/1986 · 22/11/2026 · Balcarce' },
+      { abre: 'todo', foto: f('cierre'), cifra: { n: 40, que: 'años de historia', fijo: true }, linea: '22/11/1986 · 22/11/2026 · Balcarce' },
     ],
   };
 };

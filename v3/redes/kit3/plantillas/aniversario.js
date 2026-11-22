@@ -16,8 +16,8 @@ function tapa(K, S) {
   K.div(T, '', 'position:absolute;left:0;top:' + (PT - 6) + 'px;width:1080px;height:6px;background:' + oro);
   K.div(T, '', 'position:absolute;left:60px;top:91px;height:58px;padding:0 24px;display:flex;align-items:center;background:' + oro + ';color:#14161A;font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;border-radius:4px;white-space:nowrap', D.rotulo);
   const tam = K.fit(D.numero, 520, 420, 220, 0.62), y = PT + 4;
-  K.div(T, '', 'position:absolute;left:52px;top:' + y + 'px;font-family:SS4;font-weight:900;font-size:' + tam + 'px;line-height:1;letter-spacing:-.04em;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum" 1,"tnum" 1;' + GRADIENTE(cham, oro), D.numero);
-  const xs = 60 + Math.round(String(D.numero).length * tam * 0.6) + 24;
+  K.div(T, '', 'position:absolute;left:52px;top:' + y + 'px;font-weight:700;font-size:' + tam + 'px;line-height:1;letter-spacing:-.04em;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum" 1,"tnum" 1;' + GRADIENTE(cham, oro), D.numero);
+  const xs = 60 + Math.round(String(D.numero).length * tam * 0.66) + 24;
   K.div(T, '', 'position:absolute;left:' + xs + 'px;top:' + (y + Math.round(tam * 0.28)) + 'px;font-weight:700;font-size:64px;line-height:1.05;letter-spacing:.06em;text-transform:uppercase;color:' + cham + ';white-space:nowrap', D.unidad);
   K.div(T, '', 'position:absolute;left:' + xs + 'px;top:' + (y + Math.round(tam * 0.28) + 76) + 'px;font-family:SS4;font-weight:900;font-size:' + K.fit(D.titulo, 1020 - xs, 70, 38, 0.56) + 'px;line-height:1.05;color:#FAF8F3;white-space:nowrap', D.titulo);
 }
@@ -32,9 +32,9 @@ function escenas(K, S) {
     const c = e.cifra, y0 = FOTO + 22;
     const caja = K.div(K.CT, '', 'position:absolute;left:0;top:' + y0 + 'px;width:1080px;height:250px;z-index:' + (30 + i));
     const num = (c.pre || '') + String(c.n) + (c.suf || '');
-    const tam = 184;
-    const n = K.div(caja, '', 'position:absolute;left:52px;top:0;font-family:SS4;font-weight:900;font-size:' + tam + 'px;line-height:1;letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum" 1,"tnum" 1;' + GRADIENTE(cham, oro), num);
-    const ancho = Math.round(num.length * tam * 0.58) + 28;
+    const tam = 176;
+    const n = K.div(caja, '', 'position:absolute;left:52px;top:0;font-weight:700;font-size:' + tam + 'px;line-height:1;letter-spacing:-.04em;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum" 1,"tnum" 1;' + GRADIENTE(cham, oro), num);
+    const ancho = Math.round(num.length * tam * 0.64) + 28;
     const q = K.div(caja, '', 'position:absolute;left:' + (60 + ancho) + 'px;top:34px;width:' + (940 - 60 - ancho) + 'px;font-weight:700;font-size:' + K.fitBox(c.que, 940 - 60 - ancho, 130, 54, 30, 1.08, 0.58) + 'px;line-height:1.08;letter-spacing:.02em;text-transform:uppercase;color:' + cham, '');
     q.textContent = c.que;
     TL.set(caja, { autoAlpha: 0 }, 0); TL.set(caja, { autoAlpha: 1 }, t0 + 0.15);

@@ -214,7 +214,7 @@ export const MENSAJES_ERROR = {
   'sin-deposito': 'El sitio no tiene dónde guardar fotos (falta el depósito). No se cambió nada.',
   credito: 'Un crédito puede tener como mucho 200 letras.',
   formato: 'No entendí el formato. Elegí Reel, Historia o Posteo.',
-  voz: 'No entendí la voz. Elegí la locutora o la tuya.',
+  voz: 'No entendí la voz. Elegí la locutora, el locutor o la tuya.',
   destino: 'Una de las redes elegidas no existe.',
   'sin-destinos': 'Elegí al menos una red donde tiene que salir.',
   'foto-elegida': 'Una de las fotos elegidas no sirve (no está en la nota o no tiene dirección pública).',
@@ -385,9 +385,9 @@ ${casilla('repaso', 'si', 'Sumarla también al próximo repaso en video', nota.r
 ${fotos}
 </section>
 <section class="caja"><h2>4) ¿Con qué voz habla? (reel e historia)</h2>
-${[['locutora', 'La locutora de siempre'], ['mia', 'La voz de Hernán (clonada)']].map(([v, t]) => `<label class="sala"><input type="radio" name="voz" value="${v}"${nota.redes.voz === v || (v === 'locutora' && nota.redes.voz === 'invalida') ? ' checked' : ''} style="width:22px;height:22px"> ${esc(t)}</label>`).join('\n')}
+${[['locutora', 'La locutora de siempre'], ['locutor', 'El locutor (voz de hombre)'], ['mia', 'La voz de Hernán (clonada)']].map(([v, t]) => `<label class="sala"><input type="radio" name="voz" value="${v}"${nota.redes.voz === v || (v === 'locutora' && nota.redes.voz === 'invalida') ? ' checked' : ''} style="width:22px;height:22px"> ${esc(t)}</label>`).join('\n')}
 ${casilla('sin_aviso', 'si', 'Sin el aviso «Voz generada con inteligencia artificial.» (sólo con la voz de Hernán; lo decide él)', nota.redes.sinAviso)}
-<p class="nota-chica">Con la locutora el video sale solo y lleva el aviso de voz con IA. Con la voz de Hernán la máquina NO arma el video: hace falta el reel con su audio, que se publica a mano. Nunca sale sin audio ni con una voz distinta a la elegida. Posteo: no lleva voz.</p>
+<p class="nota-chica">Con la locutora o el locutor el video sale solo y lleva el aviso de voz con IA. Con la voz de Hernán la máquina NO arma el video: hace falta el reel con su audio, que se publica a mano. Nunca sale sin audio ni con una voz distinta a la elegida. Posteo: no lleva voz.</p>
 </section>
 <section class="caja"><h2>¿Cuándo sale?</h2>
 <p>El reloj de las piezas lo arma en su próxima vuelta (de 8 a 23 h) y respeta el cupo de voz del día (15 audios). Una nota tiene un solo reel.</p>

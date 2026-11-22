@@ -351,7 +351,7 @@ async function pedirReel(env, f, form, ahora) {
   const destinos = CLAVES_DE_DESTINO.filter((c) => form.getAll('destinos').map(String).includes(c));
   if (form.getAll('destinos').map(String).some((d) => !CLAVES_DE_DESTINO.includes(d))) return { error: 'destino' };
   if (!destinos.length) return { error: 'sin-destinos' };
-  // La voz del video (21/11/2026): 'locutora' (por defecto) o 'mia' (la de Hernán). Nunca otra y nunca sin audio: con 'mia' la máquina no arma el video (hay que publicarlo a mano con su audio). Ver v3/redes/voz-de-nota.mjs.
+  // La voz del video (21/11/2026): 'locutora' (por defecto), 'locutor' (voz de hombre) o 'mia' (la de Hernán). Nunca otra y nunca sin audio: con 'mia' la máquina no arma el video (hay que publicarlo a mano con su audio). Ver v3/redes/voz-de-nota.mjs.
   const voz = normalizarVoz({ voz: form.get('voz'), sinAviso: String(form.get('sin_aviso') ?? '') === 'si' });
   if (voz.error) return { error: 'voz' };
   const fotosDeLaNota = listaDeFotos(f.foto);
@@ -375,8 +375,8 @@ async function pedirReel(env, f, form, ahora) {
   if (!pide) { redes.forzada = true; redes.pedida = ahora.toISOString(); }
   redes.destinos = destinos;
   redes.fotos = indices;
-  // La locutora es la de siempre: no se anota (queda sin la clave); sólo la voz de Hernán se guarda, y con ella el aviso sólo se saca si él lo marcó.
-  if (formato !== 'posteo') { if (voz.voz === 'mia') redes.voz = 'mia'; else delete redes.voz; if (voz.sinAviso) redes.sinAviso = true; else delete redes.sinAviso; }
+  // La locutora es la de siempre: no se anota (queda sin la clave); sólo el locutor y la voz de Hernán se guardan, y con ella el aviso sólo se saca si él lo marcó.
+  if (formato !== 'posteo') { if (voz.voz === 'mia' || voz.voz === 'locutor') redes.voz = voz.voz; else delete redes.voz; if (voz.sinAviso) redes.sinAviso = true; else delete redes.sinAviso; }
   await env.DB.prepare('UPDATE notas SET redes = ? WHERE id = ?').bind(JSON.stringify(redes), f.id).run();
   return { ok: formato !== 'posteo' && voz.voz === 'mia' ? 'reel-pedido-voz-propia' : 'reel-pedido' };
 }

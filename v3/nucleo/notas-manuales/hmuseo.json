@@ -1,0 +1,140 @@
+{
+  "_borrador": "BORRADOR SIN PUBLICAR (22/11/2026). No cargar hasta el OK de Hernán. Las url de las fotos apuntan a R2 (fotos-notas/) pero los archivos todavía NO están subidos: están en D:/BalcarDev/RadarMedia/museo-fangio-40/fotos/ (mismo nombre). Autores y licencias en fotos-libres.json. Sólo se admite un gráfico por nota (ficha.grafico): «El museo en números» va en el texto.",
+  "id": "hmuseof",
+  "titulo": "40 años del Museo Fangio: el edificio de 1906 que guarda la historia del campeón de Balcarce",
+  "bajada": "El Museo del Automovilismo Juan Manuel Fangio se inauguró el 22 de noviembre de 1986, con el piloto presente, en la antigua sede municipal. Cuarenta años después sigue contando los cinco títulos mundiales del balcarceño.",
+  "seccion": "Balcarce",
+  "firma": "Hernán Accomo",
+  "enDosLineas": "Este domingo 22 de noviembre se cumplen 40 años del Museo Fangio de Balcarce, inaugurado en 1986 en un edificio de 1906. Un repaso de la historia del museo y de los números del cinco veces campeón.",
+  "ficha": {
+    "que": "El Museo del Automovilismo Juan Manuel Fangio cumple 40 años de su inauguración",
+    "quien": "Museo del Automovilismo Juan Manuel Fangio y Juan Manuel Fangio",
+    "donde": "Balcarce",
+    "cuando": "Inaugurado el 22 de noviembre de 1986; aniversario el domingo 22 de noviembre de 2026",
+    "numeros": [
+      {
+        "valor": "40",
+        "unidad": "años",
+        "que": " del museo, inaugurado el 22/11/1986"
+      },
+      {
+        "valor": "5",
+        "unidad": "títulos",
+        "que": " mundiales de Fangio: 1951, 1954, 1955, 1956 y 1957"
+      },
+      {
+        "valor": "24",
+        "unidad": "victorias",
+        "que": " en 51 Grandes Premios de Fórmula 1 (47,06 %)"
+      }
+    ],
+    "cronologia": [],
+    "faltaSaber": [],
+    "faltaSaberSelectivo": true
+  },
+  "cuerpo": [
+    "Este domingo 22 de noviembre se cumplen 40 años de la inauguración del Museo del Automovilismo Juan Manuel Fangio, en Balcarce. Se abrió el 22 de noviembre de 1986 como Centro Tecnológico-Cultural y Museo del Automovilismo, con Fangio todavía vivo, y desde entonces reúne la memoria del piloto y de buena parte del automovilismo argentino. Aquel día rodearon al campeón varios de los pilotos que habían sido sus rivales, entre ellos Luigi Villoresi, Phil Hill, Jack Brabham, Tony Brooks, Maria Teresa de Filippis, Maurice Trintignant, José Froilán González y Carroll Shelby, y los festejos siguieron en el museo, en la industria Crespi y en La Peregrina, el campo de la familia Bordeu.",
+    "El museo funciona en un edificio de 1906 que había sido sede de la Municipalidad y del Concejo Deliberante, y que estaba cerrado y en mal estado antes de recuperarse; la fachada original se conservó. La Pro-Comisión que impulsó el proyecto se creó el 26 de octubre de 1979. Hoy exhibe 55 vehículos en 7.000 metros cuadrados repartidos en tres niveles unidos por una rampa.",
+    "El motivo de todo eso nació en Balcarce. Juan Manuel Fangio ganó cinco campeonatos mundiales de Fórmula 1: en 1951, 1954, 1955, 1956 y 1957, y lo hizo con cuatro marcas distintas: Alfa Romeo, Mercedes-Benz, Ferrari y Maserati. En 51 Grandes Premios logró 24 victorias, un 47,06 % de efectividad, además de 29 pole positions y 35 podios.",
+    "Su último título, el de 1957, lo ganó a los 46 años y 41 días, y sigue siendo el campeón más veterano de la historia de la categoría. El récord de cinco títulos le duró casi medio siglo: Michael Schumacher lo igualó en 2002 y lo superó en 2003.",
+    "Entre las piezas del museo hay autos de competición de distintas épocas, como un Maserati 300 S, y un recorrido por la trayectoria de Fangio que incluye sus años en el Turismo Carretera, donde corrió con Chevrolet antes de viajar a Europa.",
+    "Cuarenta años después, el edificio que antes administraba la ciudad sigue siendo un lugar de visita para quienes llegan a Balcarce por el automovilismo y una referencia local para recordar al cinco veces campeón del mundo."
+  ],
+  "grafico": {
+    "tipo": "barras",
+    "titulo": "Fangio en números",
+    "unidad": "",
+    "fuente": "Estadísticas oficiales de la Fórmula 1",
+    "datos": [
+      {
+        "etiqueta": "Grandes Premios",
+        "valor": 51
+      },
+      {
+        "etiqueta": "Podios",
+        "valor": 35
+      },
+      {
+        "etiqueta": "Pole positions",
+        "valor": 29
+      },
+      {
+        "etiqueta": "Victorias",
+        "valor": 24
+      },
+      {
+        "etiqueta": "Títulos mundiales",
+        "valor": 5
+      },
+      {
+        "etiqueta": "Marcas con las que corrió",
+        "valor": 4
+      }
+    ]
+  },
+  "fuentes": [
+    {
+      "medio": "Museo Fangio, historia del museo (inauguración, edificio de 1906, Pro-Comisión de 1979)",
+      "url": "https://www.museofangio.com/en/information/history"
+    },
+    {
+      "medio": "Museo Fangio, los autos de Fangio (incluye Chevrolet Cupé 39 y Chevrolet 1940 TC)",
+      "url": "https://www.museofangio.com/en/juan-manuel-fangio/cars/"
+    },
+    {
+      "medio": "La Nación, qué hay para ver en el Museo Fangio (55 vehículos, 7.000 m², tres niveles, rampa)",
+      "url": "https://www.lanacion.com.ar/autos/que-hay-para-ver-en-el-museo-fangio-en-balcarce-una-visita-para-conocer-de-cerca-la-historia-del-nid20072024/"
+    },
+    {
+      "medio": "Estadísticas oficiales de la Fórmula 1 (formula1.com)",
+      "url": "https://www.formula1.com/en/drivers/juan-manuel-fangio"
+    },
+    {
+      "medio": "Museo Fangio, biografía de Fangio (1950-1958 y 1985-1995): inauguración, rivales presentes y fotos de archivo",
+      "url": "https://www.museofangio.com/es/juan-manuel-fangio/biografia/6-sexta-parte-1985-1995/"
+    }
+  ],
+  "foto": {
+    "url": "https://radarbalcarce.com/fotos-notas/museo-inauguracion-1986.jpg",
+    "alt": "El Museo Fangio en 1986, el año de su inauguración, con gente en la puerta del antiguo edificio municipal de Balcarce",
+    "credito": "Foto: Museo Fangio (archivo)",
+    "ancho": 1280,
+    "alto": 1024,
+    "esPlaca": false
+  },
+  "fotosEnCuerpo": [
+    {
+      "url": "https://radarbalcarce.com/fotos-notas/museo-obras-1985.jpg",
+      "alt": "Las obras del museo en 1985: la rampa que une los niveles del viejo edificio municipal",
+      "credito": "Foto: Museo Fangio (archivo)",
+      "ancho": 1280,
+      "alto": 1024,
+      "despuesDe": 1
+    },
+    {
+      "url": "https://radarbalcarce.com/fotos-notas/fangio-mercedes-1955.jpg",
+      "alt": "Fangio en el Mercedes-Benz W196, la «Flecha de Plata», en 1955",
+      "credito": "Foto: Museo Fangio (archivo)",
+      "ancho": 1280,
+      "alto": 1024,
+      "despuesDe": 2
+    },
+    {
+      "url": "https://radarbalcarce.com/fotos-notas/fangio-maserati-1957.jpg",
+      "alt": "Fangio en un Maserati en 1957, el año de su quinto título mundial",
+      "credito": "Foto: Museo Fangio (archivo)",
+      "ancho": 1280,
+      "alto": 1024,
+      "despuesDe": 3
+    }
+  ],
+  "redes": {
+    "lista": [
+      "posteo",
+      "reel"
+    ],
+    "forzada": false,
+    "voz": "locutor"
+  },
+  "estado": "borrador"
+}

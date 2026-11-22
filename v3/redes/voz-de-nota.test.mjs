@@ -23,7 +23,10 @@ function propia(sqlite, id, redes) {
 }
 
 test('vozDeLaNota: sin dato es la locutora; «mia» es la de Hernán; cualquier otra cosa es inválida (nunca se lee como locutora)', () => {
-  assert.deepEqual(VOCES_DE_NOTA, ['locutora', 'mia']);
+  assert.deepEqual(VOCES_DE_NOTA, ['locutora', 'locutor', 'mia']);
+  assert.equal(vozDeLaNota({ voz: 'locutor' }), 'locutor');
+  assert.equal(sePuedeArmarSola({ voz: 'locutor' }), true);
+  assert.deepEqual(normalizarVoz({ voz: 'locutor', sinAviso: true }), { voz: 'locutor' });
   assert.equal(vozDeLaNota(null), 'locutora');
   assert.equal(vozDeLaNota({}), 'locutora');
   assert.equal(vozDeLaNota({ voz: 'locutora' }), 'locutora');

@@ -33,9 +33,9 @@ export function sqlDeNota(n, ahora = new Date().toISOString(), { token = tokenNu
   // `redes` opcional en el JSON (21/11/2026): { lista: ['posteo','historia'], menciones: ['@cuenta'] }. Sin él, la nota queda sólo en la web.
   const lista = (n.redes?.lista ?? []).filter((c) => ['posteo', 'historia', 'reel'].includes(c));
   const menciones = (n.redes?.menciones ?? []).filter((m) => /^@[\w.]{2,30}$/.test(m));
-  // `voz` (21/11/2026): 'locutora' (por defecto) o 'mia' (la voz clonada de Hernán: su video se publica a mano y la pieza automática NO sale). `sinAviso` sólo con 'mia'. Ver v3/redes/voz-de-nota.mjs.
+  // `voz` (21/11/2026): 'locutora' (por defecto), 'locutor' (voz de hombre) o 'mia' (la voz clonada de Hernán: su video se publica a mano y la pieza automática NO sale). `sinAviso` sólo con 'mia'. Ver v3/redes/voz-de-nota.mjs.
   const voz = normalizarVoz({ voz: n.redes?.voz, sinAviso: n.redes?.sinAviso });
-  if (voz.error) throw new Error('redes.voz inválida (locutora o mia)');
+  if (voz.error) throw new Error('redes.voz inválida (locutora, locutor o mia)');
   const redes = { eleccion: lista.length ? (lista.length === 3 ? 'todo' : 'posteo-historia') : 'solo-web', lista, confirmada: true, elegida: ahora, ...(lista.length ? { forzada: n.redes?.forzada === true, pedida: ahora } : {}), ...(menciones.length ? { menciones } : {}), ...(lista.some((c) => c === 'historia' || c === 'reel') || n.redes?.voz !== undefined ? voz : {}) };
   const columnas = 'id, historia_id, creada, titulo, bajada, cuerpo, seccion, en_dos_lineas, ficha, no_publicar, verificacion, foto, fuentes, fecha_hecho, firma, pedidos, estado, origen, slug, publicada_en, redes';
   const valores = [

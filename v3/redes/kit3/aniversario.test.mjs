@@ -24,7 +24,7 @@ test('el kit conoce la plantilla aniversario y el archivo existe', () => {
   assert.ok(fs.existsSync(path.join(import.meta.dirname, 'plantillas', 'aniversario.js')));
 });
 
-test('los 40 años del Museo Fangio: cinco escenas en orden, de 33 a 40 s, sin «acá» ni «chico», créditos aparte', () => {
+test('los 40 años del Museo Fangio: seis escenas en orden, de 33 a 40 s, sin «acá» ni «chico», créditos aparte', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aniv-'));
   try {
     const cfg = configDelMuseo(dir);
@@ -32,14 +32,14 @@ test('los 40 años del Museo Fangio: cinco escenas en orden, de 33 a 40 s, sin �
     const p = adaptarAniversario(cfg);
     assert.equal(p.plantilla, 'aniversario');
     const t = p.datos.escenas.map((e) => e.t);
-    assert.equal(t.length, 5);
+    assert.equal(t.length, 6);
     assert.deepEqual([...t].sort((a, b) => a - b), t);
     assert.deepEqual(p.avisos.filter((a) => !/estimados/.test(a)), []);
     assert.ok(p.dur >= 33 && p.dur <= 42, `dura ${p.dur}`);
     assert.doesNotMatch(GUION, /\bacá\b|\bchico\b/i);
-    assert.ok(p.creditos.length >= 4 && p.creditos.every((c) => /^Foto/.test(c)));
-    assert.equal(p.fotos.length, 5);
-    assert.ok(!JSON.stringify(p.datos).includes('Wikimedia'), 'el crédito no va en los datos del video');
+    assert.ok(p.creditos.length >= 1 && p.creditos.every((c) => /^Foto/.test(c)));
+    assert.equal(p.fotos.length, 6);
+    assert.ok(!JSON.stringify(p.datos).includes('Foto:'), 'el crédito no va en los datos del video');
     for (const c of Object.values(PALETA_ANIVERSARIO)) assert.doesNotMatch(c, /^#(0000|[0-3].{4}[c-f]|C7381C)/i);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

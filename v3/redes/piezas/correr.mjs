@@ -94,7 +94,7 @@ export function armarDelPlan(item, {
     case 'nota-propia':
       if (!item.datos?.nota) throw new SinDatos('falta la nota del reel');
       if (![item.datos.nota.foto, ...(item.datos.nota.fotos ?? [])].some((f) => f && (f.url || f.ruta))) throw new SinDatos('nota propia sin foto: el reel no se arma'); // REGLAS § 27: todo lleva foto
-      return armarNotaPropia(item.datos.nota, op);
+      return armarNotaPropia(item.datos.nota, { ...op, ...(item.datos.nota.voz === 'locutor' ? { voz: 'locutor' } : {}) }); // la voz que eligió Hernán para esa nota (voz-de-nota.mjs); la locutora es la de siempre
     case 'numero-del-dia':
       if (!item.datos?.nota || !item.datos?.numero) throw new SinDatos('falta la nota o la cifra del número del día');
       return armarNumeroDelDia(item.datos.nota, item.datos.numero, op);
