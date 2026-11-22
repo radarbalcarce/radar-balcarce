@@ -45,14 +45,9 @@ export const configDelMuseo = (carpetaDeFotos) => {
   };
 };
 
-async function main() {
-  const args = process.argv.slice(2);
-  const valor = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
-  const salida = path.resolve(valor('--salida', 'D:/BalcarDev/RadarMedia/museo-fangio-40'));
-  const fotos = path.resolve(valor('--fotos', path.join(salida, 'fotos')));
-  const soloTapa = args.includes('--solo-tapa');
+export async function dibujarMuseo({ salida, fotos, voz = null, palabras = null, soloTapa = false }) {
   fs.mkdirSync(salida, { recursive: true });
-  const pieza = adaptarAniversario(configDelMuseo(fotos));
+  const pieza = adaptarAniversario(configDelMuseo(fotos), { palabras });
   const trabajo = fs.mkdtempSync(path.join(os.tmpdir(), 'museo-'));
   const proyecto = path.join(trabajo, 'proyecto');
   const { default: ffmpeg } = await import('ffmpeg-static');
@@ -71,14 +66,21 @@ async function main() {
     const crudo = path.join(trabajo, 'crudo.mp4');
     console.log(`dibujando ${total} s…`);
     await correr(process.execPath, [bin, 'render', proyecto, '--format', 'mp4', '-q', process.env.KIT3_CALIDAD || 'looks', '-o', crudo, '--quiet'], { cwd: proyecto, maxBuffer: 1 << 27, timeout: 900000 });
-    const m = spawnSync(ffmpeg, argumentosDeMezcla({ crudo, voz: null, destino, total }), { maxBuffer: 1 << 26 });
+    const m = spawnSync(ffmpeg, argumentosDeMezcla({ crudo, voz, destino, total }), { maxBuffer: 1 << 26 });
     if (m.status !== 0) throw new Error(String(m.stderr).slice(0, 300));
     spawnSync(ffmpeg, ['-y', '-loglevel', 'error', '-ss', '0.5', '-i', destino, '-frames:v', '1', `${base}-tapa.png`]);
     spawnSync(ffmpeg, ['-y', '-loglevel', 'error', '-i', `${base}-tapa.png`, '-vf', 'crop=1080:1350:0:285', `${base}-tapa-grilla.png`]);
     await cuadrosYHoja(destino, path.join(salida, 'cuadros'), `${base}-hoja.png`, total);
-    fs.writeFileSync(`${base}.json`, JSON.stringify({ guion: pieza.guion, palabras: pieza.guion.split(/\s+/).length, duracion: total, estimado: true, avisos: pieza.avisos, creditosParaElPosteo: pieza.creditos, escenas: pieza.datos.escenas.map((e) => ({ t: e.t, cifra: e.cifra.que })) }, null, 2));
+    fs.writeFileSync(`${base}.json`, JSON.stringify({ guion: pieza.guion, palabras: pieza.guion.split(/\s+/).length, duracion: total, estimado: pieza.estimado, avisos: pieza.avisos, creditosParaElPosteo: pieza.creditos, escenas: pieza.datos.escenas.map((e) => ({ t: e.t, cifra: e.cifra.que })) }, null, 2));
     console.log(`listo: ${destino} · ${total} s · avisos: ${JSON.stringify(pieza.avisos)}`);
+    return { mp4: destino, tapa: `${base}-tapa.png`, duracion: total, pieza };
   } finally { try { fs.rmSync(trabajo, { recursive: true, force: true, maxRetries: 5, retryDelay: 400 }); } catch { /* Chrome tarda en soltar la carpeta */ } }
+}
+async function main() {
+  const args = process.argv.slice(2);
+  const valor = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
+  const salida = path.resolve(valor('--salida', 'D:/BalcarDev/RadarMedia/museo-fangio-40'));
+  await dibujarMuseo({ salida, fotos: path.resolve(valor('--fotos', path.join(salida, 'fotos'))), soloTapa: args.includes('--solo-tapa') });
 }
 const esElPrograma = process.argv[1] && import.meta.url === (await import('node:url')).pathToFileURL(path.resolve(process.argv[1])).href;
 if (esElPrograma) main().catch((e) => { console.error(e.stack || e); process.exit(1); });

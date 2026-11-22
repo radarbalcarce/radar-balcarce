@@ -263,12 +263,12 @@ test('el workflow pasa los secretos de Threads y Bluesky sólo al publicar', () 
   assert.match(y, /BLUESKY_VIDEOS: si/);
 });
 
-test('voz y aviso (21/11/2026): esta herramienta es sólo para la voz propia («mia»); «locutora» se niega; «sinAviso: false» pone el aviso exactamente una vez en cada red', () => {
+test('voz y aviso (21/11/2026): «mia» por defecto, una voz que no existe se niega; «sinAviso: false» pone el aviso exactamente una vez en cada red', () => {
   const copia = fs.mkdtempSync(path.join(os.tmpdir(), 'reel-a-mano-'));
   try {
     for (const a of fs.readdirSync(CARPETA)) fs.copyFileSync(path.join(CARPETA, a), path.join(copia, a));
     const escribir = (extra) => fs.writeFileSync(path.join(copia, 'pieza.json'), JSON.stringify({ ...def, ...extra }));
-    escribir({ voz: 'locutora' });
+    escribir({ voz: 'robot' });
     assert.throws(() => leerPieza(copia), /voz/);
     escribir({ sinAviso: 'no' });
     assert.throws(() => leerPieza(copia), /sinAviso/);

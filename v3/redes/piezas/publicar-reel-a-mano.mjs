@@ -4,7 +4,7 @@
 //   Threads y Bluesky (el mismo mp4, con `publicarVideosSociales` de videos-sociales.mjs: sus límites de largo, duración y peso; hace falta THREADS_VIDEOS/BLUESKY_VIDEOS=si y sus secretos).
 //   TikTok, YouTube Shorts y X por Buffer, con el mismo mp4 (Buffer pide una dirección pública: se sube al depósito R2 del render, como en previa-vino.mjs).
 // Los textos salen de las mismas funciones que las demás piezas (`publicar.mjs`: textoDePieza, textoParaBuffer, tituloDeYoutube) y pasan por `revisar-textos.mjs`: si hay algo GRAVE no se publica.
-// Esta herramienta es SÓLO para el video con la voz propia de Hernán (clonada): `voz` en pieza.json es «mia» (o no está); con «locutora» se niega (esa voz la pone el programa de las piezas solo, con el aviso de IA y el cupo).
+// Voz: «mia» (la clonada de Hernán, por defecto) o, desde el 22/11/2026, «locutor»/«locutora» (voces de Gemini ya puestas en el mp4 por el workflow que lo arma, p. ej. v3-reel-museo-fangio.yml): ésas SIEMPRE llevan el aviso de IA, exactamente una vez en cada texto, y `sinAviso: true` se rechaza.
 // Por defecto la pieza NO lleva el aviso «Voz generada con inteligencia artificial.» (decisión de Hernán, dueño del medio: la voz es la suya, clonada); el programa falla si aparece en algún texto.
 // Si él quiere el aviso en una pieza, `"sinAviso": false` en pieza.json: entonces lo lleva exactamente una vez en cada texto (voz-de-nota.mjs; 21/11/2026).
 //
@@ -32,6 +32,11 @@ export const REDES_DE_META = Object.freeze(['facebook', 'instagram']);
 export const CANALES_DE_BUFFER = Object.freeze(['tiktok', 'youtube', 'x']);
 export const REDES_SOCIALES = REDES_DE_VIDEO; // threads y bluesky
 const NOMBRE_SEGURO = /^[a-z0-9][a-z0-9-]{1,40}$/;
+export const VOCES_DE_PIEZA = Object.freeze(['mia', 'locutor', 'locutora']);
+/** ¿Habla una voz de IA (locutor o locutora)? Entonces el aviso es obligatorio. */
+export const conVozDeIA = (def) => def.voz === 'locutor' || def.voz === 'locutora';
+const sinAvisoDe = (def) => !conVozDeIA(def) && def.sinAviso !== false;
+const vecesElAviso = (t) => String(t).split(AVISO_DE_IA_TEXTO).length - 1;
 
 // ------------------------------------------------------------------ la pieza
 
@@ -53,8 +58,10 @@ export function leerPieza(carpeta) {
   if (def.sociales !== undefined && (!Array.isArray(def.sociales) || def.sociales.some((r) => !REDES_SOCIALES.includes(r)))) errores.push('sociales (threads, bluesky)');
   if (def.sociales?.length && !String(def.textoSocial ?? '').trim()) errores.push('textoSocial (el cuerpo corto para Threads y Bluesky)');
   if (!Array.isArray(def.historias)) errores.push('historias (lista de imágenes, puede ser vacía)');
-  if (def.voz !== undefined && def.voz !== 'mia') errores.push('voz (esta herramienta es sólo para la voz propia: «mia»; la locutora la arma el programa de las piezas solo)');
+  if (def.voz !== undefined && !VOCES_DE_PIEZA.includes(def.voz)) errores.push('voz («mia», «locutor» o «locutora»)');
+  if (conVozDeIA(def) && def.sinAviso === true) errores.push('sinAviso (con voz de IA el aviso es obligatorio)');
   if (def.sinAviso !== undefined && typeof def.sinAviso !== 'boolean') errores.push('sinAviso (true o false)');
+  if (def.creditosDeFotos !== undefined && (!Array.isArray(def.creditosDeFotos) || def.creditosDeFotos.some((c) => !String(c ?? '').trim()))) errores.push('creditosDeFotos (lista de créditos, p. ej. «Foto: Museo Fangio (archivo)»; el programa arma la línea del texto)');
   if (errores.length) throw new Error(`pieza.json incompleta o mal escrita: ${errores.join('; ')}`);
   const archivos = [def.video, def.tapa, ...def.historias].map((a) => String(a ?? ''));
   for (const a of archivos) {
@@ -76,8 +83,8 @@ export function armarItem(def) {
     datos: { texto: def.texto, nota, menciones: def.menciones },
   };
   // Por defecto sin `aviso` y sin `voz`: la pieza no lleva «Voz generada con inteligencia artificial.» (decisión de Hernán). Con `sinAviso: false` sí lo lleva. `guion` es sólo lo que cuenta X.
-  const sinAviso = def.sinAviso !== false;
-  const pieza = { id: def.id, guion: def.guion ?? '', escenas: [], duracion: def.duracion ?? null, sinAviso, ...(sinAviso ? {} : { aviso: AVISO_DE_IA_TEXTO, voz: 'mia' }) };
+  const sinAviso = sinAvisoDe(def);
+  const pieza = { id: def.id, guion: def.guion ?? '', escenas: [], duracion: def.duracion ?? null, ...(def.creditosDeFotos ? { creditosDeFotos: def.creditosDeFotos } : {}), sinAviso, ...(sinAviso ? {} : { aviso: AVISO_DE_IA_TEXTO, voz: conVozDeIA(def) ? def.voz : 'mia' }) };
   return { item, pieza };
 }
 
@@ -93,8 +100,9 @@ export function textosSociales(def) {
   const t = Object.fromEntries(def.sociales.map((red) => [red, textoDeVideo(pieza, para(red), red)]));
   const malos = [];
   for (const [red, texto] of Object.entries(t)) {
-    if (def.sinAviso !== false && texto.includes(AVISO_DE_IA_TEXTO)) malos.push(`${red}: lleva el aviso de voz con IA`);
-    for (const h of revisarTexto(texto, { red, voz: def.sinAviso === false, tieneEnlace: true, nombre: def.nombre })) if (h.nivel === GRAVE) malos.push(`${red}: ${h.regla}: ${h.detalle}`);
+    if (sinAvisoDe(def) && texto.includes(AVISO_DE_IA_TEXTO)) malos.push(`${red}: lleva el aviso de voz con IA`);
+    if (conVozDeIA(def) && vecesElAviso(texto) !== 1) malos.push(`${red}: con voz de IA el aviso va exactamente una vez (hay ${vecesElAviso(texto)})`);
+    for (const h of revisarTexto(texto, { red, voz: !sinAvisoDe(def), creditos: def.creditosDeFotos ?? [], tieneEnlace: true, nombre: def.nombre })) if (h.nivel === GRAVE) malos.push(`${red}: ${h.regla}: ${h.detalle}`);
   }
   if (malos.length) throw new Error(`textos con problemas, no se publica: ${malos.join(' | ')}`);
   return t;
@@ -107,7 +115,8 @@ export function textosDeLaPieza(def) {
   const revisados = textosDe({ pieza, item, hora: null }).filter((t) => buscados.has(t.red));
   const malos = [];
   for (const t of revisados) {
-    if (def.sinAviso !== false && t.texto.includes(AVISO_DE_IA_TEXTO)) malos.push(`${t.red}: lleva el aviso de voz con IA, que esta pieza no lleva`);
+    if (sinAvisoDe(def) && t.texto.includes(AVISO_DE_IA_TEXTO)) malos.push(`${t.red}: lleva el aviso de voz con IA, que esta pieza no lleva`);
+    if (conVozDeIA(def) && t.red !== 'youtube-titulo' && vecesElAviso(t.texto) !== 1) malos.push(`${t.red}: con voz de IA el aviso va exactamente una vez (hay ${vecesElAviso(t.texto)})`);
     for (const h of revisarTexto(t.texto, t.ctx)) if (h.nivel === GRAVE) malos.push(`${t.red}: ${h.regla}: ${h.detalle}`);
   }
   if (malos.length) throw new Error(`textos con problemas, no se publica: ${malos.join(' | ')}`);

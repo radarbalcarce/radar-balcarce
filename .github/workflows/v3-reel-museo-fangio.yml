@@ -1,0 +1,157 @@
+# El reel «40 años del Museo Fangio» con la VOZ del locutor (hombre) y, si se pide, su publicación. Arma el video con el diseño ya aprobado (plantilla «aniversario» del kit 3.0), le pone la voz
+# de Gemini con el aviso «Voz generada con inteligencia artificial.» y deja el mp4 y la tapa como adjunto de la corrida SIEMPRE. Programas: v3/redes/piezas/reels-a-mano/museo-fangio-40/armar.mjs (voz y dibujo)
+# y v3/redes/piezas/publicar-reel-a-mano.mjs (publicar). Reglas: v3/redes/REGLAS.md § 31.
+# Dos pasos, siempre en este orden y con el OK de una persona entre uno y otro:
+#   1. publicar = no   ARMA CON VOZ (gasta UN audio del cupo de voz de redes) y muestra qué HABRÍA publicado. Para ver y oír el reel en el adjunto.
+#   2. publicar = si   Vuelve a armar (la voz sale de la memoria: no gasta otro audio) y PUBLICA DE VERDAD: Facebook e Instagram (reel e historia), TikTok, YouTube y X por Buffer, Threads y Bluesky.
+#      Pide la nota hmuseof ya publicada. Lo que ya salió no se repite; si algo falla a medias, se reintenta sólo eso con «solo».
+# Sin cupo de voz no sale: nunca con otra voz ni mudo. Los secretos son los de v3-piezas.yml y v3-reel-a-mano.yml; las claves de publicar entran sólo con publicar = si.
+name: 'Radar 3.0: reel Museo Fangio 40 años (voz del locutor)'
+
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: 'PUBLICAR DE VERDAD. Sólo con la nota publicada, el reel visto y oído y el OK de una persona. «no» = arma con voz y muestra qué publicaría'
+        type: choice
+        options: ['no', 'si']
+        default: 'no'
+      solo:
+        description: 'Reintentar sólo estas acciones, separadas por coma (facebook:REELS, instagram:REELS, facebook:HISTORIA-VIDEO, instagram:HISTORIA-VIDEO, tiktok, youtube, x, threads, bluesky). Vacío = todas'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v3-reel-museo-fangio
+  cancel-in-progress: false
+
+jobs:
+  reel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      TZ: America/Argentina/Buenos_Aires
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Instalar
+        run: npm ci --no-audit --no-fund
+
+      # La memoria de voces (la misma de v3-piezas.yml): el mismo texto con la misma voz se pide UNA vez; publicar después de ensayar no gasta otro audio. Lleva también el contador del cupo del día.
+      - name: Restaurar la memoria de voces
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/voz-v3
+          key: voz-v3-${{ github.run_id }}
+          restore-keys: |
+            voz-v3-
+
+      # El kit 3.0 (HyperFrames + Chrome + ffmpeg), igual que en v3-piezas.yml.
+      - name: Restaurar el kit 3.0 (node_modules)
+        id: cache-kit
+        uses: actions/cache@v4
+        with:
+          path: v3/redes/kit3/node_modules
+          key: kit3-modulos-node24-${{ hashFiles('v3/redes/kit3/package-lock.json') }}
+      - name: Instalar el kit 3.0
+        if: steps.cache-kit.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund --ignore-scripts --prefix v3/redes/kit3
+      - name: Restaurar ffmpeg y ffprobe
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ffmpeg-7.0.2
+          key: ffmpeg-7.0.2-amd64-static
+      - name: ffmpeg y ffprobe (binario estático, el kit los busca en el PATH)
+        run: |
+          dir="$HOME/.cache/ffmpeg-7.0.2"
+          bajar() {
+            [ -x "$dir/ffmpeg" ] && [ -x "$dir/ffprobe" ] && return 0
+            mkdir -p "$dir" &&
+            curl -fsSL --retry 3 --retry-delay 5 -o "$RUNNER_TEMP/ffmpeg.tar.xz" https://johnvansickle.com/ffmpeg/releases/ffmpeg-7.0.2-amd64-static.tar.xz &&
+            echo "abda8d77ce8309141f83ab8edf0596834087c52467f6badf376a6a2a4c87cf67  $RUNNER_TEMP/ffmpeg.tar.xz" | sha256sum -c - &&
+            tar -xJf "$RUNNER_TEMP/ffmpeg.tar.xz" --strip-components=1 -C "$dir" ffmpeg-7.0.2-amd64-static/ffmpeg ffmpeg-7.0.2-amd64-static/ffprobe
+          }
+          if bajar; then
+            echo "$dir" >> "$GITHUB_PATH"
+          else
+            echo "::warning::no se pudo bajar el ffmpeg estático; se instala con apt (más lento)"
+            rm -rf "$dir"
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+      - name: Restaurar Chrome del kit
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/hyperframes
+          key: kit3-chrome-${{ hashFiles('v3/redes/kit3/package-lock.json') }}
+      - name: Chrome para dibujar (kit 3.0)
+        run: node v3/redes/kit3/node_modules/hyperframes/bin/hyperframes.mjs browser ensure
+
+      # Voz del locutor + dibujo. Sólo esta clave: sin las de publicar. Sin cupo, falla (nunca con otra voz).
+      - name: Armar el reel con la voz del locutor
+        run: node v3/redes/piezas/reels-a-mano/museo-fangio-40/armar.mjs
+        env:
+          GEMINI_API_KEY_REDES: ${{ secrets.GEMINI_API_KEY_REDES }}
+          VOZ_CACHE: ${{ github.workspace }}/.cache/voz-v3
+          SALIDA_PIEZAS: ${{ github.workspace }}/salida-museo
+
+      - name: Guardar la memoria de voces
+        if: always() && hashFiles('.cache/voz-v3/*.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/voz-v3
+          key: voz-v3-${{ hashFiles('.cache/voz-v3/*.json') }}
+
+      # El mp4 y la tapa, SIEMPRE (antes de publicar: si publicar falla, el video igual queda para bajar).
+      - name: Dejar el reel para ver y oír
+        if: always() && hashFiles('salida-museo/*.mp4') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-museo-fangio
+          path: |
+            salida-museo/museo-fangio-40.mp4
+            salida-museo/museo-fangio-40-tapa.png
+            salida-museo/museo-fangio-40-tapa-grilla.png
+            salida-museo/museo-fangio-40-hoja.png
+            salida-museo/museo-fangio-40.json
+            salida-museo/voz.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Ver los textos y, si se pidió, publicar
+        run: node v3/redes/piezas/publicar-reel-a-mano.mjs
+        env:
+          PIEZA: museo-fangio-40
+          SOLO: ${{ inputs.solo }}
+          PUBLICAR: ${{ inputs.publicar }}
+          SALIDA_PIEZAS: ${{ github.workspace }}/salida-reel-museo
+          META_TOKEN: ${{ inputs.publicar == 'si' && secrets.META_TOKEN || '' }}
+          BUFFER_API_KEY: ${{ inputs.publicar == 'si' && secrets.BUFFER_API_KEY || '' }}
+          YOUTUBE_CLIENT_ID: ${{ inputs.publicar == 'si' && secrets.YOUTUBE_CLIENT_ID || '' }}
+          YOUTUBE_CLIENT_SECRET: ${{ inputs.publicar == 'si' && secrets.YOUTUBE_CLIENT_SECRET || '' }}
+          YOUTUBE_REFRESH_TOKEN: ${{ inputs.publicar == 'si' && secrets.YOUTUBE_REFRESH_TOKEN || '' }}
+          R2_ACCESS_KEY_ID: ${{ inputs.publicar == 'si' && secrets.R2_ACCESS_KEY_ID || '' }}
+          R2_SECRET_ACCESS_KEY: ${{ inputs.publicar == 'si' && secrets.R2_SECRET_ACCESS_KEY || '' }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ inputs.publicar == 'si' && secrets.CLOUDFLARE_ACCOUNT_ID || '' }}
+          R2_RENDER: ${{ vars.R2_RENDER }}
+          # Threads y Bluesky (el mismo mp4, REGLAS § 26): como en v3-reel-a-mano.yml.
+          THREADS_VIDEOS: si
+          BLUESKY_VIDEOS: si
+          TELEGRAM_TOKEN: ${{ inputs.publicar == 'si' && secrets.TELEGRAM_TOKEN || '' }}
+          THREADS_TOKEN: ${{ inputs.publicar == 'si' && secrets.THREADS_TOKEN || '' }}
+          THREADS_USER_ID: ${{ inputs.publicar == 'si' && secrets.THREADS_USER_ID || '' }}
+          BLUESKY_APP_PASSWORD: ${{ inputs.publicar == 'si' && secrets.BLUESKY_APP_PASSWORD || '' }}
+          BLUESKY_HANDLE: ${{ vars.BLUESKY_HANDLE }}
+      - name: Dejar el resultado
+        if: always() && hashFiles('salida-reel-museo/*.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-museo-resultado
+          path: salida-reel-museo/
+          retention-days: 7
