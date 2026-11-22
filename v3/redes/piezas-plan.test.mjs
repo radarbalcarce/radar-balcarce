@@ -450,18 +450,18 @@ const conCifra = (t, id = 'eco11111') => {
   return t;
 };
 
-test('el número del día: la fila de la tabla está prendida (20/11/2026) y no es condicional (sale sólo si hay una cifra fuerte)', () => {
+test('el número del día: la fila de la tabla está PAUSADA (21/11/2026, Hernán) y no es condicional (sale sólo si hay una cifra fuerte)', () => {
   const fila = PIEZAS_DEL_DIA.find((p) => p.id === 'numero-del-dia');
   assert.ok(fila);
-  assert.ok(!fila.pausada);
+  assert.equal(fila.pausada, true);
   assert.ok(!fila.condicional);
   assert.equal(fila.formato, 'reel');
 });
 
-test('el número del día prendido: dentro de su hora (13 a 16, ensayado a las 14:10) con una cifra fuerte se reserva solo, sin pedirlo a mano', async () => {
+test('el número del día pausado (21/11/2026): aunque haya cifra fuerte no se reserva solo', async () => {
   const t = conCifra(conNotas());
   const p = await planear({ DB: t.DB }, { ahora: A_LAS_13, simulado: true });
-  assert.ok(p.piezas.some((x) => x.id === 'numero-del-dia'));
+  assert.ok(!p.piezas.some((x) => x.id === 'numero-del-dia'));
 });
 
 test('el número del día pedido a mano: elige la nota con la cifra y su comparación, y gasta un solo audio', async () => {
