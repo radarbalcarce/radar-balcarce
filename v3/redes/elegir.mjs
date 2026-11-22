@@ -180,8 +180,8 @@ export function elegirParaFacebook({ notas, hechas = [], enRepasos = [], ahora =
   const fb = hechasDe(hechas, 'facebook');
   const locales = fb.filter((h) => h.tipo === 'local').length;
   const nacionales = fb.filter((h) => h.tipo === 'nacional').length;
-  // Lo pedido a mano con /redes (`forzada`) no cuenta contra los cupos ni espera el intervalo: una persona lo mandó a propósito.
-  const hayForzada = notas.some((n) => n.forzada && !fb.some((h) => h.notaId === n.id) && !motivoDeExclusion(n, { ahora, reglas, conPlaca }));
+  // Lo pedido a mano con /redes (`forzada`) no cuenta contra los cupos ni espera el intervalo: una persona lo mandó a propósito. Las notas propias (las escribe una persona y eligió «posteo») también: van primeras (22/11, la del Museo Fangio quedó horas detrás de lo nacional).
+  const hayForzada = notas.some((n) => (n.forzada || n.propia) && !fb.some((h) => h.notaId === n.id) && !motivoDeExclusion(n, { ahora, reglas, conPlaca }));
   if (!hayForzada && locales >= reglas.localesPorDia && nacionales >= reglas.nacionalesPorDia) return { nota: null, motivo: 'cupo-completo' };
 
   const ultimo = fb.map((h) => new Date(h.cuando).getTime()).sort((a, b) => b - a)[0];
@@ -205,7 +205,7 @@ export function elegirParaFacebook({ notas, hechas = [], enRepasos = [], ahora =
     if (contadas.has(n.id) && !n.forzada) { sumar('ya-en-un-repaso'); continue; }
     const m = motivoDeExclusion(n, { ahora, reglas, conPlaca });
     if (m) { sumar(m); continue; }
-    if (n.forzada) { candidatas.forzadas.push(n); continue; }
+    if (n.forzada || n.propia) { candidatas.forzadas.push(n); continue; }
     if (titularesDeHoy.some((t) => mismoTema(t, n.titulo))) { sumar('tema-repetido'); continue; }
     const tipo = tipoDeNota(n, reglas);
     if (tipo === 'local' && locales >= reglas.localesPorDia) { sumar('cupo-locales'); continue; }

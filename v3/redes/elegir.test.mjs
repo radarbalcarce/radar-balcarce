@@ -299,6 +299,14 @@ test('una nota del motor pedida a mano (/redes) sale aunque no la cuenten tantos
   assert.equal(elegirParaFacebook({ notas: [pedida({ noPublicar: { motivo: 'menor' } })], hechas, ahora: AHORA }).motivo, 'cupo-completo');
 });
 
+test('una nota propia con «posteo» va primera aunque haya cupos llenos y nacionales más contadas (22/11, Museo Fangio)', () => {
+  const hechas = [...Array(5)].map((_, i) => hecha({ notaId: `l${i}`, tipo: 'local', cuando: hace(10) })).concat([...Array(5)].map((_, i) => hecha({ notaId: `c${i}`, tipo: 'nacional', seccion: 'Economía', cuando: hace(20) })));
+  const propia = nota({ id: 'hmuseof', seccion: 'Balcarce', medios: 0, propia: true, redesElegidas: ['posteo'] });
+  const muyContada = nota({ id: 'nac0001', seccion: 'Política', motivo: 'popular', medios: 9 });
+  assert.equal(elegirParaFacebook({ notas: [muyContada, propia], hechas, ahora: AHORA }).nota.id, 'hmuseof');
+  assert.equal(elegirParaFacebook({ notas: [muyContada, propia], ahora: AHORA }).nota.id, 'hmuseof');
+});
+
 test('caso Espinoza (12/11): «Fernando Espinoza visitó Mar del Plata…», Política, de afuera y muy contada, SIN foto: no sale en ninguna red, ni con placa ni pasada la espera; con Balcarce sí', () => {
   const espinoza = nacional({ titulo: 'Fernando Espinoza visitó Mar del Plata y cuestionó la situación económica local', seccion: 'Política', motivo: 'nacional-3', medios: 8, foto: null, publicada: hace(200) });
   assert.equal(tipoDeNota(espinoza), 'nacional');
