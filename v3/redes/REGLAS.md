@@ -332,3 +332,12 @@ Lo que sale en redes sale en siete lugares a la vez y no se puede deshacer del t
 - **Privado:** al terminar la subida se lee `status.privacyStatus`. Si no es «public», la acción queda `ok` con un `aviso` y la dirección del video (hasta el 2/11/2026 los proyectos de Google sin auditar subían todo como privado; esa restricción se levantó, pero la cuenta puede tener «privado» por defecto).
 - **Cuota:** desde el 1/6/2026 `videos.insert` tiene su propia bolsa de 100 subidas por día; el tope de cuántos Shorts salen por día lo sigue poniendo el plan (`TOPE_YOUTUBE_POR_DIA = 12` en `wrangler.toml`).
 - **Sacar el permiso (una vez):** `youtube-autorizar.mjs` en la PC de Hernán; paso a paso en `docs/3-0/YOUTUBE-DIRECTO.md`. Pruebas: `youtube.test.mjs`.
+
+## 30. Aviso de vencimiento del token del reloj (21/11/2026, Hernán)
+
+- **El problema:** el token `RELOJ_GITHUB_TOKEN` (en el Worker, `GITHUB_TOKEN_ACCIONES`) es el punto único de falla del reloj (auditoría H-01): si vence, dejan de salir reels, historias y fotos propias.
+- **Qué hace:** una vez por día, a las 13:07 de Balcarce (campo `ademas` de `DISPAROS`, acción `vigilar-token-reloj`, 16 UTC; sin cron nuevo), el Worker le hace a GitHub una consulta de lectura sobre el repositorio y lee el encabezado
+  `github-authentication-token-expiration`, que GitHub pone en toda respuesta de su API con la fecha de vencimiento del token. Avisa por Telegram **a 14, 7, 3 y 1 días** del vencimiento (una sola vez por umbral: corre una vez por día, así que no necesita guardar nada),
+  y **todos los días** si ya venció o GitHub lo rechaza (401), y también si falta el token en el Worker. **Si el token no vence (no viene el encabezado), no avisa.** Un tropiezo de red no avisa.
+- **El arreglo** que dice el aviso: crear un token nuevo (grano fino, «Actions: lectura y escritura» sobre este repositorio), pegarlo en el secreto `RELOJ_GITHUB_TOKEN` de GitHub y volver a desplegar «redes».
+- Código: `vigilar-token-reloj.mjs`. Pruebas: `vigilar-token-reloj.test.mjs`. Hay que desplegar «redes» para que corra.

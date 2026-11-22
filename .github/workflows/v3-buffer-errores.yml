@@ -1,0 +1,41 @@
+# Radar 3.0: vigilancia de Buffer. Lee los posteos de las últimas 24 horas (sólo lee) y avisa por Telegram, una sola vez por posteo, los que Buffer marcó con error
+# (dice «ok» al crearlos y después la red los rechaza: caso YouTube, límite diario). Lo despierta el Worker radar-redes a las 11:07, 17:07 y 23:07 de Balcarce (campo `ademas`
+# de DISPAROS, sin cron nuevo); sin `schedule:` propio. La lista de los ya avisados vive en la caché de Actions. Reglas: v3/vigilancia/REGLAS.md.
+name: 'Radar 3.0: errores de Buffer'
+
+on:
+  workflow_dispatch:
+    inputs:
+      automatico:
+        description: 'Lo lanzó el reloj (sin efecto: sólo para distinguirlo en el historial)'
+        type: choice
+        options: ['false', 'true']
+        default: 'false'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v3-buffer-errores
+  cancel-in-progress: false
+
+jobs:
+  vigilar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Recordar lo ya avisado
+        uses: actions/cache@v4
+        with:
+          path: buffer-avisados.json
+          key: buffer-avisados-${{ github.run_id }}
+          restore-keys: buffer-avisados-
+      - name: Mirar Buffer y avisar
+        run: node v3/vigilancia/errores-de-buffer.mjs

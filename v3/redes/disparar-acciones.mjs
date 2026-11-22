@@ -25,6 +25,12 @@ export const DISPAROS = {
       { archivo: 'v3-efemerides.yml', nombre: 'armar Un día como hoy y los feriados del mes que viene', aLasUTC: 13, diaDelMesUTC: 20, inputs: { automatico: 'true' } },
       // 20/11/2026: no despierta ningún workflow: el Worker renueva SOLO el token de Threads (threads-token.mjs) una vez por día, a las 9:07 de Balcarce. Corre aunque falte el token de GitHub.
       { accion: 'renovar-token-threads', nombre: 'renovar el token de Threads', aLasUTC: 12 },
+      // 21/11/2026: el Worker mira cuándo vence el token del reloj (vigilar-token-reloj.mjs) una vez por día, 13:07 de Balcarce, y avisa por Telegram a 14, 7, 3 y 1 días. Corre aunque falte el token.
+      { accion: 'vigilar-token-reloj', nombre: 'vencimiento del token del reloj', aLasUTC: 16 },
+      // 21/11/2026: errores de Buffer (v3-buffer-errores.yml) tres veces por día: 11:07, 17:07 y 23:07 de Balcarce. Avisa una sola vez por posteo.
+      { archivo: 'v3-buffer-errores.yml', nombre: 'errores de Buffer', aLasUTC: 14, inputs: { automatico: 'true' } },
+      { archivo: 'v3-buffer-errores.yml', nombre: 'errores de Buffer', aLasUTC: 20, inputs: { automatico: 'true' } },
+      { archivo: 'v3-buffer-errores.yml', nombre: 'errores de Buffer', aLasUTC: 2, inputs: { automatico: 'true' } },
     ],
   },
   // Copia de fotos, cada 2 horas a los :40 de 6:40 a 22:40 de Balcarce (9-23/2 y 1 en UTC, escrito en lista porque es lo más seguro para Cloudflare).

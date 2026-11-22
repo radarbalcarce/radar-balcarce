@@ -97,3 +97,16 @@ conectado (núcleo, bot, redes, sitio, mail, token: sólo sí o no). Nunca secre
 El Worker `radar-redes` renueva solo el token de Threads (`v3/redes/REGLAS.md` § 25) y lo informa en `GET /actividad` (`threadsToken`: si hay, cuándo vence, fallos seguidos; nunca el token). `evaluarTokenDeThreads` avisa por
 Telegram si la renovación falló 2 veces seguidas (`threads-token-falla`), si faltan menos de 10 días (`threads-token-vence`), si el guardado es ilegible (`threads-token-ilegible`) o si el Worker todavía no tiene token
 (`threads-token-sin-cargar`, aviso suave: hay que subir «redes»). En la tabla de vencimientos el token pasó a «no vence» (se renueva solo).
+
+## 9. Buffer dice «ok» y después la red lo rechaza (21/11/2026, Hernán)
+
+- **El problema:** al crear un posteo Buffer contesta «ok», y más tarde puede marcarlo con error (caso real: YouTube, «daily posting limit»). Nadie se enteraba.
+- **Qué hace:** tres veces por día (11:07, 17:07 y 23:07 de Balcarce) lee de Buffer los posteos de las últimas 24 horas de todos los canales y, si alguno quedó con error, avisa por Telegram:
+  la red, el título de la pieza (primera línea del texto) y el motivo en castellano simple («la red llegó al límite diario de publicaciones», «hay que reconectar el canal»…; lo que no reconoce lo muestra tal cual).
+  **Una sola vez por posteo:** la lista de los ya avisados se guarda en la caché de GitHub Actions y se olvida a los 4 días. Si Telegram no recibe el aviso, el posteo no se marca y se reintenta a la vuelta siguiente.
+  Si no puede leer Buffer no avisa nada (no sabe) y el trabajo falla a la vista en GitHub. Sólo lee: nunca publica ni borra.
+- **Dónde corre y por qué:** NO en este Worker. `BUFFER_API_KEY` está en GitHub Secrets (la usan las piezas) y ni `radar-vigilancia` ni `radar-redes` la tienen: pegarla en un Worker nuevo sería un secreto más para cargar y cuidar.
+  Corre como workflow de GitHub Actions (`v3-buffer-errores.yml`, `v3/vigilancia/errores-de-buffer.mjs`), que ya tiene `BUFFER_API_KEY` y `TELEGRAM_TOKEN` y manda por el mismo camino que las estadísticas (`herramientas.mjs decir`).
+  Lo despierta el Worker `radar-redes` con el campo `ademas` de `DISPAROS` (`disparar-acciones.mjs`: 14, 20 y 2 UTC), **sin cron nuevo** y sin `schedule:` propio (GitHub llega a lanzarlos horas tarde).
+- **Qué hay que hacer una vez:** subir (push) el workflow nuevo y desplegar «redes» (que lleva los horarios nuevos de `ademas`). No hace falta ningún secreto nuevo.
+- Pruebas: `errores-de-buffer.test.mjs`.
