@@ -66,6 +66,7 @@ Todo es JavaScript sin dependencias, en Workers de Cloudflare; cada módulo de `
 - **Cuentas:** siempre `radarbalcarce@gmail.com` (Chrome, Cloudflare, GitHub, Google, Meta). Nunca otra.
 - **`REDES_ACTIVAS` manda en `v3/redes/wrangler.toml`** (hoy «si»: publica de verdad). Las variables de GitHub `REDES_ACTIVAS = No` y `REDES_ACTIVAS_NUBE = No` son del sistema viejo y **no mandan sobre la 3.0**, pero confunden.
 - **Una sola fuente de verdad por número:** el cupo de voz (15) vive en `v3/redes/piezas-plan.mjs` (`REGLAS_PIEZAS.audiosPorDia`); una prueba controla que `piezas/variables.mjs`, `reels/cupo-voz.mjs`, `wrangler.toml` y los documentos digan lo mismo.
+- **El tablero de piezas se regenera, no se edita:** al cambiar `v3/redes/piezas-del-dia.mjs` o `PIEZAS_DEL_KIT`, correr `node v3/redes/tablero-de-piezas.mjs`; una prueba falla si una pieza de video activa sale sin kit y sin excepción aprobada.
 - **Cron de Cloudflare:** el plan gratis da cinco por Worker; `radar-redes` ya usa los cinco. Un trabajo nuevo se suma con el campo `ademas` de `DISPAROS` (`disparar-acciones.mjs`), a una hora fija, no con un cron nuevo.
 - **Las palabras clave cortas engañan** y las secciones son catorce (Balcarce, Política, Policiales, Educación, Salud, Fútbol, Deportes, Automovilismo, Agro, Economía, Ciencia, Cultura, Tecnología, Argentina).
 - **El turno de farmacia dura hasta las 8:30 del día siguiente.** Si Open-Meteo falla, el clima sale con su plantilla sin IA.
@@ -91,6 +92,7 @@ Todo es JavaScript sin dependencias, en Workers de Cloudflare; cada módulo de `
 | Avisos publicitarios | `docs/3-0/PUBLICIDAD.md`, `v3/sitio/scripts/cargar-aviso.mjs` |
 | Estadísticas | `v3/redes/estadisticas.mjs`, `docs/3-0/ESTADISTICAS-DIARIAS.md` |
 | Qué hay pendiente | `docs/3-0/PENDIENTES-3-0.md` (la única lista de tareas) |
+| Qué sale a redes, cuándo y con qué dibujante (kit 3.0 o diseño viejo) | `docs/3-0/TABLERO-DE-PIEZAS.md`, generado con `node v3/redes/tablero-de-piezas.mjs` (excepciones y «en obra» en ese script) |
 
 ## Cuentas
 

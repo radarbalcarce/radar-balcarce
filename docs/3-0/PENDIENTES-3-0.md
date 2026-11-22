@@ -113,6 +113,7 @@
 
 ## 7. Sólo puede hacerlo Hernán
 
+- **YouTube directo (21/11/2026, código listo, sin desplegar):** crear las credenciales de Google y cargar los 3 secretos `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` y `YOUTUBE_REFRESH_TOKEN` en GitHub, siguiendo `docs/3-0/YOUTUBE-DIRECTO.md` (pantalla de consentimiento en «producción», correr `node v3/redes/youtube-autorizar.mjs`). Hasta que estén, YouTube sigue por Buffer. Si el primer Short queda «privado», completar el formulario de auditoría de la API de YouTube (puede ya no hacer falta: Google levantó esa restricción el 2/11/2026).
 - Revisar los **inicios de sesión de Facebook** de Córdoba (7/11) y San Vicente (5/11) **[sin evidencia de que se hayan revisado]**; en la PC, correr `scripts/pc/INSTALAR-LIMPIEZA.bat` y reiniciar.
 - **Search Console** (borrar el mapa viejo `/nota/sitemap-archivo.xml`) y **Publisher Center** (logo): según `TAREAS-DE-HERNAN.md` ya se hicieron el 12/11 [NO VERIFICADO la parte del mapa viejo].
 - Aprobar que el repositorio pase a privado (punto 10).

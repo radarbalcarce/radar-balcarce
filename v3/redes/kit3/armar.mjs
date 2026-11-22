@@ -26,7 +26,7 @@ export function decisionesDeFotos(fotos, rellenos, alto = 980) {
   });
 }
 const RAIZ = path.join(AQUI, '..', '..', '..');
-export const PLANTILLAS = ['clima', 'repaso', 'efemeride', 'farmacias', 'nota', 'numero', 'participa', 'opinion'];
+export const PLANTILLAS = ['clima', 'repaso', 'efemeride', 'farmacias', 'nota', 'numero', 'participa', 'opinion', 'utiles', 'feriado'];
 
 let _ffmpeg;
 /** El ffmpeg del repositorio (`ffmpeg-static`) o el del sistema. */

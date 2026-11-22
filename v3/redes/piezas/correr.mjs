@@ -37,6 +37,7 @@ import { sinSecretos, crearClienteBluesky, HANDLE_BLUESKY } from '../bluesky.mjs
 import { crearClienteThreads } from '../threads.mjs';
 import { tokenVigente } from '../threads-token.mjs';
 import { publicarVideosSociales, simularVideosSociales } from './videos-sociales.mjs';
+import { hayCredencialesDeYoutube, crearClienteDeYoutube } from '../youtube.mjs';
 
 const RAIZ = path.join(import.meta.dirname, '..', '..', '..');
 export const DIRECCION_DE_LAS_REDES = 'https://radar-redes.radarbalcarce.workers.dev';
@@ -384,10 +385,21 @@ export async function correr({ env = {}, ahora = new Date(), carpeta, deps, solo
         const subirUnaVez = (...a) => { subida ??= deps.subirVideo(...a).catch((e) => { subida = null; throw e; }); return subida; };
         let buenas = informe.acciones.filter((a) => a.estado === 'ok').length; // sólo Meta decide si la pieza salió; Buffer se suma aparte (salvo que el panel haya pedido sólo TikTok, YouTube o X: sin acciones de Meta, decide Buffer)
         if (item.buffer?.length) {
-          if (deps.subirVideo && deps.publicarEnBuffer && env.BUFFER_API_KEY) {
+          const conBuffer = Boolean(deps.subirVideo && deps.publicarEnBuffer && env.BUFFER_API_KEY);
+          const conYoutube = Boolean(deps.publicarEnYoutube && hayCredencialesDeYoutube(env));
+          if (conBuffer || (conYoutube && item.buffer.includes('youtube'))) {
             const huella = `${plan.dia}-${item.id}-${item.fila}`;
-            informe.acciones.push(...await publicarPorBuffer({ pieza, item, mp4, huella, duracion: pieza.duracion, subirVideo: subirUnaVez, publicarEnBuffer: deps.publicarEnBuffer, sinSecreto: (t) => String(t).split(env.BUFFER_API_KEY).join('[clave]') }));
-          } else informe.aviso = `${informe.aviso ? `${informe.aviso}; ` : ''}sin BUFFER_API_KEY: no sale en TikTok, YouTube ni X`;
+            const secretos = [env.BUFFER_API_KEY, env.YOUTUBE_CLIENT_ID, env.YOUTUBE_CLIENT_SECRET, env.YOUTUBE_REFRESH_TOKEN].filter(Boolean);
+            // YouTube directo (REGLAS § 29): sale por la API de YouTube si están los tres secretos; si falla, cae a Buffer y queda anotado en la acción (`aviso`, `falloDirecto`).
+            const hechas = await publicarPorBuffer({
+              pieza, item: conBuffer ? item : { ...item, buffer: ['youtube'] }, mp4, huella, duracion: pieza.duracion, subirVideo: subirUnaVez,
+              publicarEnBuffer: conBuffer ? deps.publicarEnBuffer : null, publicarEnYoutube: conYoutube ? deps.publicarEnYoutube : null,
+              sinSecreto: (t) => secretos.reduce((x, k) => x.split(k).join('[clave]'), String(t)),
+            });
+            informe.acciones.push(...hechas);
+            for (const a of hechas.filter((x) => x.red === 'youtube' && (x.aviso || x.falloDirecto))) { informe.aviso = `${informe.aviso ? `${informe.aviso}; ` : ''}YouTube: ${a.aviso ?? a.falloDirecto}`.slice(0, 480); log(`${item.id}: YouTube: ${a.aviso ?? a.falloDirecto}`); }
+          }
+          if (!conBuffer) informe.aviso = `${informe.aviso ? `${informe.aviso}; ` : ''}sin BUFFER_API_KEY: no sale en TikTok${conYoutube ? ' ni X' : ', YouTube ni X'}`.slice(0, 480);
         }
         if (!acciones.length) buenas = informe.acciones.filter((a) => a.estado === 'ok').length;
         informe.estado = buenas ? 'publicada' : 'error';
@@ -531,6 +543,8 @@ export async function dependenciasReales(env = process.env) {
     },
     // Todo reel de 3.0 habla con voz generada: TikTok lo marca como «contenido con IA» (REGLAS § 10).
     publicarEnBuffer: (o) => publicarReel({ ...o, ia: true }, { env, fetchFn: fetch }),
+    // YouTube directo (redes/youtube.mjs): sólo si están los tres secretos; si no, YouTube sigue por Buffer.
+    publicarEnYoutube: hayCredencialesDeYoutube(env) ? (o) => crearClienteDeYoutube({ env, fetchFn: fetch }).publicarShort(o) : null,
     clienteMeta: () => crearCliente({ token: env.META_TOKEN, paginaId: env.META_PAGE_ID || PAGINA_DE_FACEBOOK }),
   };
 }

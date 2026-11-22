@@ -195,6 +195,9 @@ jobs:
           GEMINI_API_KEY_REDES_V3: ${{ secrets.GEMINI_API_KEY_REDES_V3 }}
           META_TOKEN: ${{ secrets.META_TOKEN }}
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }} # YouTube directo (REGLAS § 29, docs/3-0/YOUTUBE-DIRECTO.md): con los tres secretos sube por la API de YouTube; si falta alguno o falla, sigue por Buffer
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
           BLUESKY_HANDLE: ${{ vars.BLUESKY_HANDLE }}
           THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }} # respaldo: el token vigente lo tiene el Worker

@@ -248,15 +248,19 @@ export async function publicarReelAMano({ def, carpeta, publicar = false, solo =
   // 3. Buffer: TikTok, YouTube Shorts y X, con el mismo mp4 (Buffer lo baja de una dirección pública).
   const canales = hacer.filter((x) => x.buffer);
   if (canales.length) {
-    if (!deps.publicarEnBuffer || !deps.subirVideo) for (const a of canales) poner(a, { estado: 'error', error: 'sin BUFFER_API_KEY: no se puede publicar por Buffer' });
-    else {
+    // YouTube directo (redes/youtube.mjs) si hay `publicarEnYoutube` (los tres secretos); si falla, cae a Buffer y la acción lo anota (aviso, falloDirecto).
+    const conBuffer = Boolean(deps.publicarEnBuffer && deps.subirVideo);
+    const conYoutube = Boolean(deps.publicarEnYoutube);
+    const quedan = canales.filter((a) => conBuffer || (conYoutube && a.red === 'youtube'));
+    for (const a of canales.filter((x) => !quedan.includes(x))) poner(a, { estado: 'error', error: 'sin BUFFER_API_KEY: no se puede publicar por Buffer' });
+    if (quedan.length) {
       const rs = await publicarPorBuffer({
-        pieza, item: { ...item, buffer: canales.map((c) => c.red) }, mp4, huella, duracion: def.duracion ?? null,
-        subirVideo: subirUnaVez, publicarEnBuffer: deps.publicarEnBuffer, sinSecreto,
+        pieza, item: { ...item, buffer: quedan.map((c) => c.red) }, mp4, huella, duracion: def.duracion ?? null,
+        subirVideo: subirUnaVez, publicarEnBuffer: conBuffer ? deps.publicarEnBuffer : null, publicarEnYoutube: conYoutube ? deps.publicarEnYoutube : null, sinSecreto,
       });
-      for (const a of canales) {
+      for (const a of quedan) {
         const r = rs.find((x) => x.red === a.red) ?? { estado: 'error', error: 'Buffer no contestó por ese canal' };
-        poner(a, { estado: r.estado, id: r.id ?? null, error: r.error });
+        poner(a, { estado: r.estado, id: r.id ?? null, url: r.url, via: r.via, aviso: r.aviso, falloDirecto: r.falloDirecto, error: r.error });
       }
     }
   }
@@ -288,6 +292,7 @@ export async function dependenciasDeVerdad(env = process.env) {
     subirVideo: base.subirVideo,
     subirImagen: base.subirLamina,
     publicarEnBuffer: env.BUFFER_API_KEY ? base.publicarEnBuffer : null,
+    publicarEnYoutube: base.publicarEnYoutube,
     clienteThreads: base.clienteThreadsVideo,
     clienteBluesky: base.clienteBluesky,
     envSocial: { THREADS_VIDEOS: env.THREADS_VIDEOS, BLUESKY_VIDEOS: env.BLUESKY_VIDEOS, THREADS_TOKEN: env.THREADS_TOKEN, BLUESKY_APP_PASSWORD: env.BLUESKY_APP_PASSWORD },
@@ -299,7 +304,7 @@ export async function dependenciasDeVerdad(env = process.env) {
       if (r.status !== 0 || !r.stdout?.length) throw new Error('no se pudo pasar la tapa a JPEG');
       return r.stdout;
     },
-    sinSecreto: (t) => [env.META_TOKEN, env.BUFFER_API_KEY, env.R2_SECRET_ACCESS_KEY, env.R2_ACCESS_KEY_ID, env.THREADS_TOKEN, env.BLUESKY_APP_PASSWORD].filter(Boolean).reduce((s, x) => s.split(x).join('[secreto]'), String(t)),
+    sinSecreto: (t) => [env.META_TOKEN, env.BUFFER_API_KEY, env.R2_SECRET_ACCESS_KEY, env.R2_ACCESS_KEY_ID, env.THREADS_TOKEN, env.BLUESKY_APP_PASSWORD, env.YOUTUBE_CLIENT_SECRET, env.YOUTUBE_REFRESH_TOKEN].filter(Boolean).reduce((s, x) => s.split(x).join('[secreto]'), String(t)),
   };
 }
 

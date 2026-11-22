@@ -40,6 +40,37 @@ function cielo(K, parent, D, estatico, dur) {
     });
   }
   if (P.lluvia && !estatico) K.fx.lluvia(parent, { t0: 0.1, t1: 1e4, n: P.lluvia, alpha: 0.4, seed: 11 });
+  if (D.aviso && !estatico) extrasAviso(K, parent, D.aviso.tipo, dur);
+}
+/* Movimiento propio de cada aviso sobre el cielo gráfico (helada: escarcha que titila y copos; granizo: relámpagos y granizo; viento: ráfagas). Todo en el fondo (z-index 0), nada que tape el texto. */
+function extrasAviso(K, parent, tipo, dur) {
+  const r = K.rng(31), base = 'position:absolute;z-index:0;';
+  if (tipo === 'helada') {
+    K.div(parent, '', base + 'inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(220,240,255,0) 38%,rgba(238,248,255,.62) 100%)');
+    for (let i = 0; i < 36; i++) {
+      const z = 26 + Math.round(r() * 60), c = K.div(parent, '', base + 'left:' + Math.round(r() * 1040) + 'px;top:' + Math.round(r() * 1880) + 'px;width:' + z + 'px;height:' + z + 'px;background:linear-gradient(135deg,rgba(255,255,255,.95),rgba(180,220,250,.25));opacity:0;transform:rotate(45deg)');
+      K.TL.to(c, { opacity: 0.2 + r() * 0.4, scale: 1.25, duration: 0.8 + r() * 1.2, yoyo: true, repeat: Math.ceil(dur / 1.4) + 1, ease: 'sine.inOut' }, r() * 3);
+    }
+    for (let i = 0; i < 26; i++) {
+      const z = 6 + Math.round(r() * 10), d = 8 + r() * 6, c = K.div(parent, '', base + 'left:' + Math.round(r() * 1060) + 'px;top:-30px;width:' + z + 'px;height:' + z + 'px;border-radius:50%;background:rgba(255,255,255,.85);opacity:' + (0.35 + r() * 0.45).toFixed(2));
+      K.TL.fromTo(c, { y: 0, x: 0 }, { y: 1990, x: 70 - r() * 140, duration: d, ease: 'none', repeat: Math.ceil(dur / d) + 1 }, -r() * d);
+    }
+  } else if (tipo === 'granizo') {
+    const f = K.div(parent, '', base + 'inset:0;background:#EAF0FF;opacity:0');
+    for (let t = 0.9; t < dur; t += 2.2 + r() * 2.4) {
+      K.TL.to(f, { opacity: 0.55, duration: 0.05 }, t); K.TL.to(f, { opacity: 0.08, duration: 0.08 }, t + 0.05);
+      K.TL.to(f, { opacity: 0.4, duration: 0.05 }, t + 0.16); K.TL.to(f, { opacity: 0, duration: 0.5 }, t + 0.21);
+    }
+    for (let i = 0; i < 34; i++) {
+      const z = 9 + Math.round(r() * 12), d = 1.1 + r() * 0.9, c = K.div(parent, '', base + 'left:' + Math.round(r() * 1060) + 'px;top:-40px;width:' + z + 'px;height:' + z + 'px;border-radius:50%;background:rgba(245,250,255,.9)');
+      K.TL.fromTo(c, { y: 0, x: 0 }, { y: 1990, x: -160, duration: d, ease: 'none', repeat: Math.ceil(dur / d) + 1 }, -r() * d);
+    }
+  } else if (tipo === 'viento') {
+    for (let i = 0; i < 18; i++) {
+      const w = 260 + Math.round(r() * 520), d = 0.9 + r() * 1.4, c = K.div(parent, '', base + 'left:-900px;top:' + Math.round(80 + r() * 1760) + 'px;width:' + w + 'px;height:' + (3 + Math.round(r() * 4)) + 'px;border-radius:4px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.8));opacity:' + (0.3 + r() * 0.5).toFixed(2));
+      K.TL.fromTo(c, { x: 0 }, { x: 2200, duration: d, ease: 'none', repeat: Math.ceil(dur / d) + 1 }, -r() * d);
+    }
+  }
 }
 function barra(K, top, t, d, de, a, color) {
   const pista = K.div(K.CT, '', 'position:absolute;left:60px;top:' + top + 'px;width:900px;height:16px;border-radius:8px;background:rgba(255,255,255,.28)');
@@ -50,6 +81,7 @@ function barra(K, top, t, d, de, a, color) {
 function respira(K, el, t, d) { K.TL.fromTo(el, { scale: 1 }, { scale: 1.035, duration: 1.2, ease: 'sine.inOut', yoyo: true, repeat: Math.max(1, Math.ceil(d / 1.2)), transformOrigin: '0% 60%' }, t + 1.2); }
 const grados = (v) => v + '°';
 function tapa(K, S) {
+  if (S.datos.aviso) return tapaAviso(K, S);
   const T = K.TAPA, D = S.datos, noche = D.momento === 'noche', X = D.tapa;
   if (S.tapaFondo) { const im = new Image(); im.src = 'fotos/tapa-fondo.jpg'; im.style.cssText = 'position:absolute;left:0;top:0;width:1080px;height:1920px'; T.appendChild(im); }
   else { const c = K.div(T, '', 'position:absolute;inset:0;overflow:hidden'); cielo(K, c, D, true, 0); }
@@ -66,6 +98,7 @@ function tapa(K, S) {
 function escenas(K, S) {
   const D = S.datos, TL = K.TL, sec = D.secuencia;
   if (!S.video) cielo(K, K.PL, D, false, S.dur);
+  if (D.aviso) { escenasAviso(K, S); return; }
   sec.forEach((s, i) => {
     const t0 = s.t, t1 = i < sec.length - 1 ? sec[i + 1].t - 0.1 : null;
     if (s.tipo === 'cielo') {
@@ -127,4 +160,65 @@ function escenas(K, S) {
     f.textContent = D.franja.texto;
     K.aparece(f, D.franja.desde, { y: 20, d: 0.5 });
   }
+}
+
+/* ---------- Avisos de clima (21/11/2026): el mismo dibujo, en modo aviso (`datos.aviso`, desde-pieza-servicios.mjs `adaptarAviso`).
+   Primero el título y la cifra grande (la voz dice el título); cuando la voz sigue con el texto entran sus frases una por una, las dos cifras del día y los días que siguen. Todo entre las filas 380 y 1245. */
+function cifraTexto(c) { const km = c.suf.trim() === 'km/h'; return { valor: String(c.n) + (km ? '' : c.suf), unidad: km ? 'km/h' : '' }; }
+function tapaAviso(K, S) {
+  const T = K.TAPA, D = S.datos, X = D.tapa, c = cifraTexto(X.cifra);
+  if (S.tapaFondo) { const im = new Image(); im.src = 'fotos/tapa-fondo.jpg'; im.style.cssText = 'position:absolute;left:0;top:0;width:1080px;height:1920px'; T.appendChild(im); }
+  else { const cc = K.div(T, '', 'position:absolute;inset:0;overflow:hidden'); cielo(K, cc, D, true, 0); }
+  K.div(T, '', 'position:absolute;inset:0;background:' + S.scrim);
+  K.div(T, '', 'position:absolute;left:60px;top:315px;height:58px;padding:0 24px;display:flex;align-items:center;background:' + AZUL + ';color:#fff;font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;border-radius:4px', X.chip);
+  K.div(T, '', 'position:absolute;left:50px;top:440px;' + LAB, X.etiqueta);
+  const tam = K.fit(c.valor, 940, 560, 200, 0.8);
+  K.div(T, '', 'position:absolute;left:40px;top:482px;font-size:' + tam + 'px;font-variant-numeric:normal;' + NUM + 'font-variant-numeric:normal', c.valor);
+  const y = 482 + Math.round(tam * 0.95);
+  if (c.unidad) K.div(T, '', 'position:absolute;left:56px;top:' + (y - 40) + 'px;font-weight:700;font-size:96px;line-height:1;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.5)', c.unidad);
+  const tt = K.fitBox(X.titulo, 960, 300, 150, 70, 1.04, 0.56);
+  const b = K.div(T, '', 'position:absolute;left:60px;top:1130px;width:960px;font-size:' + tt + 'px;text-wrap:balance;' + SERIF, '');
+  b.textContent = X.titulo;
+}
+function escenasAviso(K, S) {
+  const D = S.datos, A = D.aviso, TL = K.TL, tB = A.tTexto, FIN = S.dur - 1.5;
+  /* A. el título grande y la cifra */
+  const tamA = K.fitBox(A.titulo, 900, 330, 150, 80, 1.04, 0.56), linA = K.lineasDe(A.titulo, 900, tamA, 0.56);
+  const bA = K.div(K.CT, '', 'position:absolute;left:60px;top:400px;width:900px');
+  K.linea(bA, A.titulo, '', SERIF + 'font-size:' + tamA + 'px;text-wrap:balance', 0.35, { salida: tB - 0.05 });
+  const yC = 400 + Math.round(linA * tamA * 1.06) + 30, c = cifraTexto(A.cifras[0]);
+  const tamC = Math.max(150, Math.min(K.fit(c.valor, 900, 420, 150, 0.8), 1245 - yC - 80 - (c.unidad ? 90 : 0)));
+  const nC = K.div(K.CT, '', 'position:absolute;left:50px;top:' + yC + 'px');
+  K.div(nC, '', LAB + 'margin-left:10px;margin-bottom:-6px', A.cifras[0].titulo);
+  const num = K.div(nC, '', NUM + 'font-variant-numeric:normal;font-size:' + tamC + 'px', c.valor);
+  if (c.unidad) K.div(nC, '', 'margin-left:14px;margin-top:6px;font-weight:700;font-size:80px;line-height:1;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.5)', c.unidad);
+  K.aparece(nC, A.tCifra + 0.3, { y: 60, salida: tB - 0.05 });
+  K.contar(num, 0, A.cifras[0].n, A.tCifra + 0.4, 1.2, { suf: A.cifras[0].suf.trim() === 'km/h' ? '' : A.cifras[0].suf, ease: 'power3.out' });
+  /* B. el título chico, las frases del texto, las dos cifras y los días */
+  const tamB = K.fitBox(A.titulo, 900, 190, 96, 60, 1.04, 0.56), linB = K.lineasDe(A.titulo, 900, tamB, 0.56);
+  const bB = K.div(K.CT, '', 'position:absolute;left:60px;top:400px;width:900px');
+  K.linea(bB, A.titulo, '', SERIF + 'font-size:' + tamB + 'px;text-wrap:balance', tB + 0.05, {});
+  const y0 = 400 + Math.round(linB * tamB * 1.06) + 34, tope = 940;
+  let tf = 62, hs;
+  for (; tf >= 32; tf -= 2) { hs = A.textos.map((x) => K.lineasDe(x.texto, 900, tf, 0.55) * Math.round(tf * 1.26) + 18); if (hs.reduce((a, b) => a + b, 0) <= tope - y0) break; }
+  let y = y0;
+  A.textos.forEach((x, i) => {
+    const d = K.div(K.CT, '', 'position:absolute;left:60px;top:' + y + 'px;width:900px;font-weight:600;font-size:' + tf + 'px;line-height:1.26;color:#fff;text-shadow:0 3px 18px rgba(0,0,0,.6)', '');
+    d.textContent = x.texto; K.aparece(d, x.t, { y: 30, d: 0.5 }); y += hs[i];
+  });
+  const yK = 960, tK = tB + 0.6;
+  A.cifras.slice(0, 2).forEach((cf, i) => {
+    const cc = cifraTexto(cf), g = K.div(K.CT, '', 'position:absolute;left:' + (60 + i * 456) + 'px;top:' + yK + 'px;width:444px;height:140px;border-radius:18px;background:rgba(14,18,28,.58);border:2px solid rgba(255,255,255,.18)');
+    K.div(g, '', 'position:absolute;left:24px;top:14px;font-weight:700;font-size:22px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.82);white-space:nowrap', cf.titulo);
+    const v = K.div(g, '', 'position:absolute;left:24px;top:52px;font-weight:700;font-size:70px;line-height:1;letter-spacing:-.03em;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap', cc.valor + (cc.unidad ? ' ' + cc.unidad : ''));
+    K.aparece(g, tK + i * 0.2, { y: 24 });
+    K.contar(v, 0, cf.n, tK + i * 0.2 + 0.1, 0.9, { suf: cf.suf, ease: 'power2.out' });
+  });
+  const tD = Math.max(tK + 0.9, (A.textos.length ? A.textos[A.textos.length - 1].t : tB) + 0.5), wd = Math.floor((900 - 12 * (A.dias.length - 1)) / A.dias.length);
+  A.dias.forEach((d, i) => {
+    const g = K.div(K.CT, '', 'position:absolute;left:' + (60 + i * (wd + 12)) + 'px;top:1120px;width:' + wd + 'px;height:116px;border-radius:16px;background:rgba(250,248,243,.92);overflow:hidden');
+    K.div(g, '', 'position:absolute;left:18px;top:14px;font-weight:700;font-size:24px;letter-spacing:.1em;text-transform:uppercase;color:' + AZUL + ';white-space:nowrap', d.etiqueta);
+    K.div(g, '', 'position:absolute;left:18px;top:52px;font-weight:700;font-size:42px;line-height:1.1;color:#14161A;font-variant-numeric:tabular-nums;white-space:nowrap', d.max + '° / ' + d.min + '°');
+    K.aparece(g, tD + i * 0.15, { y: 20 });
+  });
 }

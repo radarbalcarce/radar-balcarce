@@ -20,7 +20,7 @@ export const SUBS_DERECHA = 940;
 /** Subtítulos: hasta 4 palabras y 24 letras por cartel. */
 export const CARTEL = Object.freeze({ maxPalabras: 4, maxCaracteres: 24 });
 /** Piezas que el kit sabe dibujar (id de la pieza armada). Lo demás sale con el dibujo de siempre. */
-export const PIEZAS_DEL_KIT = Object.freeze(['clima', 'clima-auspiciado', 'repaso-manana', 'repaso-tarde', 'repaso-noche', 'efemeride', 'farmacia', 'nota-reel', 'nota-propia', 'numero-del-dia', 'participa-noticia', 'participa-nota', 'participa-evento', 'participa-marca']);
+export const PIEZAS_DEL_KIT = Object.freeze(['clima', 'clima-auspiciado', 'repaso-manana', 'repaso-tarde', 'repaso-noche', 'efemeride', 'farmacia', 'nota-reel', 'nota-propia', 'numero-del-dia', 'participa-noticia', 'participa-nota', 'participa-evento', 'participa-marca', 'utiles', 'feriado', 'aviso-helada', 'aviso-granizo', 'aviso-viento']);
 /**
  * Las fotos fijas de la serie «Participá» (20/11/2026): copias propias, de notas ya publicadas en radarbalcarce.com, en `fotos-participa/` (1.200 px). Una serie por convocatoria, con la hora que dice el chat y el crédito
  * que va en el texto del posteo (nunca sobre la imagen). Todas de Balcarce y de fuentes de Balcarce; ni víctimas, ni hechos policiales, ni marcas de otros medios como protagonistas. «Sumá tu marca» sólo muestra comercios

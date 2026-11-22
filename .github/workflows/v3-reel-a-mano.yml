@@ -54,6 +54,9 @@ jobs:
           # Las claves entran sólo al publicar: el ensayo no usa ninguna.
           META_TOKEN: ${{ inputs.publicar == 'si' && secrets.META_TOKEN || '' }}
           BUFFER_API_KEY: ${{ inputs.publicar == 'si' && secrets.BUFFER_API_KEY || '' }}
+          YOUTUBE_CLIENT_ID: ${{ inputs.publicar == 'si' && secrets.YOUTUBE_CLIENT_ID || '' }}
+          YOUTUBE_CLIENT_SECRET: ${{ inputs.publicar == 'si' && secrets.YOUTUBE_CLIENT_SECRET || '' }}
+          YOUTUBE_REFRESH_TOKEN: ${{ inputs.publicar == 'si' && secrets.YOUTUBE_REFRESH_TOKEN || '' }}
           R2_ACCESS_KEY_ID: ${{ inputs.publicar == 'si' && secrets.R2_ACCESS_KEY_ID || '' }}
           R2_SECRET_ACCESS_KEY: ${{ inputs.publicar == 'si' && secrets.R2_SECRET_ACCESS_KEY || '' }}
           CLOUDFLARE_ACCOUNT_ID: ${{ inputs.publicar == 'si' && secrets.CLOUDFLARE_ACCOUNT_ID || '' }}

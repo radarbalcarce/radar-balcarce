@@ -16,6 +16,7 @@ import { formatoDeLaCifra } from '../piezas/datos-de-nota.mjs';
 import { CIERRE_SEGUNDOS, COLA_SEGUNDOS, FOTOS_DE_PARTICIPA, FOTOS_MAXIMO, MARCA, PIEZAS_DEL_KIT } from './variables.mjs';
 import { ALCANCE_PARTICIPA } from '../piezas/variables.mjs';
 import { WHATSAPP, MAIL_REDACCION } from '../../../redes/participa.mjs';
+import { adaptarAviso, adaptarFeriado, adaptarUtiles } from './desde-pieza-servicios.mjs';
 
 export const aplicaKit3 = (pieza) => pieza?.tipo === 'video' && PIEZAS_DEL_KIT.includes(pieza.id);
 
@@ -447,6 +448,7 @@ function adaptarParticipa(pieza, P, ctx) {
 
 const ADAPTADORES = {
   clima: adaptarClima, 'clima-auspiciado': adaptarClima, 'participa-noticia': adaptarParticipa, 'participa-nota': adaptarParticipa, 'participa-evento': adaptarParticipa, 'participa-marca': adaptarParticipa, efemeride: adaptarEfemeride, farmacia: adaptarFarmacia, 'nota-reel': adaptarNota, 'nota-propia': adaptarNota, 'numero-del-dia': adaptarNumero,
+  utiles: adaptarUtiles, feriado: adaptarFeriado, 'aviso-helada': adaptarAviso, 'aviso-granizo': adaptarAviso, 'aviso-viento': adaptarAviso,
 };
 
 /**
@@ -460,7 +462,7 @@ export function desdePieza(pieza, { palabras = null, fotoEfemeride = null, fotoE
   if (!pieza.guion) throw new Error('la pieza no tiene guion');
   const { P, estimadas } = palabrasDelKit(pieza.guion, palabras);
   const adaptar = pieza.id.startsWith('repaso') ? adaptarRepaso : ADAPTADORES[pieza.id];
-  const r = adaptar(pieza, P, { fotoEfemeride, fotoEfemerideAdemas, fotosEfemeride, colorDeSeccion, graficos });
+  const r = adaptar(pieza, P, { fotoEfemeride, fotoEfemerideAdemas, fotosEfemeride, colorDeSeccion, graficos, kitFoto: fotoParaElKit });
   const avisos = [...(r.avisos ?? [])];
   if (estimadas) avisos.push('subtítulos con tiempos estimados (sin voz alineada)');
   for (const f of r.fotos) if (!f.credito) avisos.push(`la foto ${f.clave} no trae crédito`);

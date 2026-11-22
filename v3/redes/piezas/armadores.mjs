@@ -19,6 +19,7 @@ import {
   primeraFrase, saludoDe, tituloEnPantalla, topeDeVoz, fraseEnPantalla,
 } from './voz.mjs';
 import { graficoDeFicha } from './datos-de-nota.mjs';
+import { fondoDelFeriado } from './feriado-fondo.mjs';
 import { PIEZAS_PARTICIPA } from '../../../redes/participa.mjs';
 import { pantallasDeUtiles, queDiceLaVoz } from '../../../ingesta/utiles.mjs';
 
@@ -637,7 +638,7 @@ export function armarFeriado(feriado, { datos = [], ...opciones } = {}) {
   const apertura = feriado.alcance && feriado.alcance !== 'nacional' ? `Hoy es feriado en ${feriado.alcance}.` : `Hoy es feriado: ${feriado.nombre}.`;
   const cuento = partesQueEntran(datos.flatMap((d) => frases(d)), presupuestoDeVoz(FERIADO.segundos) - contarPalabras(saludo ?? '') - contarPalabras(apertura) - 6);
   const voz = unir(saludo, apertura, cuento, 'Que tengan un buen feriado.');
-  return video('feriado', [escena('feriado', FERIADO.segundos, { fecha: feriado.fecha, feriado: { nombre: feriado.nombre, tipo: feriado.tipo, alcance: feriado.alcance ?? 'nacional' }, texto: datos[0] }, voz)], {
+  return video('feriado', [escena('feriado', FERIADO.segundos, { fecha: feriado.fecha, feriado: { nombre: feriado.nombre, tipo: feriado.tipo, alcance: feriado.alcance ?? 'nacional', ...fondoDelFeriado(feriado) }, texto: datos[0] }, voz)], {
     voz: opciones.voz ?? 'locutora', saludo, extra: { color: 'Feriados' },
   });
 }
