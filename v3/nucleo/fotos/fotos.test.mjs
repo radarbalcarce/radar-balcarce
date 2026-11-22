@@ -187,3 +187,21 @@ test('el prompt de visión (12/11, caso Espinoza): marca es sólo lo SUPERPUESTO
   assert.match(p, /nombre de otro medio pegado encima/);
   assert.match(p, /es de la escena \(false\)/);
 });
+
+test('elegirFoto: un flyer o aviso publicitario de otro negocio se descarta y deja la marca `aviso` (21/11, estudio jurídico); la foto normal con cartel de fondo pasa', async () => {
+  const flyer = { marca_de_agua_o_otro_medio: false, aviso_publicitario: true, menor_o_victima: false, es_de_esta_noticia: 'si' };
+  const normal = { marca_de_agua_o_otro_medio: false, aviso_publicitario: false, menor_o_victima: false, es_de_esta_noticia: 'si' };
+  const solo = [{ medio: 'Diario A', alcance: 'pais', imagenes: [img('https://a.com/flyer.jpg', 1200, 800)] }];
+  const r = await elegirFotoConMotivo(nota, solo, { gemini: { texto: async () => flyer }, fetch: async () => respuestaImagen(), paginas: false });
+  assert.deepEqual([r.foto, r.motivo, r.aviso], [null, 'todas-con-marca', true]);
+  const dos = [{ medio: 'Diario A', alcance: 'pais', imagenes: [img('https://a.com/flyer.jpg', 1600, 900), img('https://a.com/real.jpg', 1000, 700)] }];
+  let n = 0;
+  const g = await elegirFotoConMotivo(nota, dos, { gemini: { texto: async () => (++n === 1 ? flyer : normal) }, fetch: async () => respuestaImagen(), paginas: false });
+  assert.equal(g.foto.url, 'https://a.com/real.jpg');
+  assert.equal(g.aviso, true, 'aunque haya otra foto, la nota queda marcada como posible aviso');
+  const limpia = await elegirFotoConMotivo(nota, dos, { gemini: { texto: async () => normal }, fetch: async () => respuestaImagen(), paginas: false });
+  assert.ok(limpia.foto && limpia.aviso === undefined, 'una foto normal no se marca');
+  // una fuente de Balcarce con un afiche de evento no se descarta (igual que la marca)
+  const local = [{ medio: 'Radio Gabal (FM 104.1)', alcance: 'balcarce', imagenes: [img('https://gabal.com/afiche.jpg', 1200, 800)] }];
+  assert.ok((await elegirFotoConMotivo(nota, local, { gemini: { texto: async () => flyer }, fetch: async () => respuestaImagen(), paginas: false })).foto);
+});

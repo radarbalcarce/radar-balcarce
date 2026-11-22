@@ -87,6 +87,14 @@ export function sePuedeConPlacaSola(nota, reglas = REGLAS, ahora = new Date()) {
  */
 export const esCotizacionDelDia = (titulo = '') => /\b(cotizaci[oó]n (?:del|de) (?:d[oó]lar|euro|real)|d[oó]lar (?:hoy|blue hoy|oficial hoy)|a cu[aá]nto (?:cotiza|cierra|abre|est[aá]) (?:el )?d[oó]lar)\b/i.test(String(titulo));
 
+/**
+ * ¿Parece una gacetilla o un aviso pago de otro negocio (21/11, caso del estudio jurídico: un diario publicó su publicidad y salió a una historia con la marca ajena a la vista)? Dos señales:
+ * la marca `posibleAviso` que deja el núcleo cuando la visión vio un flyer entre las imágenes de las fuentes, o un lenguaje claramente promocional en el titular, la bajada o el resumen.
+ * Es una compuerta de REDES: la nota sigue en la web (ya pasó la verificación). Pedida a mano (`forzada`) o propia, una persona ya decidió y no se frena.
+ */
+const PROMOCIONAL = /\b(publirreportajes?|contenido (?:patrocinado|publicitario|auspiciado)|espacio (?:publicitario|pago)|informe publicitario|gacetilla comercial|estudio (?:juridico|contable) integral|consultas? (?:gratis|gratuitas?|sin cargo)|primera consulta (?:gratis|gratuita|sin cargo)|pedi tu (?:turno|presupuesto)|escribinos|contactanos|llamanos)\b/;
+export const esPosibleAviso = (nota) => !!nota && (nota.posibleAviso === true || PROMOCIONAL.test(sinTildes([nota.titulo, nota.bajada, nota.enDosLineas].join(' . '))));
+
 const sinTildes = (t = '') => String(t ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 /**
@@ -110,6 +118,7 @@ export const noEsNoticiaAunqueLaCuentenTodos = (titulo = '') => NO_ES_NOTICIA.te
 export function motivoDeExclusion(nota, { ahora, reglas = REGLAS, conPlaca = false } = {}) {
   if (nota.noPublicar) return 'no-publicar';
   if (esListaDeSepelios(nota.titulo)) return 'sepelios';
+  if (!nota.propia && !nota.forzada && esPosibleAviso(nota)) return 'posible-aviso';
   if (nota.deServicio || nota.id === 'mediakit' || esCotizacionDelDia(nota.titulo)) return 'de-servicio';
   if (esTragediaParaRedes({ titulo: nota.titulo, bajada: nota.bajada, resumen: nota.enDosLineas })) return 'tono';
   if (!tieneFoto(nota) && !(conPlaca && sePuedeConPlacaSola(nota, reglas, ahora))) return 'sin-foto';

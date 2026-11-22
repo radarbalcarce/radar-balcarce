@@ -57,7 +57,7 @@ export async function notasPropiasParaRedes(env, { desdeISO }) {
  */
 async function notasDelNucleo(env, { desdeISO, conBorradores = false }) {
   const estados = conBorradores ? "('publicada', 'borrador')" : "('publicada')";
-  const sql = (extra, filtro) => `SELECT n.id, n.titulo, n.bajada, n.en_dos_lineas, n.seccion, n.foto, n.no_publicar, n.creada, n.ficha, n.historia_id${extra},
+  const sql = (extra, filtro) => `SELECT n.id, n.titulo, n.bajada, n.en_dos_lineas, n.seccion, n.foto, n.no_publicar, n.verificacion, n.creada, n.ficha, n.historia_id${extra},
             s.slug AS s_slug, s.publicada_en AS s_publicada, h.motivo, h.medios
      FROM notas n
      JOIN historias h ON h.id = n.historia_id
@@ -94,6 +94,7 @@ const nucleoDeFila = (f) => ({
     seccion: f.seccion || '',
     foto: analizar(f.foto, null),
     noPublicar: analizar(f.no_publicar, null),
+    posibleAviso: analizar(f.verificacion, null)?.posibleAviso === true, // el núcleo vio un flyer en las fuentes: sigue en la web, no sale a redes (REGLAS § 7)
     deServicio: esNotaDeServicio({ id: f.id, ficha: analizar(f.ficha, null) }),
     grafico: graficoDeFicha(analizar(f.ficha, null)), // el gráfico propio de la nota (ficha.grafico, ya revisado) y sus cifras: los usan el reel y «El número del día»
     numeros: numerosDeFicha(analizar(f.ficha, null)),

@@ -43,7 +43,7 @@ export const FOTO_CRITERIO = 2;
 const MOTIVOS_REABRIBLES = new Set(['todas-con-menor-o-victima', 'todas-descartadas', 'policiales']);
 /** Revisión única de las sin foto por «marca» (10/11, caso del Papa: se descartaban por no poder bajar la imagen sin User-Agent). Marca aparte de FOTO_CRITERIO, para no reabrir de nuevo las de arriba.
  *  12/11 (caso Espinoza): 2, porque el prompt de visión ya no toma por marca el logo impreso en la escena (cajas, gorras, carteles): las sin foto por «todas-con-marca» se vuelven a mirar UNA vez más. */
-export const FOTO_REVISION = 2;
+export const FOTO_REVISION = 3; // 21/11: 3 porque el prompt de visión ahora descarta flyers y avisos de otros negocios (caso del estudio jurídico)
 const hayQueReabrir = (v) => !!v && ((v.fotoCriterio !== FOTO_CRITERIO && MOTIVOS_REABRIBLES.has(v.fotoMotivo || v.rehacerMotivo))
   || (v.fotoMotivo === 'todas-con-marca' && v.fotoRevision !== FOTO_REVISION));
 const ILUSTRAR_POR_VUELTA = 4; // notas a las que se les hace una ilustración por vuelta (NUCLEO_ILUSTRAR_POR_VUELTA; 0 lo apaga; REGLAS § 7 paso 3)
@@ -78,9 +78,9 @@ const numero = (v, defecto) => {
 const usd = (n) => `US$ ${n.toFixed(2).replace('.', ',')}`;
 
 /** La marca de la foto en `verificacion` (la tabla no tiene columna para esto): por qué no hay (`fotoMotivo`, ver MOTIVOS_SIN_FOTO), cuántos intentos y cuándo fue el último. Con foto, se borra el motivo. */
-export function conMotivoDeFoto(verificacion, motivo, intentos, ahoraISO) {
+export function conMotivoDeFoto(verificacion, motivo, intentos, ahoraISO, aviso = false) {
   const { fotoMotivo, ...resto } = verificacion || {};
-  return { ...resto, ...(motivo ? { fotoMotivo: motivo } : {}), fotoIntentos: intentos, fotoIntentada: ahoraISO, fotoCriterio: FOTO_CRITERIO, fotoRevision: FOTO_REVISION };
+  return { ...resto, ...(aviso ? { posibleAviso: true } : {}), ...(motivo ? { fotoMotivo: motivo } : {}), fotoIntentos: intentos, fotoIntentada: ahoraISO, fotoCriterio: FOTO_CRITERIO, fotoRevision: FOTO_REVISION };
 }
 
 function idDeNota(azar = Math.random) {
@@ -527,7 +527,8 @@ export function crearNucleo({ fuentes, perfil, redaccion, umbrales, stock: stock
           try {
             const f = await elegirFotoConMotivo(nota, arts, { gemini: geminiFoto, fetch: c.fetchFn });
             nota.foto = f.foto;
-            if (!f.foto) nota.verificacion = conMotivoDeFoto(nota.verificacion, f.motivo, 1, c.ahoraISO);
+            if (!f.foto) nota.verificacion = conMotivoDeFoto(nota.verificacion, f.motivo, 1, c.ahoraISO, f.aviso);
+            else if (f.aviso) nota.verificacion = { ...(nota.verificacion || {}), posibleAviso: true }; // una imagen de las fuentes era un flyer: la nota queda en la web, no va a redes (REGLAS § 7)
           } catch (e) {
             if (e.message === 'tope-diario') throw e;
             error(`foto de ${h.id}`, e); // sin foto la nota igual se guarda
@@ -580,10 +581,10 @@ export function crearNucleo({ fuentes, perfil, redaccion, umbrales, stock: stock
         r.fotosReintentadas += 1;
         const intentos = intentosDe(n) + 1;
         if (f.foto) {
-          await db.ponerFotoDeNota(env, n.id, f.foto, conMotivoDeFoto(n.verificacion, null, intentos, c.ahoraISO));
+          await db.ponerFotoDeNota(env, n.id, f.foto, conMotivoDeFoto(n.verificacion, null, intentos, c.ahoraISO, f.aviso));
           r.fotosEncontradas += 1;
         } else {
-          await db.ponerFotoDeNota(env, n.id, null, conMotivoDeFoto(n.verificacion, f.motivo, intentos, c.ahoraISO));
+          await db.ponerFotoDeNota(env, n.id, null, conMotivoDeFoto(n.verificacion, f.motivo, intentos, c.ahoraISO, f.aviso));
         }
       } catch (e) {
         if (e.message === 'tope-diario') { r.topeDiario = true; break; }

@@ -36,8 +36,9 @@ export const MOTIVOS_SIN_FOTO = [
 ];
 
 const PREGUNTA = `Mirá esta foto, que es candidata a ilustrar la noticia «{titulo}». Respondé SOLO un JSON:
-{ "marca_de_agua_o_otro_medio": true|false, "menor_o_victima": true|false, "es_de_esta_noticia": "si"|"no"|"archivo" }
+{ "marca_de_agua_o_otro_medio": true|false, "aviso_publicitario": true|false, "menor_o_victima": true|false, "es_de_esta_noticia": "si"|"no"|"archivo" }
 - marca_de_agua_o_otro_medio: true SOLO si hay un texto o logo SUPERPUESTO sobre la imagen, agregado después de sacar la foto: una marca de agua, el logo o el nombre de otro medio pegado encima, un sello o un texto de edición. Es false si la imagen está limpia o si el texto o logo que se ve está IMPRESO en algo que estaba en la escena: una caja, una gorra, una camiseta, un cartel, un banner de fondo, un micrófono de radio, un estadio, un vehículo. Ante la duda entre «superpuesto» y «de la escena», es de la escena (false).
+- aviso_publicitario: true SOLO si la imagen ES un flyer, un afiche o un aviso publicitario: una gráfica diseñada donde el texto promocional, el logo o el nombre de un negocio, estudio, comercio o marca ajena ocupa buena parte de la imagen (títulos de venta o de servicio, «consultá», precios, teléfonos, redes, direcciones, banners). Es false para una foto de una escena real (aunque se vea un cartel, una camiseta o un logo chico en el fondo), para un retrato, para un gráfico o infografía informativa y para la tapa de un diario. Ante la duda, false.
 - menor_o_victima: true SOLO en estos casos (Hernán, 10/11: la foto ya la publicó un medio, no hace falta ser más estrictos): (a) un menor de edad identificable que es víctima o está involucrado en un hecho policial, judicial, de abuso, de salud grave o de una tragedia; (b) una escena de abuso; (c) contenido gráfico: cadáveres, sangre o heridas graves a la vista. Es false para menores en situaciones normales (escuela, deporte, fiestas, actos), para adultos en cualquier escena aunque la noticia sea policial (policías, patrulleros, detenidos, familiares, un retrato, una multitud) y para accidentes sin heridos ni sangre a la vista.
 - es_de_esta_noticia: "si" si ilustra este hecho, "archivo" si parece una foto de archivo o genérica, "no" si no tiene relación.`;
 
@@ -125,7 +126,7 @@ function altDeLaFicha(nota) {
 }
 
 export async function elegirFotoConMotivo(nota, articulos, { gemini, fetch: fetchFn = globalThis.fetch, paginas = true } = {}) {
-  const est = { miradas: 0, descargas: 0, bajadas: 0, erroresSeguidos: 0, erroresDeVision: 0, marca: 0, menor: 0, noEs: 0, total: 0, chicas: 0, formas: 0 };
+  const est = { aviso: 0, miradas: 0, descargas: 0, bajadas: 0, erroresSeguidos: 0, erroresDeVision: 0, marca: 0, menor: 0, noEs: 0, total: 0, chicas: 0, formas: 0 };
   const vistas = new Set();
 
   // Prueba una fila de candidatas; devuelve la foto elegida o null.
@@ -150,6 +151,7 @@ export async function elegirFotoConMotivo(nota, articulos, { gemini, fetch: fetc
       est.miradas += 1;
       // Se descarta con marca, con menor o víctima, o si no tiene relación con la noticia; la de archivo sirve (2/11, Claude).
       // La foto de una fuente de Balcarce (Radio Gabal con su logo de fondo en una entrevista) pasa aunque tenga marca (Hernán, 10/11).
+      if (r?.aviso_publicitario === true && !c.local) { est.marca += 1; est.aviso += 1; continue; } // flyer o aviso de otro negocio (21/11, caso del estudio jurídico): no es foto de la nota
       if (r?.marca_de_agua_o_otro_medio === true && !c.local) { est.marca += 1; continue; }
       if (r?.menor_o_victima === true) { est.menor += 1; continue; }
       if (r?.es_de_esta_noticia === 'no') { est.noEs += 1; continue; }
@@ -164,7 +166,7 @@ export async function elegirFotoConMotivo(nota, articulos, { gemini, fetch: fetc
   const primera = analizarCandidatas(articulos, vistas);
   sumar(primera);
   let foto = await probar(primera.lista);
-  if (foto) return { foto, motivo: null };
+  if (foto) return { foto, motivo: null, ...(est.aviso > 0 ? { aviso: true } : {}) };
 
   // 2) la página de cada fuente (og:image / twitter:image), sólo si lo guardado no alcanzó
   if (paginas && est.miradas < MAX_CANDIDATAS_A_MIRAR && est.erroresSeguidos < MAX_ERRORES_DE_VISION) {
@@ -172,10 +174,10 @@ export async function elegirFotoConMotivo(nota, articulos, { gemini, fetch: fetc
     const segunda = analizarCandidatas(deLasPaginas, vistas);
     sumar(segunda);
     foto = await probar(segunda.lista);
-    if (foto) return { foto, motivo: null };
+    if (foto) return { foto, motivo: null, ...(est.aviso > 0 ? { aviso: true } : {}) };
   }
 
-  return { foto: null, motivo: motivoSinFoto(est) };
+  return { foto: null, motivo: motivoSinFoto(est), ...(est.aviso > 0 ? { aviso: true } : {}) };
 }
 
 function motivoSinFoto(e) {
