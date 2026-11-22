@@ -31,5 +31,5 @@ jobs:
           DB=$(npx --yes wrangler@4.139.0 d1 list --json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const l=JSON.parse(s.slice(s.indexOf('[')));const x=l.find(n=>n.name==='radar-nucleo');process.stdout.write(x?x.uuid:'')})")
           test -n "$DB" || { echo "No encuentro la base radar-nucleo"; exit 1; }
           printf 'name = "arreglo"\ncompatibility_date = "2026-10-01"\n[[d1_databases]]\nbinding = "DB"\ndatabase_name = "radar-nucleo"\ndatabase_id = "%s"\n' "$DB" > wrangler.generado.toml
-          npx --yes wrangler@4.139.0 d1 execute radar-nucleo --remote --config wrangler.generado.toml --command="UPDATE notas SET foto = NULL, verificacion = json_set(COALESCE(verificacion,'{}'),'\$.posibleAviso',json('true')) WHERE id = '$NOTA_ID' AND origen != 'redaccion';"
+          npx --yes wrangler@4.139.0 d1 execute radar-nucleo --remote --config wrangler.generado.toml --command="UPDATE notas SET foto = NULL, verificacion = json_set(COALESCE(verificacion,'{}'),'\$.posibleAviso',json('true')) WHERE id = '$NOTA_ID' AND COALESCE(origen,'') != 'redaccion';"
           npx --yes wrangler@4.139.0 d1 execute radar-nucleo --remote --config wrangler.generado.toml --command="SELECT id, titulo, foto, verificacion FROM notas WHERE id = '$NOTA_ID';"
