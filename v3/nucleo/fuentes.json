@@ -1306,6 +1306,17 @@
     },
     {
       "oficial": false,
+      "id": "autoblog",
+      "nombre": "Autoblog Argentina",
+      "medio": "Autoblog",
+      "url": "https://autoblog.com.ar/feed/",
+      "seccion": "Automovilismo",
+      "tipo": "rss",
+      "alcance": "pais",
+      "activa": true
+    },
+    {
+      "oficial": false,
       "id": "spacecom",
       "nombre": "Space.com",
       "medio": "Space.com",

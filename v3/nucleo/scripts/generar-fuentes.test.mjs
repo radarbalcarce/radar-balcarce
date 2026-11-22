@@ -21,7 +21,7 @@ test('newsbalcarce sigue activa (se mira 3 días antes de decidir nada)', () => 
   assert.equal(f.activa, true);
 });
 
-test('cada dirección corregida existe en la lista y la lista queda con 95 activas', () => {
+test('cada dirección corregida existe en la lista y la lista queda con 96 activas (95 + Autoblog, 21/11)', () => {
   for (const id of Object.keys(CORREGIR_URL)) assert.ok(fuentes.some((f) => f.id === id), id);
-  assert.equal(fuentes.filter((f) => f.activa).length, 95);
+  assert.equal(fuentes.filter((f) => f.activa).length, 96);
 });

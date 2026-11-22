@@ -123,6 +123,8 @@ export const SUMAR = [
   { id: 'bbc-ciencia-en', nombre: 'BBC News · Science', medio: 'BBC', url: 'https://feeds.bbci.co.uk/news/science_and_environment/rss.xml', seccion: 'Ciencia', idioma: 'en' },
   { id: 'guardian-tech', nombre: 'The Guardian · Technology', medio: 'The Guardian', url: 'https://www.theguardian.com/technology/rss', seccion: 'Tecnología', idioma: 'en' },
   { id: 'guardian-ciencia', nombre: 'The Guardian · Science', medio: 'The Guardian', url: 'https://www.theguardian.com/science/rss', seccion: 'Ciencia', idioma: 'en' },
+  // Autoblog Argentina (Hernán, 21/11/2026: «sumala para cuando hablen de Balcarce»): feed con la barra final (sin ella, Cloudflare da 403). Pruebas de autos: sirve sobre todo por Fangio y Balcarce; el resto no llega solo al tope nacional.
+  { id: 'autoblog', nombre: 'Autoblog Argentina', medio: 'Autoblog', url: 'https://autoblog.com.ar/feed/', seccion: 'Automovilismo' },
   { id: 'spacecom', nombre: 'Space.com', medio: 'Space.com', url: 'https://www.space.com/feeds/all', seccion: 'Ciencia', idioma: 'en' },
 ].map((f) => ({ ...f, tipo: 'rss', alcance: 'pais', activa: true })).map((f) => ({ oficial: false, ...f }));
 
