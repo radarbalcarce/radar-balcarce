@@ -69,3 +69,11 @@ test('una nota común no cambia (etiqueta de sección, cuerpo de párrafos); una
   assert.doesNotMatch(comun, /<span class="ef-rotulo"|class="ef-pagina"/);
   assert.match(comun, /<p>En 1882: Se funda La Plata\.<\/p>/);
 });
+
+test('«Compartir» lleva el hecho en una frase y el enlace a la nota; los botones no quedan en blanco al tocarlos', () => {
+  const html = efemeridesHtml(nota({ slug: 'un-dia-como-hoy', id: 'efe1' }));
+  assert.match(html, /data-texto="Un día como hoy, 19 de noviembre de 1882: Dardo Rocha funda La Plata\."/);
+  assert.match(html, /data-enlace="https:\/\/radarbalcarce\.com\/nota\/un-dia-como-hoy-efe1#ef-1882"/);
+  assert.match(html, /data-nombre="radarbalcarce-un-dia-como-hoy-1882\.png"/);
+  assert.ok(!/\.ef-hecho \.graf-acciones button\{background:#FFFDF8\}/.test(ESTILOS_EFEMERIDES), 'el fondo crema no pisa el estado tocado (texto blanco sobre crema)');
+});
