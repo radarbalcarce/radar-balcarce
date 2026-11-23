@@ -163,7 +163,7 @@ async function leerPortada(fuente, { ahoraD, fetchFn, timeoutMs, conocidos }) {
       texto: recortar(textoDePagina(pagina, { desde: fuente.cuerpo })),
       fecha,
       leido,
-      imagenes: imagenesDePagina(pagina),
+      imagenes: imagenesDePagina(pagina, c.url),
     };
     (new Date(fecha).getTime() < limite ? viejos : articulos).push(a);
   }));
@@ -224,7 +224,7 @@ export async function leerFuente(fuente, { fetch: fetchFn = globalThis.fetch, ah
         const t = recortar(textoDePagina(html));
         if (t.length > a.texto.length) a.texto = t;
         const vistas = new Set(a.imagenes.map((i) => i.url));
-        for (const i of imagenesDePagina(html)) if (!vistas.has(i.url)) a.imagenes.push(i);
+        for (const i of imagenesDePagina(html, a.url)) if (!vistas.has(i.url)) a.imagenes.push(i);
       } catch { /* la página no llegó: queda el texto del feed */ }
     }));
 

@@ -91,7 +91,8 @@ function entero(v) {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-export function imagenesDePagina(html) {
+// `urlPagina` (opcional): para resolver imágenes con ruta relativa (junto con <base href> si la página lo trae).
+export function imagenesDePagina(html, urlPagina) {
   if (!html || typeof html !== 'string') return [];
   const ms = metas(html);
   const valor = (c) => (ms.find((x) => x.clave === c) || {}).valor;
@@ -103,6 +104,16 @@ export function imagenesDePagina(html) {
   }
   const tw = valor('twitter:image') || valor('twitter:image:src');
   if (tw && /^https?:\/\//i.test(tw) && tw !== og) { const m = medidasDeUrl(tw); salida.push({ url: tw, ancho: m.ancho, alto: m.alto }); }
+  // Sitios (Diario La Vanguardia, 22/11) que ponen la foto de la nota como fondo en línea de un div (style="background-image:url('img/x.png')") y
+  // dejan en og:image sólo el logo: se toma la primera de esas imágenes del cuerpo, con la ruta resuelta contra <base href> o la URL de la página.
+  const base = (/<base\b[^>]*\bhref\s*=\s*["']([^"']+)["']/i.exec(html) || [])[1] || urlPagina;
+  const fondo = /style\s*=\s*"[^"]*background-image\s*:\s*url\(\s*['"&quot;]*([^'")]+?)['"&quot;]*\s*\)/i.exec(html.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, ' '));
+  if (fondo && base) {
+    try {
+      const u = new URL(decodificarEntidades(fondo[1]), base).href;
+      if (/^https?:/i.test(u) && !salida.some((x) => x.url === u)) { const m = medidasDeUrl(u); salida.push({ url: u, ancho: m.ancho, alto: m.alto }); }
+    } catch { /* ruta rara: se ignora */ }
+  }
   return salida;
 }
 

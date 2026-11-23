@@ -199,6 +199,15 @@ test('imagenesDePagina: og:image con medidas, en cualquier orden de atributos', 
   assert.deepEqual(imagenesDePagina('<html></html>'), []);
 });
 
+test('imagenesDePagina: foto de la nota como fondo en línea con ruta relativa y <base href> (Diario La Vanguardia, 22/11)', () => {
+  const html = '<head><base href="https://www.ejemplo.com/"><meta content="https://www.ejemplo.com/img/logo.png" property="og:image"><style>.banner1{ background-image:url(img/publi/aviso.png); }</style></head>'
+    + '<body><div class="imagen" style="background-image:url(img/pasion/img_t-32602.png);"><h2>Titulo</h2></div></body>';
+  const r = imagenesDePagina(html, 'https://www.ejemplo.com/deportes/1-nota/');
+  assert.deepEqual(r.map((i) => i.url), ['https://www.ejemplo.com/img/logo.png', 'https://www.ejemplo.com/img/pasion/img_t-32602.png']);
+  // sin <base>: se resuelve contra la URL de la página
+  assert.equal(imagenesDePagina('<div style="background-image:url(/f/a.jpg)"></div>', 'https://x.com/n/1/')[0].url, 'https://x.com/f/a.jpg');
+});
+
 test('fuentes.json real: carga, trae sólo activas y tiene a Balcarce', () => {
   const json = JSON.parse(readFileSync(join(aca, '..', 'fuentes.json'), 'utf8'));
   const activas = cargarFuentes(json);

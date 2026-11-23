@@ -107,7 +107,7 @@ async function imagenesDeLasPaginas(articulos, fetchFn) {
       const r = await fetchFn(a.url, { signal: control.signal, redirect: 'follow', headers: { 'user-agent': USER_AGENT, accept: 'text/html,*/*;q=0.5' } });
       if (!r?.ok) return { medio: a.medio, alcance: a.alcance, imagenes: [] };
       const html = String(await r.text()).slice(0, TOPE_BYTES_PAGINA);
-      return { medio: a.medio, alcance: a.alcance, imagenes: imagenesDePagina(html) };
+      return { medio: a.medio, alcance: a.alcance, imagenes: imagenesDePagina(html, a.url) };
     } catch {
       return { medio: a.medio, alcance: a.alcance, imagenes: [] };
     } finally {
