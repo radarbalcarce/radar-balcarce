@@ -1,15 +1,15 @@
 # Stock del kit 3.0: piezas listas para reusar
 
-Lo que se repite en todos los videos se guarda acá UNA vez y se reusa tal cual. No se vuelve a dibujar a mano (Hernán, 22/11/2026: «esa placa final ya la deberías tener en stock»).
+Lo que se repite en todos los videos se guarda acá UNA vez y se reusa tal cual. No se vuelve a dibujar a mano ni se recorta de otro video (Hernán, 22/11/2026).
 
 | Archivo | Qué es | Cómo se usa |
 |---|---|---|
-| `cierre-papel.mp4` | El cierre animado de los reels del kit 3.0: papel de la marca, la firma «Radar Balcarce» que aparece y radarbalcarce.com debajo. 1080 × 1920, 30 cuadros, 1,13 s, sin audio. Sacado del render del kit (reel del Museo Fangio) desde el primer cuadro limpio. | Al final de todo video hecho fuera del kit (videos virales, reels a mano): fundido de 0,15 s del video al cierre y el último cuadro quieto 0,6 s. |
+| `armar-cierre.py` | Arma `cierre-capa.mov`: el cierre del kit 3.0 como capa transparente de 1,5 s, copia exacta de `kit/kit.js` (cortina de papel que sube, firma que aparece, raya que crece, radarbalcarce.com). | `python v3/redes/kit3/stock/armar-cierre.py D:/BalcarDev/RadarMedia/stock-kit3` (ya armado ahí). Se pone ENCIMA de los últimos 1,5 s del video (el video se estira 1 s con su último cuadro), igual que en el kit. Si cambia el cierre en `kit.js`/`kit.css`, se cambia este script. |
 
 Reglas para videos virales con nuestra marca (aprobadas el 22/11/2026, caso Scaloni):
 - El video original a pantalla completa, sin recortar ni tapar; marco fino rojo de la marca, firma blanca chica arriba a la derecha (sin sombra: manual de marca § 2), radarbalcarce.com en la abertura de abajo del marco.
 - Sin fuentes ni créditos encima del video (van en la nota del sitio).
 - Subtítulos como los del kit: de a 2 o 3 palabras, la que se dice resaltada en rojo, con los tiempos MEDIDOS sobre la voz real (Whisper en la PC), nunca estimados.
 - Voz de la locutora con el guion aprobado por Hernán; el audio original queda bajito de fondo.
-- Cierre: `cierre-papel.mp4`, nunca uno dibujado aparte.
+- Cierre: `cierre-capa.mov` de `armar-cierre.py`, nunca uno dibujado aparte ni recortado de otro video.
 - Si la noticia ya tiene nota publicada: sólo reel, enlazado a esa nota (sin nota nueva, sin historia, sin posteo).
