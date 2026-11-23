@@ -345,18 +345,26 @@ export function notaDeLaPieza(pieza, dia) {
   return null;
 }
 
+/** De {facebook, instagram} deja sólo las direcciones válidas: https de esas dos redes, sin espacios ni comillas ni <> (lo único que se guarda en la nota). {} si no hay ninguna. */
+export function reelsValidos({ facebook, instagram } = {}) {
+  const limpia = (u) => typeof u === 'string' && u.length <= 300 && !/[\s"<>]/.test(u);
+  const reels = {};
+  if (limpia(facebook) && facebook.startsWith('https://www.facebook.com/')) reels.facebook = facebook;
+  if (limpia(instagram) && instagram.startsWith('https://www.instagram.com/')) reels.instagram = instagram;
+  return reels;
+}
+
 /** Guarda en la nota las direcciones del reel de Facebook e Instagram (sólo https de esas dos redes). */
 export async function enlazarReelConSuNota(env, fila, acciones) {
   const p = await dbp.piezaDeLaFila(env, fila);
   const notaId = p && notaDeLaPieza(p.pieza, p.dia);
   if (!notaId) return false;
-  const reels = {};
+  const crudas = {};
   for (const a of acciones ?? []) {
     if (a?.estado !== 'ok' || a.tipo !== 'REELS' || typeof a.url !== 'string') continue;
-    const limpia = !/[\s"<>]/.test(a.url);
-    if (a.red === 'facebook' && limpia && a.url.startsWith('https://www.facebook.com/')) reels.facebook = a.url;
-    if (a.red === 'instagram' && limpia && a.url.startsWith('https://www.instagram.com/')) reels.instagram = a.url;
+    if (a.red === 'facebook' || a.red === 'instagram') crudas[a.red] = a.url;
   }
+  const reels = reelsValidos(crudas);
   return Object.keys(reels).length ? dbp.anotarReelEnLaNota(env, notaId, reels) : false;
 }
 

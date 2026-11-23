@@ -307,7 +307,7 @@ test('/redes: suma los formatos a lo que había (conserva las menciones), marca 
   t.sqlite.prepare("UPDATE notas SET origen = 'nucleo', foto = ?, redes = ? WHERE id = 'mot1'").run(foto, JSON.stringify({ menciones: ['@alguien', '@radarbalcarce'] }));
   const r = await t.dice('/redes radarbalcarce.com/nota/nota-del-motor-mot1 Reel, posteo');
   assert.match(r, /va a las redes como: Posteo, Reel/);
-  assert.match(r, /Posteo: sale en la próxima vuelta de las redes \(de 8 a 22\)/);
+  assert.match(r, /Posteo: sale en la próxima vuelta de las redes \(de 7 a 23\)/);
   assert.match(r, /Reel: los arma el reloj de 8 a 23, una vez por nota/);
   assert.match(r, /firma «Radar Balcarce»/);
   const redes = JSON.parse(t.fila('mot1').redes);

@@ -15,7 +15,6 @@ export const EXCEPCIONES_APROBADAS = Object.freeze({
   'carrusel-finde': 'carrusel 4:5 (imágenes)',
   'carrusel-nota': 'carrusel 4:5 (imágenes)',
   agenda: 'Hernán, 5/11 (sin eventos al día)',
-  'participa-reclamos': '«Tu reclamo» no tiene diseño nuevo ni día en la rotación',
 });
 
 /** Piezas que se están pasando al kit 3.0 ahora mismo: la prueba las tolera hasta `hasta` (inclusive) y después falla. Clave = id de la fila de la tabla. */
@@ -24,7 +23,7 @@ export const EN_OBRA = Object.freeze({
 
 /** Lo que sale a redes y NO está en `PIEZAS_DEL_DIA` (imágenes y resúmenes). Se anota a mano acá porque el código lo decide en otros archivos. Todas son excepciones aprobadas (no son video). */
 export const FUERA_DE_LA_TABLA = Object.freeze([
-  { hora: '08:00 a 22:00', nombre: 'Posteo de una nota (placa 4:5; uno por vuelta, hasta 10 por día)', tipo: 'posteo (imagen)', redes: 'Facebook, Instagram (espejo), X', dibujante: '⚠️', nota: 'placa de marca con resvg (`piezas/posteos.mjs`); el kit sólo hace video', dias: 'todos' },
+  { hora: '07:00 a 23:00', nombre: 'Posteo de una nota (placa 4:5; uno por vuelta, hasta 10 por día)', tipo: 'posteo (imagen)', redes: 'Facebook, Instagram (espejo), X', dibujante: '⚠️', nota: 'placa de marca con resvg (`piezas/posteos.mjs`); el kit sólo hace video', dias: 'todos' },
   { hora: 'cada hora :07', nombre: 'Enlace de una nota (imagen 1,91:1 o placa + enlace)', tipo: 'imagen de enlace', redes: 'Bluesky, Threads, X', dibujante: '⚠️', nota: '`armarEnlace` con resvg; el kit sólo hace video', dias: 'todos' },
   { hora: '21:07 / 22:05', nombre: 'Estadísticas y resumen por Telegram', tipo: 'interno (no es pieza de redes)', redes: 'Telegram', dibujante: '➖', nota: 'no aplica', dias: 'todos' },
 ]);

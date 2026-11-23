@@ -1,6 +1,6 @@
 # Tablero de piezas de redes (generado)
 
-*Generado el 2026-11-21 por `node v3/redes/tablero-de-piezas.mjs` desde `v3/redes/piezas-del-dia.mjs` y `PIEZAS_DEL_KIT` (`v3/redes/kit3/variables.mjs`). No se edita a mano: se regenera cuando cambie la tabla o la lista del kit. La prueba `tablero-de-piezas.test.mjs` falla si una pieza activa de video no tiene kit ni excepción.*
+*Generado el 2026-11-23 por `node v3/redes/tablero-de-piezas.mjs` desde `v3/redes/piezas-del-dia.mjs` y `PIEZAS_DEL_KIT` (`v3/redes/kit3/variables.mjs`). No se edita a mano: se regenera cuando cambie la tabla o la lista del kit. La prueba `tablero-de-piezas.test.mjs` falla si una pieza activa de video no tiene kit ni excepción.*
 
 Marcas: ✅ lo dibuja el kit 3.0 · ❌ sale con el diseño anterior sin excepción aprobada (o es excepción de video) · ⚠️ en obra, mixto o dudoso · ➖ pausada o no aplica. Horas de Balcarce (UTC−3); cada pieza sale en la primera vuelta (a los :07) dentro de su ventana. Reel e historia son el mismo video; el mismo mp4 sigue a las demás redes.
 
@@ -19,7 +19,6 @@ Marcas: ✅ lo dibuja el kit 3.0 · ❌ sale con el diseño anterior sin excepci
 | 11:00 | La semana en Balcarce (`carrusel-semana`) | carrusel 4:5 |  |  |  |  |  |  | x | ⚠️ | excepción aprobada: carrusel 4:5 (imágenes, no video): el kit sólo dibuja video; rediseño por decidir con Hernán |
 | 11:00 | El repaso de la mañana (`noticia1`) | repaso (reel con voz, 3 notas) | x | x | x | x | x | x | x | ✅ | kit3 `repaso-manana` |
 | 12:00 | Qué hacer este fin de semana (`agenda`) | reel con voz |  |  |  | pausa |  |  |  | ➖ | pausada: Hernán, 5/11 (sin eventos al día) |
-| 12:00 | Tu reclamo (`participa-reclamos`) | convocatoria / Participá (reel con voz) |  |  | pausa |  |  |  |  | ➖ | pausada: «Tu reclamo» no tiene diseño nuevo ni día en la rotación |
 | 13:00 | El número del día (`numero-del-dia`) | reel con voz | pausa | pausa | pausa | pausa | pausa | pausa | pausa | ✅ | kit3 `numero-del-dia` |
 | 15:00 | El repaso de la tarde (`noticia2`) | repaso (reel con voz, 3 notas) | x | x | x | x | x | x | x | ✅ | kit3 `repaso-tarde` |
 | 17:00 | Tu evento o emprendimiento (`participa-evento`) | convocatoria / Participá (reel con voz) |  |  | x |  |  |  |  | ✅ | kit3 `participa-evento` |
@@ -31,7 +30,7 @@ Marcas: ✅ lo dibuja el kit 3.0 · ❌ sale con el diseño anterior sin excepci
 | 18:00 | Farmacia de turno (`farmacia`) | reel + historia con voz | x | x | x | x | x | x | x | ✅ | kit3 `farmacia` |
 | 20:00 | El clima de la noche (`clima-noche`) | reel + historia con voz | x | x | x | x | x | x | x | ✅ | kit3 `clima` |
 | 22:00 | El repaso del día (`podcast`) | repaso (reel con voz, 3 notas) | x | x | x | x | x | x | x | ✅ | kit3 `repaso-noche` |
-| 08:00 a 22:00 | Posteo de una nota (placa 4:5; uno por vuelta, hasta 10 por día) | posteo (imagen) | x | x | x | x | x | x | x | ⚠️ | Facebook, Instagram (espejo), X; placa de marca con resvg (`piezas/posteos.mjs`); el kit sólo hace video |
+| 07:00 a 23:00 | Posteo de una nota (placa 4:5; uno por vuelta, hasta 10 por día) | posteo (imagen) | x | x | x | x | x | x | x | ⚠️ | Facebook, Instagram (espejo), X; placa de marca con resvg (`piezas/posteos.mjs`); el kit sólo hace video |
 | cada hora :07 | Enlace de una nota (imagen 1,91:1 o placa + enlace) | imagen de enlace | x | x | x | x | x | x | x | ⚠️ | Bluesky, Threads, X; `armarEnlace` con resvg; el kit sólo hace video |
 | 21:07 / 22:05 | Estadísticas y resumen por Telegram | interno (no es pieza de redes) | x | x | x | x | x | x | x | ➖ | Telegram; no aplica |
 
@@ -41,7 +40,6 @@ Marcas: ✅ lo dibuja el kit 3.0 · ❌ sale con el diseño anterior sin excepci
 |---|---|---|---|---|
 | Lun | 17:00 | Participá con noticias (`participa-noticias`) | prendida | ✅ kit3 `participa-noticia` |
 | Mar | 17:00 | Tu nota (`participa-nota`) | prendida | ✅ kit3 `participa-nota` |
-| Mié | 12:00 | Tu reclamo (`participa-reclamos`) | pausada | ➖ pausada: «Tu reclamo» no tiene diseño nuevo ni día en la rotación |
 | Mié | 17:00 | Tu evento o emprendimiento (`participa-evento`) | prendida | ✅ kit3 `participa-evento` |
 | Jue | 17:00 | Sumá tu marca (`participa-marca`) | prendida | ✅ kit3 `participa-marca` |
 | Vie | 17:00 | Participá con noticias (`participa-noticias`) | prendida | ✅ kit3 `participa-noticia` |
@@ -60,11 +58,10 @@ Marcas: ✅ lo dibuja el kit 3.0 · ❌ sale con el diseño anterior sin excepci
 
 - `carrusel-semana` (La semana en Balcarce; Dom 11:00): excepción aprobada: carrusel 4:5 (imágenes, no video): el kit sólo dibuja video; rediseño por decidir con Hernán
 
-### ➖ Pausadas (4)
+### ➖ Pausadas (3)
 
 - `carrusel-nota` (Las fotos de la nota; todos 08:00): pausada: carrusel 4:5 (imágenes)
 - `agenda` (Qué hacer este fin de semana; Jue 12:00): pausada: Hernán, 5/11 (sin eventos al día)
-- `participa-reclamos` (Tu reclamo; Mié 12:00): pausada: «Tu reclamo» no tiene diseño nuevo ni día en la rotación
 - `carrusel-finde` (El finde en Balcarce; Jue 18:00): pausada: carrusel 4:5 (imágenes)
 
 ### Imágenes y otros fuera de la tabla (3)
@@ -73,7 +70,7 @@ Marcas: ✅ lo dibuja el kit 3.0 · ❌ sale con el diseño anterior sin excepci
 - Enlace de una nota (imagen 1,91:1 o placa + enlace): ⚠️ `armarEnlace` con resvg; el kit sólo hace video
 - Estadísticas y resumen por Telegram: ➖ no aplica
 
-Resumen: 18 de 23 filas de la tabla las dibuja el kit 3.0.
+Resumen: 18 de 22 filas de la tabla las dibuja el kit 3.0.
 
 ## Cómo se usa para autoauditarse
 

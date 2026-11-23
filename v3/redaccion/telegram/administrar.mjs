@@ -327,7 +327,7 @@ export async function mandarARedes(dep, resto) {
   await dep.db.prepare('UPDATE notas SET redes = ? WHERE id = ?').bind(JSON.stringify(redes), nota.id).run();
   const etiqueta = (c) => REDES_ELEGIBLES.find((r) => r.clave === c).etiqueta;
   const lineas = [`Listo: «${corto(nota.titulo, 80)}» va a las redes como: ${lista.map(etiqueta).join(', ')}.`];
-  if (pedidos.includes('posteo')) lineas.push('• Posteo: sale en la próxima vuelta de las redes (de 8 a 22).');
+  if (pedidos.includes('posteo')) lineas.push('• Posteo: sale en la próxima vuelta de las redes (de 7 a 23).');
   const piezas = pedidos.filter((c) => c !== 'posteo');
   if (piezas.length) lineas.push(`• ${piezas.map(etiqueta).join(', ')}: los arma el reloj de 8 a 23, una vez por nota.`);
   const fotos = fotosConDireccion(nota);

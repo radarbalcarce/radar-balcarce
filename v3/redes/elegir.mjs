@@ -9,8 +9,8 @@ export const REGLAS = {
   nacionalesPorDia: 5,       // lo más contado del país
   porSeccionNacional: 3,     // como mucho 3 nacionales de una misma sección por día
   minutosEntre: 90,          // entre un posteo y el siguiente
-  desdeMinuto: 8 * 60,       // 8:00 de Balcarce
-  hastaMinuto: 22 * 60,      // 22:00 de Balcarce (inclusive: un cron a las 22:00 en punto todavía puede publicar)
+  desdeMinuto: 7 * 60,       // 7:00 de Balcarce (Hernán, 22/11/2026: de 7 a 23 para todo lo automático)
+  hastaMinuto: 23 * 60,      // 23:00 de Balcarce (inclusive: un cron a las 23:00 en punto todavía puede publicar)
   edadMaximaHoras: 8,        // una nota que salió hace más no se postea
   mediosParaNacional: 5,     // lo de afuera, sólo si lo cuentan tantos medios distintos o más (FACEBOOK.mediosParaRedes del sistema viejo)
   erroresPorNota: 2,         // después de dos intentos fallidos, esa nota no se reintenta

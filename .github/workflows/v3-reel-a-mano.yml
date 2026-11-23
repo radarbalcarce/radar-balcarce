@@ -18,7 +18,15 @@ on:
         type: string
         default: 'pronto-levain'
       solo:
-        description: 'Reintentar sólo estas acciones, separadas por coma (facebook:REELS, instagram:REELS, facebook:STORIES, instagram:STORIES, tiktok, youtube, x, threads, bluesky). Vacío = todas'
+        description: 'Reintentar sólo estas acciones, separadas por coma (facebook:REELS, instagram:REELS, facebook:STORIES, instagram:STORIES, tiktok, youtube, x, threads, bluesky). Vacío = todas. «enlazar» = no publica nada: sólo anota en la nota las direcciones de abajo (con publicar = si)'
+        type: string
+        default: ''
+      enlace_facebook:
+        description: 'Sólo con solo = enlazar: la dirección del reel ya publicado en Facebook (https://www.facebook.com/reel/…)'
+        type: string
+        default: ''
+      enlace_instagram:
+        description: 'Sólo con solo = enlazar: la dirección del reel ya publicado en Instagram (https://www.instagram.com/reel/…)'
         type: string
         default: ''
 
@@ -50,6 +58,8 @@ jobs:
           PIEZA: ${{ inputs.pieza }}
           SOLO: ${{ inputs.solo }}
           PUBLICAR: ${{ inputs.publicar }}
+          ENLACE_FACEBOOK: ${{ inputs.enlace_facebook }}
+          ENLACE_INSTAGRAM: ${{ inputs.enlace_instagram }}
           SALIDA_PIEZAS: ${{ github.workspace }}/salida-reel-a-mano
           # Las claves entran sólo al publicar: el ensayo no usa ninguna.
           META_TOKEN: ${{ inputs.publicar == 'si' && secrets.META_TOKEN || '' }}

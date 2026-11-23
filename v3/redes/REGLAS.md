@@ -6,7 +6,7 @@ Cada red tiene su propio `REGLAS.md` con el detalle: `facebook/REGLAS.md` e `ins
 
 ## 1. Qué hace y cuándo
 
-- **Cada 15 minutos, de 8:00 a 22:00 de Balcarce**, el Worker mira las notas publicadas y decide si toca publicar una. Publica **como mucho una por vuelta** en Facebook
+- **Cada 15 minutos, de 7:00 a 23:00 de Balcarce** (Hernán, 22/11/2026: de 7 a 23 para todo lo automático; las notas propias, a cualquier hora), el Worker mira las notas publicadas y decide si toca publicar una. Publica **como mucho una por vuelta** en Facebook
   (más su espejo en Instagram).
 - **A las 22:05** manda por Telegram el resumen del día: cuántos posteos salieron en cada red, cuáles (con la hora) y cuáles fallaron.
 - Todo se cuenta por **día de Balcarce** (de las 00:00 a las 24:00 de acá, UTC-3 todo el año).
@@ -146,7 +146,7 @@ GitHub dejó de lanzar sus horarios (`schedule:`) durante horas el 10/11/2026, a
 - **Secreto:** `GITHUB_TOKEN_ACCIONES` (token de grano fino con «Actions: lectura y escritura» sobre este repositorio; el workflow de desplegar lo carga desde el secreto de GitHub `RELOJ_GITHUB_TOKEN`). Sin él no dispara y deja un aviso en el log.
 - **Si GitHub no contesta 204:** reintenta una vez a los 3 segundos; si vuelve a fallar, avisa por Telegram. Nunca frena el resto del `scheduled`.
 - **Desde el 17/11/2026 (auditoría H-03; GitHub llegó a lanzar sus `schedule:` 9 h tarde) esos dos crons despiertan además, con `ademas` y sin gastar crons (el plan gratis da cinco por Worker):** las estadísticas (0:07 UTC, 21:07 de Balcarce; `v3-estadisticas.yml` ya no tiene `schedule:`: con los dos mandaría el resumen dos veces), «Un día como hoy» y feriados del mes que viene (el día 20 a las 13:07 UTC, `diaDelMesUTC`; con `automatico` espera la variable `EFEMERIDES_V3_ACTIVAS`) y el respaldo de la base (1:40 UTC = 22:40 de Balcarce, con el cron de las fotos). `v3-efemerides.yml` y `v3-respaldo-d1.yml` conservan su `schedule:` de GitHub como respaldo tardío porque no duplican trabajo (las efemérides suman a lo armado y no commitean sin cambios; el respaldo de la base lleva la fecha del día, y la copia tardía es de otro día). Quedan con `schedule:` de GitHub: `pruebas.yml` (control de los lunes) y los workflows del sistema viejo. Pruebas al final de `disparar-acciones.test.mjs`.
-- Los otros crons (`*/15 0,11-23`, `0 1`, `5 1`) siguen haciendo lo de siempre: el `scheduled` decide por el cron exacto y sólo los dos nuevos disparan.
+- Los otros crons (`*/15 0,10-23`, `*/15 1,2`, `5 1`) siguen haciendo lo de siempre: el `scheduled` decide por el cron exacto y sólo los dos nuevos disparan.
 - Para volver a los horarios de GitHub: sacar los dos crons de `wrangler.toml` y devolverle el `schedule:` a cada workflow (las horas de antes quedaron escritas en sus comentarios).
 - Pruebas: `v3/redes/disparar-acciones.test.mjs` (cron, cuerpo, reintento, aviso, sin token, horarios contra wrangler.toml y workflows).
 
@@ -371,3 +371,23 @@ Desde el 22/11/2026, por decisión de Hernán («para eso ya está todo en la no
 - **Dónde se aplica:** `piezas/publicar.mjs` (`textoDePieza`, `textoDeCarrusel`, `textoParaXDePieza`), `piezas/videos-sociales.mjs`, `piezas/publicar-reel-a-mano.mjs`, `texto.mjs` (posteos de Facebook e Instagram), `bluesky.mjs` y `threads.mjs` (enlaces de notas). Los créditos siguen en `creditosDeLasFotos` sólo como registro.
 - **Qué no cambia:** la compuerta de tono (R41), las voces con su cupo, el aviso y los créditos dentro del sitio, y lo que se ve o se oye en el video.
 - **Pruebas:** `piezas/revisar-textos.test.mjs` (aparecer = GRAVE), `piezas/correr.test.mjs`, `piezas/videos-sociales.test.mjs`, `piezas/publicar-reel-a-mano.test.mjs`, `texto.test.mjs`.
+
+## 33. Prueba de tarjetas de enlace en Facebook (22/11/2026, propuesta aprobada por Hernán)
+
+- **Qué es.** Durante cinco días (variable `FB_PRUEBA_TARJETA = "2026-11-23..2026-11-27"` de `wrangler.toml`; vacía = apagada), **uno solo de los posteos automáticos de Facebook por día** sale como posteo de **enlace** (Graph API `POST /{página}/feed` con `link` = la nota con `utm_campaign=tarjeta` y `message` = el mismo texto sin la dirección ni su frase) en vez de foto + texto. Facebook arma la tarjeta con el `og:image` y el título de la nota. Lo decide `prueba-tarjeta.mjs` (`saleComoTarjeta`).
+- **Cuál.** El primer posteo del día de **lo más contado del país** (tipo `nacional`, el mismo orden de siempre de `elegir.mjs`: más medios primero), automático (nunca una nota propia ni una pedida a mano) y con foto. Balcarce nunca sale como tarjeta. Si la tarjeta falla dos veces en el día, vuelve al posteo de siempre. Instagram **no cambia**: su espejo sale con la placa, como siempre. `repetir` tampoco usa tarjeta.
+- **La imagen de la tarjeta.** Es la foto sola de la nota: el sitio pone como `og:image` la foto de la nota (`foto.url`) y, sin foto, la placa de la sección (`v3/sitio/vistas/nota.mjs`, `placaOgDeNota`). No se usa la placa del posteo como `og:image` porque se dibuja en otro lugar (R2 de `radar-redes`, con una huella que cambia con el diseño) y el sitio no la conoce: unirlos sería frágil y fuera de esta prueba. Anotado como pendiente si la tarjeta rinde.
+- **Cómo se anota.** En `publicaciones` (red `facebook`, tipo `nacional`, estado `ok`) con la marca `[tarjeta-de-enlace]` en la última línea de `texto` (no hay columna propia: no se tocó el esquema de la base). `SELECT … WHERE texto LIKE '%[tarjeta-de-enlace]%'`. `/salud` dice `pruebaTarjeta` y el resumen de las 22:05 marca «(tarjeta de enlace)».
+- **Cómo se mide.** Alcance y clics de las 5 tarjetas contra los posteos normales de lo más contado del país de los mismos días (los otros nacionales, foto + texto), con `comparar-tarjetas.mjs` (instrucciones en su encabezado: una consulta a D1 con `wrangler` y `META_TOKEN`). Sólo recomienda; con menos de 4 posteos de cada lado o menos de 24 horas desde que salieron no concluye. Las visitas a la nota se ven aparte por `utm_campaign=tarjeta` contra `utm_campaign=posteo` en las analíticas del sitio.
+- **Pruebas:** `prueba-tarjeta.test.mjs`.
+
+## 34. El enlace al reel en la nota, también para los reels subidos a mano (22/11/2026, Hernán)
+
+- Al publicar de verdad (`PUBLICAR=si`), `piezas/publicar-reel-a-mano.mjs` manda las direcciones de los reels de Facebook e Instagram (las mismas que arma el flujo automático: `facebook.com/reel/<id>` y el permalink de Instagram) a `POST /reels/enlazar {notaId, facebook, instagram}` del Worker, con la contraseña derivada de `TELEGRAM_TOKEN` (como `/posteos/repetir`). El Worker las valida igual que el reel de una pieza del sistema (`reelsValidos`: sólo https de esas dos redes) y las guarda en `ficha.reels` de la nota (`pieza.json › nota.id`); la nota muestra «Mirá el reel». Si no se pudo anotar, el reel igual salió: el programa lo dice y muestra el comando para reintentar.
+- `SOLO=enlazar` no publica nada: anota las direcciones de un reel ya publicado (`ENLACE_FACEBOOK`, `ENLACE_INSTAGRAM` o `RESULTADO=<resultado.json>`); no pide `META_TOKEN` ni el mp4. En el workflow «reel a mano», con `publicar = si`, `solo = enlazar` y los campos `enlace_facebook` / `enlace_instagram`.
+- Las direcciones de un reel ya publicado se recuperan del `resultado.json` (artefacto `reel-a-mano` o `reel-museo-resultado`, 7 días) o de la propia página; `pieza.json` no las guarda.
+- **Pruebas:** `reel-a-mano-enlace.test.mjs`.
+
+## 35. Horario de los posteos automáticos: de 7:00 a 23:00 (22/11/2026, Hernán)
+
+- `REGLAS.desdeMinuto = 7 * 60` y `hastaMinuto = 23 * 60` en `elegir.mjs` (antes 8 a 22). Los crons de `wrangler.toml` cubren de 10:00 a 02:00 UTC (`*/15 0,10-23` y `*/15 1,2`); las vueltas de 2:15 a 2:45 UTC caen fuera de horario y no publican. Las notas propias siguen saliendo a cualquier hora. La vigilancia cuenta las horas sin publicar dentro de 7 a 23. El resumen del día sigue a las 22:05.

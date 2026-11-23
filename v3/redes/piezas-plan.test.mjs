@@ -29,13 +29,13 @@ function conNotas() {
 test('la tabla de horarios es la de hoy: mismas piezas, horas, ventanas, días y prioridad que redes/piezas-del-dia.mjs (mientras exista el viejo)', async (t) => {
   let viejo;
   try { ({ PIEZAS_DEL_DIA: viejo } = await import('../../redes/piezas-del-dia.mjs')); } catch { t.skip('el sistema viejo ya no está'); return; }
-  for (const p of PIEZAS_DEL_DIA.filter((x) => !x.id.startsWith('aviso-') && x.formato !== 'carrusel' && !x.porNota && x.id !== 'numero-del-dia' && !(x.arma === 'participa' && x.id !== 'participa-reclamos'))) { // Participá: desde el 20/11/2026 manda la tabla de v3 (17:00, L a V); el viejo no se toca
+  for (const p of PIEZAS_DEL_DIA.filter((x) => !x.id.startsWith('aviso-') && x.formato !== 'carrusel' && !x.porNota && x.id !== 'numero-del-dia' && x.arma !== 'participa')) { // Participá: desde el 20/11/2026 manda la tabla de v3 (17:00, L a V); el viejo no se toca
     const v = viejo.find((x) => x.id === p.id);
     assert.ok(v, `${p.id} no está en la tabla vieja`);
     assert.deepEqual([p.hora, p.ventana, [...p.dias], p.voz, p.hashtag], [v.hora, v.ventana, [...v.dias], v.voz, v.hashtag], p.id);
   }
   // Desde el 3/11 no falta ninguna: la agenda, los útiles, el feriado y los avisos de clima (que el viejo no tiene en la tabla porque no tienen hora fija) ya tienen armador.
-  assert.deepEqual(viejo.filter((v) => !PIEZAS_DEL_DIA.some((p) => p.id === v.id)).map((v) => v.id).sort(), []);
+  assert.deepEqual(viejo.filter((v) => !PIEZAS_DEL_DIA.some((p) => p.id === v.id)).map((v) => v.id).sort(), ['participa-reclamos']); // el viejo todavía la tiene; en v3 se descartó el 21/11
   assert.deepEqual(PIEZAS_DEL_DIA.filter((x) => x.id.startsWith('aviso-')).map((x) => x.id), ['aviso-helada', 'aviso-granizo', 'aviso-viento']);
   assert.deepEqual(PIEZAS_DEL_DIA.filter((x) => x.condicional).map((x) => x.id).sort(), ['agenda', 'aviso-granizo', 'aviso-helada', 'aviso-viento', 'carrusel-finde', 'feriado']);
 });
@@ -50,7 +50,7 @@ test('qué toca a cada hora: respeta la hora, la ventana, el día de la semana y
   assert.deepEqual(ids(piezasQueTocan(new Date('2026-11-05T20:05:00Z'))).sort(), ['noticia2', 'participa-marca']); // jueves 17:05: «Sumá tu marca» (en pausa)
   assert.deepEqual(ids(piezasQueTocan(new Date('2026-11-06T20:05:00Z'))).sort(), ['noticia2', 'participa-noticias']); // viernes 17:05: «¿Viste algo?»
   assert.deepEqual(ids(piezasQueTocan(new Date('2026-11-07T20:05:00Z'))).sort(), ['noticia2', 'utiles']); // sábado 17:05: Teléfonos útiles, sin Participá
-  assert.deepEqual(ids(piezasQueTocan(new Date('2026-11-04T15:05:00Z'))), ['participa-reclamos', 'noticia1']); // miércoles 12:05 (el reclamo sigue pausado)
+  assert.deepEqual(ids(piezasQueTocan(new Date('2026-11-04T15:05:00Z'))), ['noticia1']); // miércoles 12:05 (el reclamo se descartó el 21/11)
   assert.deepEqual(ids(piezasQueTocan(new Date('2026-11-03T10:00:00Z'))), ['clima-manana']); // 7:00 en punto arranca el clima
   assert.deepEqual(ids(piezasQueTocan(new Date('2026-11-03T09:59:00Z'))), []); // 6:59: nada
   assert.ok(ids(piezasQueTocan(new Date('2026-11-04T01:30:00Z'))).includes('podcast')); // 22:30 del martes: el repaso de la noche (22:00 + 180)

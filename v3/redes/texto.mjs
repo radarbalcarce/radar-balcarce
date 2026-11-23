@@ -135,6 +135,16 @@ export function textoFacebook(nota, sitio = SITIO) {
   ]);
 }
 
+/** La dirección de la nota para la TARJETA de enlace de Facebook (prueba del 22/11/2026): la de siempre con utm_campaign=tarjeta, para separarla de los posteos normales en las analíticas. */
+export function enlaceDeLaTarjeta(nota, sitio = SITIO) {
+  return ponerOrigen(enlaceDeNota(nota, sitio), { fuente: 'facebook', campana: 'tarjeta', contenido: nota.id });
+}
+
+/** El mensaje de la tarjeta: el mismo texto del posteo SIN el enlace ni su frase (el enlace va aparte, en `link`). */
+export function textoFacebookTarjeta(nota) {
+  return armar([limpiar(nota.titulo), dosLineas(nota), lineaDeMenciones(nota), hashtagsDe(nota)]);
+}
+
 export function textoInstagram(nota, sitio = SITIO) {
   const dominio = String(sitio).replace(/^https?:\/\//, '').replace(/\/$/, '');
   return armar([

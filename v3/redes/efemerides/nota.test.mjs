@@ -245,3 +245,11 @@ test('detalleDeWikipedia y clavesDelHecho: párrafos del artículo sin paréntes
   assert.ok(claves.every((c) => c.length <= 171));
   assert.equal(acortarFrase('x'.repeat(200)), null);
 });
+
+test('clavesDelHecho: las frases cortas pero completas entran («Conocido como el Álbum Blanco.»); los restos, no; «Sgt. Pepper» no corta la frase', () => {
+  const h = { titulo: 'Los Beatles publican su disco doble The Beatles', texto: 'Conocido como el Álbum Blanco.', detalle: ['Vol. 2. Ver también. El disco incluye canciones de la época de Sgt. Pepper y mucho más. -Cochín, 24 de diciembre de 1524) fue un navegante. Sí.'] };
+  const c = clavesDelHecho(h);
+  assert.equal(c[0], 'Conocido como el Álbum Blanco.');
+  assert.ok(c.some((f) => f.includes('Sgt. Pepper')));
+  assert.ok(!c.some((f) => /^(Vol\.|Ver también|Sí|-)/.test(f)), JSON.stringify(c));
+});

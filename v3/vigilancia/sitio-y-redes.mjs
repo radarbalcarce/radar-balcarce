@@ -12,8 +12,8 @@ export const MUESTRA_DE_NOTAS = 5;             // cuántas notas recientes del f
 export const CONFIRMAR_WEB = 2;                // un tropiezo suelto no es un problema: tiene que verse en dos chequeos seguidos (una hora)
 const ESPERA_WEB_MS = 15000;
 
-// Las redes: sólo publican de 8:00 a 22:00 de Balcarce (elegir.mjs). Se cuentan las horas dentro de esa ventana.
-export const VENTANA_DE_REDES = Object.freeze([8, 22]);
+// Las redes: sólo publican de 7:00 a 23:00 de Balcarce (elegir.mjs). Se cuentan las horas dentro de esa ventana.
+export const VENTANA_DE_REDES = Object.freeze([7, 23]);
 export const HORAS_SIN_PUBLICAR = Object.freeze({ facebook: 6, instagram: 6, bluesky: 8, threads: 8, x: 8 }); // Bluesky, Threads y X salen detrás de Facebook (hasta 12 h después)
 export const FALLAS_SEGUIDAS_DE_RED = 3;
 

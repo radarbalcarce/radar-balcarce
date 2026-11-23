@@ -12,7 +12,7 @@
 ## Cuántos y cuándo
 
 - **Hasta 10 por día: 5 de Balcarce + 5 de lo más contado del país** (lo de afuera, con 5 medios o más).
-- **De 8:00 a 22:00**, con **90 minutos como mínimo** entre uno y otro. Con 90 minutos de separación entran 10 en el día justo (8:00, 9:30 … 21:30).
+- **De 7:00 a 23:00** (desde el 22/11/2026; antes 8 a 22), con **90 minutos como mínimo** entre uno y otro. Con 90 minutos de separación entran 10 en el día justo (7:00, 8:30 … 20:30).
 - **Como mucho 3 nacionales de una misma sección por día.**
 - Es un tope: si un día no hay con qué, salen menos.
 - Una nota que salió hace más de 8 horas ya no se postea.

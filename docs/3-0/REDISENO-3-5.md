@@ -182,3 +182,18 @@ Hora siempre de Balcarce. «Reloj de piezas» = el Worker `radar-redes` que desp
 | Tampoco salían por falta de placa | La placa se dibuja una vez por hora y la nota propia no estaba en la tanda | Pendiente: dibujar la placa en el momento (respuesta 11) | Aviso por Telegram si una nota propia no sale en 5 minutos (respuesta 8) |
 | La foto del posteo salió cortada (Pronto y Levain) | La placa llenaba la caja recortando la foto | La foto va entera; si no entra, el resto se llena con la misma foto desenfocada (`escenas.mjs`, versión 2 de la placa) | Pendiente: prueba que controle que ninguna foto se recorte más de 12 % |
 | Las placas de antes no se rehacían | El nombre de la placa no cambiaba con el diseño | `VERSION_DE_LA_PLACA` sube con cada cambio de diseño | Regla: todo cambio en la placa sube la versión |
+
+## Prueba de tarjetas de enlace en Facebook (22/11/2026)
+
+**Idea (propuesta aprobada por Hernán).** Los posteos de Facebook salen hoy como foto + texto con el enlace adentro del texto. Facebook suele dar más alcance y más clics a un posteo de **enlace** (la «tarjeta» con imagen y título), pero no lo sabemos para este medio: se prueba cinco días.
+
+**Cómo funciona.** Del 23 al 27/11 (variable `FB_PRUEBA_TARJETA` de `v3/redes/wrangler.toml`; vacía la apaga), **uno por día** de los posteos automáticos de Facebook, el primero de lo más contado del país (nunca Balcarce, nunca una nota propia o pedida a mano), sale como posteo de enlace: el mensaje es el mismo texto sin la dirección y el enlace lleva `utm_campaign=tarjeta`. La imagen la toma Facebook de la nota (su foto). Instagram sigue igual. El detalle técnico está en `v3/redes/REGLAS.md` § 33.
+
+**Cómo se mide (al terminar, el 28/11 o después).**
+
+1. Sacar de la base los posteos de Facebook de esos días (consulta en el encabezado de `v3/redes/comparar-tarjetas.mjs`; las tarjetas llevan `[tarjeta-de-enlace]` en el texto).
+2. `META_TOKEN=… node v3/redes/comparar-tarjetas.mjs --posteos=posteos.json`: pide a Meta el **alcance** y los **clics** de cada posteo y compara el promedio de las 5 tarjetas contra el de los posteos normales de lo más contado del país de los mismos días (misma ventana horaria y misma edad de al menos 24 horas, como en `comparar-formatos.mjs`).
+3. En las analíticas del sitio, las visitas con `utm_campaign=tarjeta` contra las de `utm_campaign=posteo` (de `utm_source=facebook`) dicen cuántos llegaron de verdad a la nota.
+4. Decide Hernán: si la tarjeta rinde más en alcance **y** en clics, se pasa a más días; si rinde menos o da mixto, se apaga (`FB_PRUEBA_TARJETA = ""`). El programa sólo recomienda.
+
+**Límites.** Cinco contra cinco es poco: sirve para ver una diferencia grande, no una chica. La tarjeta usa la foto sola de la nota como imagen (no la placa del posteo): si rinde, se estudia que la nota ponga la placa como `og:image`. Los nombres de las métricas de Meta (`post_impressions_unique`, `post_clicks`) no se verificaron contra una llamada real; el informe dice cuáles no dio Meta.

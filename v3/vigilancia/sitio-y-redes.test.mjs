@@ -34,7 +34,7 @@ const actividadSana = (extra = {}) => ({
 });
 
 test('minutosEnVentana: de noche no cuenta', () => {
-  // 22:00 a 08:00 de Balcarce = 01:00 a 11:00 UTC; ventana de redes 8 a 22.
+  // 22:00 a 08:00 de Balcarce = 01:00 a 11:00 UTC; ventana de pruebas 8 a 22 (la de verdad, VENTANA_DE_REDES, es 7 a 23).
   assert.equal(minutosEnVentana('2026-11-04T01:00:00Z', '2026-11-04T11:00:00Z', [8, 22]), 0);
   assert.equal(minutosEnVentana('2026-11-03T21:00:00Z', '2026-11-04T12:00:00Z', [8, 22]), 240 + 60); // 18:00 a 22:00 y de 8:00 a 9:00 del día siguiente
 });
@@ -90,8 +90,8 @@ test('redes: una red que lleva más de lo esperado sin publicar avisa, y de noch
   assert.equal(p.length, 1);
   assert.equal(p[0].clave, 'red-parada:bluesky');
   assert.match(p[0].texto, /Bluesky no publica nada desde las 09:00/);
-  // Facebook salió a las 21:00 de Balcarce; a las 8:30 del día siguiente sólo van 30 minutos dentro del horario de publicación.
-  const manana = '2026-11-04T11:30:00.000Z';
+  // Facebook salió a las 21:00 de Balcarce; a las 7:00 del día siguiente sólo van 2 horas dentro del horario de publicación (7 a 23).
+  const manana = '2026-11-04T10:00:00.000Z';
   assert.deepEqual(evaluarRedes({ ahora: manana, actividad: actividadSana({ facebook: { ultimoOk: '2026-11-04T00:00:00.000Z' } }) }), []);
   // Una red que no publicó nada en 24 horas avisa.
   const nada = evaluarRedes({ ahora: AHORA, actividad: actividadSana({ threads: { ok24: 0, ultimoOk: null } }) });

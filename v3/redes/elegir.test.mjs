@@ -23,12 +23,12 @@ test('el día y la hora son los de Balcarce (UTC-3), no los de UTC', () => {
   assert.deepEqual(rangoDelDia('2026-11-03'), { desde: '2026-11-03T03:00:00.000Z', hasta: '2026-11-04T03:00:00.000Z' });
 });
 
-test('de 8:00 a 22:00 de Balcarce: antes y después no publica', () => {
+test('de 7:00 a 23:00 de Balcarce: antes y después no publica', () => {
   const notas = [nota()];
-  assert.equal(elegirParaFacebook({ notas, ahora: new Date('2026-11-03T10:59:00Z') }).motivo, 'fuera-de-horario', '7:59');
-  assert.ok(elegirParaFacebook({ notas: [nota({ publicada: hace(30, new Date('2026-11-03T11:00:00Z')) })], ahora: new Date('2026-11-03T11:00:00Z') }).nota, '8:00');
-  assert.ok(elegirParaFacebook({ notas: [nota({ publicada: hace(30, new Date('2026-11-04T01:00:00Z')) })], ahora: new Date('2026-11-04T01:00:00Z') }).nota, '22:00 en punto');
-  assert.equal(elegirParaFacebook({ notas, ahora: new Date('2026-11-04T01:05:00Z') }).motivo, 'fuera-de-horario', '22:05');
+  assert.equal(elegirParaFacebook({ notas, ahora: new Date('2026-11-03T09:59:00Z') }).motivo, 'fuera-de-horario', '6:59');
+  assert.ok(elegirParaFacebook({ notas: [nota({ publicada: hace(30, new Date('2026-11-03T10:00:00Z')) })], ahora: new Date('2026-11-03T10:00:00Z') }).nota, '7:00');
+  assert.ok(elegirParaFacebook({ notas: [nota({ publicada: hace(30, new Date('2026-11-04T02:00:00Z')) })], ahora: new Date('2026-11-04T02:00:00Z') }).nota, '23:00 en punto');
+  assert.equal(elegirParaFacebook({ notas, ahora: new Date('2026-11-04T02:05:00Z') }).motivo, 'fuera-de-horario', '23:05');
 });
 
 test('una nota propia con «posteo» sale a cualquier hora y aunque tenga más de un día (Hernán, 22/11)', () => {
@@ -207,12 +207,12 @@ test('el espejo: no si Facebook falló, ni con foto que Instagram no acepta, ni 
   assert.equal(elegirEspejo({ notas: [a], hechas: dosErrores, ahora: AHORA }).motivo, 'nada-para-espejar');
 });
 
-test('los números de las reglas son los del plan (5 + 5, 90 minutos, de 8 a 22, 3 por sección)', () => {
+test('los números de las reglas son los del plan (5 + 5, 90 minutos, de 7 a 23, 3 por sección)', () => {
   assert.equal(REGLAS.localesPorDia, 5);
   assert.equal(REGLAS.nacionalesPorDia, 5);
   assert.equal(REGLAS.minutosEntre, 90);
-  assert.equal(REGLAS.desdeMinuto, 480);
-  assert.equal(REGLAS.hastaMinuto, 1320);
+  assert.equal(REGLAS.desdeMinuto, 420);
+  assert.equal(REGLAS.hastaMinuto, 1380);
   assert.equal(REGLAS.porSeccionNacional, 3);
 });
 

@@ -5,14 +5,14 @@ compatibility_date = "2026-10-01"
 workers_dev = true
 
 [triggers]
-# Cada 15 minutos de 8:00 a 21:45 de Balcarce (11:00 a 00:45 UTC) y a las 22:00 (01:00 UTC): elegir.mjs corta lo que cae fuera de 8:00 a 22:00.
+# Cada 15 minutos de 7:00 a 23:00 de Balcarce (10:00 a 02:00 UTC; 22/11/2026, Hernán): elegir.mjs corta lo que cae fuera de 7:00 a 23:00 (el cron de 1:00 a 2:45 UTC sobra 3 vueltas, que no publican).
 # El resumen del día por Telegram a las 22:05 (01:05 UTC).
 # Desde el 10/11/2026 (disparar-acciones.mjs) otros dos despiertan workflows de GitHub Actions, a la misma hora que tenían sus `schedule:` (GitHub dejó de lanzarlos ese día):
 #   "7 10-23,0-2 * * *"                  «Radar 3.0: piezas de redes», una vez por hora de 7:07 a 23:07 de Balcarce.
 #   "40 9,11,13,15,17,19,21,23,1 * * *"  «Radar 3.0: fotos propias», cada 2 horas a los :40 de 6:40 a 22:40 de Balcarce.
 # 17/11/2026: esos mismos dos crons despiertan además (campo `ademas`, sin gastar crons: el plan gratis da cinco por Worker) las estadísticas (0:07 UTC), «Un día como hoy» del mes que viene (el día 20, 13:07 UTC) y el respaldo de la base (1:40 UTC).
 # Una prueba controla que estas expresiones y las de disparar-acciones.mjs sean las mismas. Ninguna cae en los minutos 0, 15, 30, 45, 5 ni en el cron del resumen.
-crons = ["*/15 0,11-23 * * *", "0 1 * * *", "5 1 * * *", "7 10-23,0-2 * * *", "40 9,11,13,15,17,19,21,23,1 * * *"]
+crons = ["*/15 0,10-23 * * *", "*/15 1,2 * * *", "5 1 * * *", "7 10-23,0-2 * * *", "40 9,11,13,15,17,19,21,23,1 * * *"]
 
 # La misma base D1 del núcleo y del sitio: lee las notas publicadas y anota en `publicaciones`. El workflow la crea si no existe y reemplaza el marcador.
 [[d1_databases]]
@@ -37,6 +37,9 @@ POSTEOS_ACTIVOS = "si"
 POSTEOS_CON_PLACA = "si"
 # «no» = simula (elige, arma el texto, lo anota con simulado = 1 y no llama a Meta). «si» = publica de verdad. La prende una persona.
 REDES_ACTIVAS = "si"
+# Prueba de tarjetas de enlace en Facebook (22/11/2026, Hernán): en estos días de Balcarce (AAAA-MM-DD..AAAA-MM-DD, inclusive) el PRIMER posteo automático de lo más contado del país de cada día sale como
+# posteo de enlace (tarjeta con la imagen de la nota) en vez de foto + texto. Vacío = apagada. Una por día; se anota con la marca [tarjeta-de-enlace] en publicaciones.texto. REGLAS.md § 33.
+FB_PRUEBA_TARJETA = "2026-11-23..2026-11-27"
 # El espejo de cada posteo de Facebook en el feed de Instagram (foto entera, sin enlace). «no» lo apaga.
 INSTAGRAM_ESPEJO = "si"
 # El cupo de audios del día: 15 fijos (Hernán, 13/11/2026), escrito UNA vez en el código (v3/redes/piezas-plan.mjs, REGLAS_PIEZAS.audiosPorDia). No se pone acá: VOZ_TOPE_DIARIO sólo es para ensayar con otro número.

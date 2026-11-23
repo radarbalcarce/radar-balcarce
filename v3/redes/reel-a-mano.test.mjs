@@ -197,12 +197,12 @@ test('aviso: si Telegram falla (tira o responde que no), el resultado de la piez
 
 // ------------------------------------------------------------------ Participá en pausa
 
-test('Participá prendido (Hernán, 20/11): las cuatro convocatorias salen solas a su hora; «Tu reclamo» sigue en pausa', async () => {
+test('Participá prendido (Hernán, 20/11): las cuatro convocatorias salen solas a su hora; «Tu reclamo» se descartó (ya no está en la tabla)', async () => {
   const filas = PIEZAS_DEL_DIA.filter((p) => p.arma === 'participa');
-  assert.equal(filas.length, 5);
-  assert.ok(filas.filter((p) => p.id !== 'participa-reclamos').every((p) => p.hora === '17:00' && p.voz === 5 && p.margenDeVoz === 2), 'a las 17:00 y con prioridad de voz baja');
-  assert.ok(filas.filter((p) => p.id !== 'participa-reclamos').every((p) => !p.pausada));
-  assert.ok(filas.find((p) => p.id === 'participa-reclamos').pausada === true);
+  assert.equal(filas.length, 4);
+  assert.ok(!PIEZAS_DEL_DIA.some((p) => p.id === 'participa-reclamos'), 'el reclamo está descartado');
+  assert.ok(filas.every((p) => p.hora === '17:00' && p.voz === 5 && p.margenDeVoz === 2), 'a las 17:00 y con prioridad de voz baja');
+  assert.ok(filas.every((p) => !p.pausada));
   const { DB } = baseDePrueba();
   const martes = new Date('2026-11-04T20:05:00Z'); // miércoles 17:05 de Balcarce: tocaría «Tu evento o emprendimiento»
   const plan = await planear({ DB }, { ahora: martes, simulado: true });

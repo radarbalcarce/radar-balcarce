@@ -85,10 +85,10 @@ test('si falla la nota de efemérides se avisa, pero lo principal (las piezas) y
 
 test('un cron que no es de disparo no dispara nada; sin token tampoco, y no rompe', async () => {
   const g = githubDeMentira(204);
-  assert.equal(esCronDeDisparo('*/15 0,11-23 * * *'), false);
+  assert.equal(esCronDeDisparo('*/15 0,10-23 * * *'), false);
   assert.equal(esCronDeDisparo(CRON_DEL_RESUMEN), false);
   assert.equal(esCronDeDisparo(undefined), false);
-  assert.equal((await dispararAcciones({ cron: '*/15 0,11-23 * * *' }, { GITHUB_TOKEN_ACCIONES: 'x' }, { fetchFn: g.fetchFn })).ok, false);
+  assert.equal((await dispararAcciones({ cron: '*/15 0,10-23 * * *' }, { GITHUB_TOKEN_ACCIONES: 'x' }, { fetchFn: g.fetchFn })).ok, false);
   for (const env of [{}, { GITHUB_TOKEN_ACCIONES: '' }, { GITHUB_TOKEN_ACCIONES: '   ' }]) {
     const r = await dispararAcciones({ cron: CRON_PIEZAS }, env, { fetchFn: g.fetchFn });
     assert.equal(r.ok, false);
@@ -131,8 +131,8 @@ test('por el `scheduled` (programado): el cron de piezas dispara y NO hace una v
   assert.equal(base.sqlite.prepare('SELECT COUNT(*) AS n FROM publicaciones').get().n, 0, 'no hizo una vuelta de posteos');
   // Los crons de siempre no tocan GitHub.
   g.pedidos.length = 0;
-  await redes.programado({ cron: '*/15 0,11-23 * * *' }, env);
-  await redes.programado({ cron: '0 1 * * *' }, env);
+  await redes.programado({ cron: '*/15 0,10-23 * * *' }, env);
+  await redes.programado({ cron: '*/15 1,2 * * *' }, env);
   await redes.programado({ cron: CRON_DEL_RESUMEN }, env);
   assert.equal(g.pedidos.length, 0);
 });
@@ -155,8 +155,8 @@ test('wrangler.toml tiene los crons de los disparos y cubren los mismos horarios
   const toml = leer('./wrangler.toml');
   const crons = JSON.parse(/^crons = (\[.*\])$/m.exec(toml)[1]);
   for (const c of Object.keys(DISPAROS)) assert.ok(crons.includes(c), `falta en wrangler.toml: ${c}`);
-  // Los de antes siguen (la vuelta, las 22:00 y el resumen) y no hay otros.
-  assert.deepEqual(crons.filter((c) => !esCronDeDisparo(c)), ['*/15 0,11-23 * * *', '0 1 * * *', CRON_DEL_RESUMEN]);
+  // Los de antes siguen (las dos vueltas y el resumen) y no hay otros.
+  assert.deepEqual(crons.filter((c) => !esCronDeDisparo(c)), ['*/15 0,10-23 * * *', '*/15 1,2 * * *', CRON_DEL_RESUMEN]);
 
   // Piezas: '7 10-23,0-2' de GitHub = minuto 7 de 10 a 23 y de 0 a 2.
   assert.deepEqual(horario(CRON_PIEZAS), { minutos: [7], horas: [0, 1, 2, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] });
@@ -167,7 +167,7 @@ test('wrangler.toml tiene los crons de los disparos y cubren los mismos horarios
 });
 
 test('ningún cron de disparo coincide con otro cron del Worker (si no, esa hora haría dos cosas)', () => {
-  const todos = ['*/15 0,11-23 * * *', '0 1 * * *', CRON_DEL_RESUMEN, ...Object.keys(DISPAROS)].map(horario);
+  const todos = ['*/15 0,10-23 * * *', '*/15 1,2 * * *', CRON_DEL_RESUMEN, ...Object.keys(DISPAROS)].map(horario);
   const usados = new Map();
   todos.forEach((h, i) => {
     for (const hh of h.horas) for (const m of h.minutos) {

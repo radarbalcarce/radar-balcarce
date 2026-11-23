@@ -249,7 +249,7 @@ test('sin TELEGRAM_TOKEN el resumen no rompe (avisado: false)', async () => {
 test('el cron del resumen es el de las 22:05 y cualquier otro es una vuelta', async () => {
   const t = armar();
   publicadaHace(t.sqlite, 'aaa1111', 30, { estado: 'borrador' });
-  const v = await t.redes.programado({ cron: '*/15 0,11-23 * * *' }, t.env);
+  const v = await t.redes.programado({ cron: '*/15 0,10-23 * * *' }, t.env);
   assert.equal(v.simulado, true);
   assert.ok(v.facebook);
   const s = await t.redes.programado({ cron: CRON_DEL_RESUMEN }, t.env);

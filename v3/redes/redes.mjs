@@ -1,19 +1,20 @@
 // Radar 3.0, las redes (etapa D, primera parte: los posteos de notas en Facebook y su espejo en Instagram). La lógica del Worker `radar-redes`
 // (worker.mjs la arma con las dependencias de verdad). Todo se inyecta (fetch, reloj, cliente de Meta) para poder probarlo sin red.
 //
-//   Cron: cada 15 minutos de 8 a 22 de Balcarce una vuelta (elegir una nota y publicarla); a las 22:05 el resumen del día por Telegram.
+//   Cron: cada 15 minutos de 7 a 23 de Balcarce una vuelta (elegir una nota y publicarla); a las 22:05 el resumen del día por Telegram.
 //   REDES_ACTIVAS = «no» (por defecto): simula. Elige, arma el texto, lo anota en `publicaciones` con simulado = 1 y NO llama a Meta.
 //   Secretos: META_TOKEN (para publicar de verdad) y TELEGRAM_TOKEN (para avisar). Binding DB (D1) y TELEGRAM (service binding a radar-telegram).
 
 import { elegirParaFacebook, elegirEspejo, diaDeBalcarce, minutoDelDia, rangoDelDia, motivoDeExclusion, tipoDeNota, sePuedeConPlacaSola, saleEn } from './elegir.mjs';
 import { conPlaca, nombreDePlaca, claveR2DePlaca, urlDePlaca, bajadaDeLaPlaca, PREFIJO_DE_PLACAS, NOMBRE_VALIDO, DIRECCION_DE_LAS_REDES } from './placa-clave.mjs';
-import { textoFacebook, textoInstagram, SITIO } from './texto.mjs';
+import { textoFacebook, textoFacebookTarjeta, textoInstagram, SITIO } from './texto.mjs';
+import { saleComoTarjeta, textoConMarca, esTarjeta, rangoDeLaPrueba } from './prueba-tarjeta.mjs';
 import { publicarEnFacebook } from './facebook/publicar.mjs';
 import { publicarEnInstagram } from './instagram/publicar.mjs';
 import { crearCliente, ErrorMeta, PAGINA_DE_FACEBOOK, sinToken } from './meta.mjs';
 import * as db from './db.mjs';
 import * as dbp from './piezas-db.mjs';
-import { planear, registrarResultado, lineasDeLasPiezas, validarRehacer, avisarVozPropia } from './piezas-plan.mjs';
+import { planear, registrarResultado, lineasDeLasPiezas, validarRehacer, avisarVozPropia, reelsValidos } from './piezas-plan.mjs';
 import { planearEnlaces, registrarEnlace } from './enlaces.mjs';
 import { medirDia, compararSemanas, lineasDeLaComparacion } from './estadisticas.mjs';
 import { claveDeVideo, servirVideo } from './video-publico.mjs';
@@ -88,9 +89,11 @@ export function crearRedes(deps = {}) {
   const sitioDe = (env) => env.SITIO || SITIO;
 
   /** Anota y publica (o simula) una nota en una red. Devuelve lo que pasó. */
-  async function publicarUna(env, { red, nota, tipo, simulado, ahora, hechas }) {
+  async function publicarUna(env, { red, nota, tipo, simulado, ahora, hechas, formato = 'foto' }) {
     const sitio = sitioDe(env);
-    const texto = red === 'facebook' ? textoFacebook(nota, sitio) : textoInstagram(nota, sitio);
+    // formato 'tarjeta' (sólo Facebook): la prueba de tarjetas de enlace (prueba-tarjeta.mjs). Se anota con su marca para poder compararla.
+    const tarjeta = red === 'facebook' && formato === 'tarjeta';
+    const texto = tarjeta ? textoConMarca(textoFacebookTarjeta(nota)) : red === 'facebook' ? textoFacebook(nota, sitio) : textoInstagram(nota, sitio);
     const id = await db.anotarIntento(env, {
       red, notaId: nota.id, seccion: nota.seccion, tipo, cuando: ahora.toISOString(), dia: diaDeBalcarce(ahora), estado: simulado ? 'simulado' : 'enviando', simulado, texto,
     });
@@ -100,7 +103,7 @@ export function crearRedes(deps = {}) {
     try {
       const cliente = clienteMeta(env);
       const publicar = red === 'facebook' ? publicarEnFacebook : publicarEnInstagram;
-      const r = await publicar({ cliente, nota, sitio });
+      const r = await publicar({ cliente, nota, sitio, ...(tarjeta ? { formato: 'tarjeta' } : {}) });
       await db.cerrarIntento(env, id, { estado: 'ok', idMeta: r.id });
       return { ...base, ok: true, idMeta: r.id };
     } catch (e) {
@@ -159,7 +162,8 @@ export function crearRedes(deps = {}) {
 
     const dec = elegirParaFacebook({ notas, hechas, enRepasos: await notasEnRepasos(env, { ahora, simulado }), ahora, conPlaca: posteosConPlaca(env) });
     if (dec.nota) {
-      resultado.facebook = await publicarUna(env, { red: 'facebook', nota: dec.nota, tipo: dec.tipo, simulado, ahora, hechas });
+      const formato = saleComoTarjeta({ env, dia, nota: dec.nota, tipo: dec.tipo, hechas }) ? 'tarjeta' : 'foto';
+      resultado.facebook = await publicarUna(env, { red: 'facebook', nota: dec.nota, tipo: dec.tipo, simulado, ahora, hechas, formato });
       hechas = await db.publicacionesDelDia(env, dia, simulado);
     } else {
       resultado.motivo = dec.motivo;
@@ -227,7 +231,7 @@ export function crearRedes(deps = {}) {
     lineas.push(simulado
       ? `Redes de hoy (SIMULADAS, REDES_ACTIVAS está en «no»): habría publicado ${fb.length} posteos en Facebook y ${ig.length} en Instagram.`
       : `Redes de hoy: ${fb.length} posteos en Facebook y ${ig.length} en Instagram.`);
-    for (const h of fb) lineas.push(`• ${hora(h.cuando)} · Facebook · ${h.tipo === 'local' ? 'Balcarce' : 'país'} · ${primeraLinea(h.texto)}`);
+    for (const h of fb) lineas.push(`• ${hora(h.cuando)} · Facebook${esTarjeta(h) ? ' (tarjeta de enlace)' : ''} · ${h.tipo === 'local' ? 'Balcarce' : 'país'} · ${primeraLinea(h.texto)}`);
     for (const h of ig) lineas.push(`• ${hora(h.cuando)} · Instagram · ${primeraLinea(h.texto)}`);
     if (errores.length) {
       lineas.push(`Fallaron ${errores.length} intentos:`);
@@ -267,7 +271,7 @@ export function crearRedes(deps = {}) {
       const ultima = await db.ultimaPublicacion(env).catch(() => null);
       return json({
         ok: true, activas: redesActivas(env), espejoEnInstagram: espejoActivo(env), ahora: ahora.toISOString(), dia: diaDeBalcarce(ahora), minutoDelDia: minutoDelDia(ahora),
-        ultima, posteosActivos: posteosActivos(env), conPlaca: posteosConPlaca(env), claves: { meta: !!env.META_TOKEN, telegram: !!env.TELEGRAM_TOKEN },
+        ultima, posteosActivos: posteosActivos(env), conPlaca: posteosConPlaca(env), pruebaTarjeta: rangoDeLaPrueba(env), claves: { meta: !!env.META_TOKEN, telegram: !!env.TELEGRAM_TOKEN },
       });
     }
     if (pedido.method === 'POST' && (url.pathname === '/vuelta' || url.pathname === '/resumen')) {
@@ -367,6 +371,21 @@ export function crearRedes(deps = {}) {
       try { cuerpo = await pedido.json(); } catch { /* sin cuerpo */ }
       const r = await repetir(env, cuerpo);
       return json(r, r.error ? (r.status ?? 400) : 200);
+    }
+    // El enlace al reel en la nota, para los reels subidos a mano (publicar-reel-a-mano.mjs, que corre en GitHub Actions y no tiene la base): POST /reels/enlazar {notaId, facebook, instagram}.
+    // Mismas validaciones que el reel de una pieza del sistema (reelsValidos): sólo https de Facebook e Instagram. 404 si la nota no existe.
+    if (pedido.method === 'POST' && url.pathname === '/reels/enlazar') {
+      const no = await autorizado(pedido, env);
+      if (no) return no;
+      let cuerpo = {};
+      try { cuerpo = await pedido.json(); } catch { /* sin cuerpo */ }
+      const notaId = String(cuerpo?.notaId ?? '');
+      if (!/^[a-z0-9-]{3,80}$/i.test(notaId)) return json({ error: 'notaId no válido' }, 400);
+      const reels = reelsValidos(cuerpo);
+      if (!Object.keys(reels).length) return json({ error: 'ninguna dirección válida (https://www.facebook.com/… o https://www.instagram.com/…)' }, 400);
+      let hecho = false;
+      try { hecho = await dbp.anotarReelEnLaNota(env, notaId, reels); } catch { return json({ error: 'no se pudo anotar' }, 500); }
+      return hecho ? json({ ok: true, notaId, reels }) : json({ error: 'la nota no existe' }, 404);
     }
     // Lo que la vigilancia necesita: por red, lo publicado de verdad en las últimas 24 horas (GET, con contraseña). Con las redes apagadas, `activas` es false y no se juzga nada.
     if (pedido.method === 'GET' && url.pathname === '/actividad') {

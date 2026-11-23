@@ -107,6 +107,15 @@ export function crearCliente({ token, paginaId = PAGINA_DE_FACEBOOK, fetchFn = f
     return { id: j.post_id ?? j.id };
   }
 
+  /** Un posteo de ENLACE en la página de Facebook (la «tarjeta»: Facebook arma la imagen y el título con el og:image y el og:title de la dirección). Devuelve el id del posteo. */
+  async function publicarEnlaceEnFacebook({ enlace, mensaje }) {
+    const p = await pagina();
+    const j = await pedir(`${paginaId}/feed`, {
+      metodo: 'POST', conToken: p.tokenPagina, params: { link: enlace, message: mensaje, published: 'true' },
+    });
+    return { id: j.id ?? j.post_id };
+  }
+
   /** Una foto en el feed de Instagram. `imagenUrl` tiene que ser pública y JPEG: Instagram la descarga desde ahí. */
   async function publicarFotoEnInstagram({ imagenUrl, pie }) {
     const p = await pagina();
@@ -147,5 +156,5 @@ export function crearCliente({ token, paginaId = PAGINA_DE_FACEBOOK, fetchFn = f
     return { pagina: p.nombre, enlace: p.enlace, instagram: p.instagramUsuario, instagramId: p.instagramId };
   }
 
-  return { pedir, pagina, publicarFotoEnFacebook, publicarFotoEnInstagram, publicacionesRecientesDeFacebook, publicacionesRecientesDeInstagram, verificar };
+  return { pedir, pagina, publicarFotoEnFacebook, publicarEnlaceEnFacebook, publicarFotoEnInstagram, publicacionesRecientesDeFacebook, publicacionesRecientesDeInstagram, verificar };
 }

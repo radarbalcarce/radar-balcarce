@@ -32,7 +32,7 @@ decisiones de `docs/propuestas/PLAN-RADAR-3-0.md` (§ 3.12 y sección 10). Si el
 8 ter. **Notas sin foto ni ilustración** (12/11, caso Espinoza): avisa si hay notas **publicadas hace más de 3 horas** (de las últimas 24) que siguen sin foto real ni ilustración (`sinFotoViejas` del `/salud` del núcleo). El mensaje dice cuántas y los títulos de hasta 5 («y N más»). Recién a los dos chequeos seguidos (una hora), una sola vez por problema mientras siga abierto (clave `notas-sin-foto`, sin aviso de «volvió»). No cuenta el clima, lo frenado por la ley ni lo de más de 24 horas. Prueba: `vigilancia.test.mjs`.
 9. **Las redes** (Facebook, Instagram, Bluesky, Threads y X), con lo que registra `radar-redes` en `GET /actividad` (publicaciones reales de las últimas 24 horas):
    - **una red lleva demasiado sin publicar**: 6 horas Facebook e Instagram, 8 Bluesky, Threads y X (salen detrás de Facebook). Se cuentan sólo
-     las horas dentro del horario de publicación, de 8:00 a 22:00 de Balcarce: la noche no cuenta. Si no publicó nada en 24 horas, también avisa;
+     las horas dentro del horario de publicación, de 7:00 a 23:00 de Balcarce: la noche no cuenta. Si no publicó nada en 24 horas, también avisa;
    - **una red falló 3 veces seguidas** al publicar (avisa con el último error).
    Si las redes están apagadas (`REDES_ACTIVAS` en «no», todo simulado) o la vigilancia no puede leerlas, no se juzga nada.
 

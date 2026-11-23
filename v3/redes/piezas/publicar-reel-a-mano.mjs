@@ -13,6 +13,12 @@
 //   PIEZA=pronto-levain                                                    la carpeta de reels-a-mano/ (por defecto, pronto-levain)
 //   SOLO=instagram:REELS,youtube                                           reintentar sólo esas acciones (lo ya publicado no se repite: ver «Lo que ya salió»)
 //   SALIDA_PIEZAS=ruta                                                     dónde deja textos.json y resultado.json (por defecto salida-reel-a-mano/)
+//   SOLO=enlazar PUBLICAR=si TELEGRAM_TOKEN=… ENLACE_FACEBOOK=… ENLACE_INSTAGRAM=… node …   NO publica nada: sólo anota en la nota («Mirá el reel») las direcciones de un reel que ya salió.
+//        Las direcciones también pueden leerse de un resultado.json anterior (RESULTADO=ruta; está en el artefacto «reel-a-mano» o «reel-museo-resultado» del workflow, 7 días). No pide META_TOKEN.
+//
+// Enlace en la nota (22/11/2026, Hernán: «automático en toda nota con reel, también los subidos a mano»): al publicar de verdad, las direcciones de los reels de Facebook e Instagram que devuelve Meta
+// (las mismas que arma el flujo automático: facebook.com/reel/<id> y el permalink de Instagram) se mandan a POST /reels/enlazar del Worker radar-redes (contraseña derivada de TELEGRAM_TOKEN) y quedan
+// en `ficha.reels` de `pieza.json › nota.id`. Si no se puede anotar, el reel igual salió: el programa lo dice y muestra cómo reintentar con SOLO=enlazar.
 //
 // Lo que ya salió no se repite: antes de cada reel se mira lo último de la página de Facebook y del Instagram (mismo título al principio del texto) y, si está, se anota «ya-publicada» y no se
 // vuelve a subir. Las historias no llevan texto y no se pueden reconocer: si una falla a medias, se reintenta sólo ésa con SOLO=. `resultado.json` anota cada acción con su estado y el programa
@@ -24,6 +30,9 @@ import { textoDePieza, textoParaBuffer, tituloDeYoutube, publicarPieza, publicar
 import { textosDe, revisarTexto, GRAVE } from './revisar-textos.mjs';
 import { enlaceDeNota } from '../texto.mjs';
 import { textoDeVideo, publicarVideosSociales, REDES_DE_VIDEO } from './videos-sociales.mjs';
+import { reelsValidos } from '../piezas-plan.mjs';
+import { contrasenaDelWebhook } from '../redes.mjs';
+import { DIRECCION_DE_LAS_REDES } from '../placa-clave.mjs';
 
 const RAIZ = path.join(import.meta.dirname, '..', '..', '..');
 export const CARPETA_DE_REELS = path.join(import.meta.dirname, 'reels-a-mano');
@@ -142,6 +151,51 @@ export function elegirAcciones(todas, solo) {
   const raras = pedidas.filter((p) => !todas.some((a) => a.clave === p));
   if (raras.length) throw new Error(`SOLO pide acciones que esta pieza no tiene: ${raras.join(', ')} (hay: ${todas.map((a) => a.clave).join(', ')})`);
   return todas.filter((a) => pedidas.includes(a.clave));
+}
+
+// ------------------------------------------------------------------ el enlace al reel en la nota
+
+/** Las direcciones válidas de los reels que salieron (acciones `facebook:REELS` e `instagram:REELS` con estado «ok» y su `url`). {} si no hay. */
+export function reelsDeLasAcciones(acciones) {
+  const crudas = {};
+  for (const a of acciones ?? []) {
+    if (a?.estado === 'ok' && a.tipo === 'REELS' && typeof a.url === 'string' && (a.red === 'facebook' || a.red === 'instagram')) crudas[a.red] = a.url;
+  }
+  return reelsValidos(crudas);
+}
+
+/** Pide al Worker de redes que anote los reels en la nota. Devuelve { ok, estado?, error? }; nunca tira (el reel ya salió). */
+export async function enlazarReelEnLaNota({ notaId, reels, env = process.env, fetchFn = fetch }) {
+  if (!Object.keys(reels ?? {}).length) return { ok: false, error: 'no hay direcciones de reel para anotar' };
+  if (!env.TELEGRAM_TOKEN) return { ok: false, error: 'falta TELEGRAM_TOKEN (la contraseña con el Worker de redes se deriva de ahí)' };
+  try {
+    const base = String(env.REDES_URL || DIRECCION_DE_LAS_REDES).replace(/\/$/, '');
+    const r = await fetchFn(`${base}/reels/enlazar`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-radar-contrasena': await contrasenaDelWebhook(env.TELEGRAM_TOKEN) },
+      body: JSON.stringify({ notaId, ...reels }),
+    });
+    const texto = await r.text();
+    return r.ok ? { ok: true, estado: r.status } : { ok: false, estado: r.status, error: `HTTP ${r.status} ${texto.slice(0, 160)}` };
+  } catch (e) {
+    return { ok: false, error: String(e?.message ?? e).slice(0, 200) };
+  }
+}
+
+/** El id de la nota de una carpeta de reels-a-mano SIN exigir que estén el mp4 y la tapa (para enlazar un reel ya publicado). */
+export function notaDeLaCarpeta(carpeta) {
+  const ruta = path.join(carpeta, 'pieza.json');
+  if (!fs.existsSync(ruta)) throw new Error(`no encuentro ${ruta}`);
+  const nota = JSON.parse(fs.readFileSync(ruta, 'utf8')).nota;
+  if (!nota?.id) throw new Error('pieza.json no tiene nota.id');
+  return String(nota.id);
+}
+
+/** Las direcciones para SOLO=enlazar: de ENLACE_FACEBOOK / ENLACE_INSTAGRAM o, si no están, de las acciones de un resultado.json (RESULTADO=ruta). */
+export function reelsParaEnlazar(env = process.env) {
+  const directas = reelsValidos({ facebook: String(env.ENLACE_FACEBOOK ?? '').trim(), instagram: String(env.ENLACE_INSTAGRAM ?? '').trim() });
+  if (Object.keys(directas).length) return directas;
+  if (env.RESULTADO) return reelsDeLasAcciones(JSON.parse(fs.readFileSync(path.resolve(env.RESULTADO), 'utf8')).acciones);
+  return {};
 }
 
 const normal = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -320,8 +374,18 @@ if (esElPrograma) {
     const nombre = String(env.PIEZA || 'pronto-levain').trim();
     if (!NOMBRE_SEGURO.test(nombre)) throw new Error(`PIEZA «${nombre}» no es un nombre de carpeta válido`);
     const carpeta = path.join(CARPETA_DE_REELS, nombre);
-    const def = leerPieza(carpeta);
     const publicar = /^s[ií]$/i.test(String(env.PUBLICAR ?? '').trim());
+    if (String(env.SOLO ?? '').trim() === 'enlazar') {
+      // Sólo anotar en la nota los enlaces de un reel ya publicado: no toca ninguna red, no pide META_TOKEN ni exige el mp4.
+      const reels = reelsParaEnlazar(env);
+      if (!Object.keys(reels).length) throw new Error('SOLO=enlazar necesita ENLACE_FACEBOOK y/o ENLACE_INSTAGRAM (https://www.facebook.com/reel/… , https://www.instagram.com/reel/…) o RESULTADO=<resultado.json>');
+      const notaId = notaDeLaCarpeta(carpeta);
+      if (!publicar) { console.log(`ENSAYO (no se anotó nada): la nota ${notaId} recibiría ${JSON.stringify(reels)}`); process.exit(0); }
+      const e = await enlazarReelEnLaNota({ notaId, reels, env });
+      console.log(e.ok ? `ENLAZADO: la nota ${notaId} ya muestra ${Object.keys(reels).join(' y ')}` : `NO SE PUDO ENLAZAR: ${e.error}`);
+      process.exit(e.ok ? 0 : 1);
+    }
+    const def = leerPieza(carpeta);
     if (publicar && !env.META_TOKEN) throw new Error('PUBLICAR=si necesita META_TOKEN');
     if (publicar) {
       const r = await fetch(def.nota.url, { headers: { 'user-agent': 'RadarBalcarce-reel-a-mano' } });
@@ -329,6 +393,14 @@ if (esElPrograma) {
     }
     const deps = publicar ? await dependenciasDeVerdad(env) : {};
     const salida = await publicarReelAMano({ def, carpeta, publicar, solo: env.SOLO, deps: { ...deps, log: console.log } });
+    // El enlace al reel en la nota: sólo con publicación de verdad y sólo si algún reel salió ahora. Un fallo acá no cambia el resultado del reel (ya salió).
+    if (publicar) {
+      const reels = reelsDeLasAcciones(salida.acciones);
+      if (Object.keys(reels).length) {
+        salida.enlaceEnLaNota = { notaId: def.nota.id, reels, ...(await enlazarReelEnLaNota({ notaId: def.nota.id, reels, env })) };
+        console.log(salida.enlaceEnLaNota.ok ? `Enlace en la nota ${def.nota.id}: anotado (${Object.keys(reels).join(' y ')})` : `AVISO: el reel salió pero NO se anotó en la nota ${def.nota.id}: ${salida.enlaceEnLaNota.error}. Para anotarlo: SOLO=enlazar ENLACE_FACEBOOK=${reels.facebook ?? ''} ENLACE_INSTAGRAM=${reels.instagram ?? ''}`);
+      }
+    }
     const destino = path.resolve(env.SALIDA_PIEZAS || path.join(RAIZ, 'salida-reel-a-mano'));
     fs.mkdirSync(destino, { recursive: true });
     fs.writeFileSync(path.join(destino, 'textos.json'), JSON.stringify(salida.textos, null, 2));

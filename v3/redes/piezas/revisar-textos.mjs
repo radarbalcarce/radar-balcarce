@@ -324,7 +324,6 @@ export function casosDeEjemplo() {
     { id: 'pieza-vino', nombre: 'Balcarce y el vino', arma: 'pieza-escrita', formato: 'reel', hora: '16:00', hashtag: 'Vino', buffer: ['tiktok', 'youtube', 'twitter'], datos: { nota: { id: 'vino1', titulo: 'Balcarce y el vino', slug: 'balcarce-y-el-vino' }, texto: ['Balcarce empieza a hacerse un lugar en el mapa del vino.', 'La primera cosecha salió de tres viñedos de la zona.'], menciones: MENCIONES } });
   // las convocatorias de Participá (las cuatro de la serie, más la del reclamo)
   for (const [v, id] of [['noticia', 'participa-noticias'], ['nota', 'participa-nota'], ['evento', 'participa-evento'], ['marca', 'participa-marca']]) poner(`participá ${v}`, 17, () => armarParticipa(v, { hora: 17 }), itemDe(id));
-  poner('participá reclamo', 12, () => armarParticipa('reclamo', { hora: 12 }), itemDe('participa-reclamos'));
   // servicio
   poner('útiles', 17, () => armarUtiles({ hora: 17 }), itemDe('utiles'));
   poner('feriado nacional', 8, () => armarFeriado({ fecha: '2026-11-23', nombre: 'Día de la Soberanía Nacional', tipo: 'inamovible', alcance: 'nacional' }, { datos: ['El 20 de noviembre de 1845 se libró el combate de la Vuelta de Obligado. Fue una defensa de la soberanía sobre los ríos interiores.', 'Desde 2010 es feriado nacional.'], hora: 8, primeraDelBloque: true }), itemDe('feriado'));

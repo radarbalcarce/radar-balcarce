@@ -49,8 +49,7 @@ export const PIEZAS_DEL_DIA = Object.freeze([
   { id: 'participa-nota', nombre: 'Tu nota', arma: 'participa', variante: 'nota', formato: 'reel', hora: '17:00', ventana: 60, dias: [2], voz: 5, margenDeVoz: 2, hashtag: 'Participá' },
   { id: 'participa-evento', nombre: 'Tu evento o emprendimiento', arma: 'participa', variante: 'evento', formato: 'reel', hora: '17:00', ventana: 60, dias: [3], voz: 5, margenDeVoz: 2, hashtag: 'Participá' },
   { id: 'participa-marca', nombre: 'Sumá tu marca', arma: 'participa', variante: 'marca', formato: 'reel', hora: '17:00', ventana: 60, dias: [4], voz: 5, margenDeVoz: 2, hashtag: 'Participá' },
-  // «Tu reclamo»: del sistema viejo, sin diseño nuevo ni día asignado en la rotación; sigue pausada.
-  { id: 'participa-reclamos', nombre: 'Tu reclamo', arma: 'participa', variante: 'reclamo', formato: 'reel', hora: '12:00', ventana: 60, dias: [3], voz: 4, hashtag: 'Participá', pausada: true },
+  // «Tu reclamo» quedó DESCARTADA (Hernán, 21/11/2026): ya no está en la tabla.
   { id: 'noticia1', nombre: 'El repaso de la mañana', arma: 'repaso', momento: 'manana', formato: 'repaso', hora: '11:00', ventana: 180, dias: TODOS, voz: 1, hashtag: 'Noticias' },
   { id: 'noticia2', nombre: 'El repaso de la tarde', arma: 'repaso', momento: 'tarde', formato: 'repaso', hora: '15:00', ventana: 240, dias: TODOS, voz: 1, hashtag: 'Noticias' },
   { id: 'podcast', nombre: 'El repaso del día', arma: 'repaso', momento: 'noche', formato: 'repaso', hora: '22:00', ventana: 180, dias: TODOS, voz: 1, hashtag: 'Noticias' },

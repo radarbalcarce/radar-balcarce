@@ -356,7 +356,7 @@ async function archivoDeCommons(nombre, tituloDePagina, { json, bajar, ancho, in
 // ------------------------------------------------------------------ el detalle (el artículo de Wikipedia)
 
 const sinParentesis = (t) => String(t).replace(/[​-‍﻿]/g, '').replace(/\s*\([^()]*\)/g, '').replace(/\s*\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
-const frasesDe = (t) => sinParentesis(t).split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡"«])/).map((x) => x.trim()).filter(Boolean);
+const frasesDe = (t) => sinParentesis(t).split(/(?<=[.!?])(?<!\b(?:Sgt|Dr|Dra|Sr|Sra|Srta|St|Mr|Mrs|Ms|Gral|Cnel|Cap|Lic|Ing|Prof|Jr|Vol|Núm|[A-Z])\.)\s+(?=[A-ZÁÉÍÓÚÑ¿¡"«])/).map((x) => x.trim()).filter(Boolean);
 
 const planoDe = (t) => ' ' + String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/_/g, ' ').replace(/\s*\([^()]*\)/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
 /** ¿Alguno de los títulos del artículo (sin paréntesis, sin tildes ni mayúsculas) aparece entero, como palabras completas, en el titular del hecho? */
@@ -396,11 +396,14 @@ export function acortarFrase(f) {
   return corte >= 60 ? t.slice(0, corte).replace(/[\s.,;:]+$/, '') + '.' : null;
 }
 
+// Una frase corta sólo sirve de clave si es una idea (empieza con mayúscula o número, 22 letras o más y tres palabras o más: «Conocido como el Álbum Blanco.» entra; «Vol. 2.», «Ver también.» o un nombre suelto, no).
+const esClaveUtil = (f) => /^[A-ZÁÉÍÓÚÑ¿¡"«0-9]/.test(f) && f.length >= 22 && f.split(/\s+/).filter((p) => /[a-záéíóúñ0-9]{2,}/i.test(p)).length >= 3;
+
 /** Hasta tres frases cortas para la infografía: las primeras del detalle (o del texto del hecho) que no repiten el título. */
 export function clavesDelHecho(h, max = 3) {
   const base = [h.texto, ...(h.detalle ?? [])].filter(Boolean).join(' '); // primero lo que pasó ese día; después el contexto del artículo
   const titulo = String(h.titulo ?? '').toLowerCase().slice(0, 30);
-  return frasesDe(base).map(acortarFrase).filter((f) => f && f.length >= 35 && !(titulo && f.toLowerCase().startsWith(titulo))).slice(0, max);
+  return frasesDe(base).map(acortarFrase).filter((f) => f && esClaveUtil(f) && !(titulo && f.toLowerCase().startsWith(titulo))).slice(0, max);
 }
 
 // ------------------------------------------------------------------ la nota
