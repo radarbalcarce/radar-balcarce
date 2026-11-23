@@ -1,7 +1,8 @@
-/* Plantilla «Participá» del kit 3.0 (rehecha el 20/11/2026 con la devolución de Hernán): una SERIE de cuatro convocatorias que se reconoce, todas con el dibujo de «¿Viste algo?»: fondo rojo Balcarce, la pregunta grande
-   (primera parte en blanco, segunda en una caja de papel), fotos REALES de Balcarce que llegan a un chat, la respuesta de Radar y el contacto. Cambian las palabras y las fotos, no el estilo.
-   SPEC.datos.variante: 'viste' (¿Viste algo?), 'nota' (Tu nota), 'evento' (Tu evento, tu feria, tu comercio) y 'marca' (Sumá tu marca: la respuesta del chat suma el alcance real en Facebook e Instagram y la última foto lleva
-   el aviso de ejemplo «Tu comercio acá»). Nada se inventa: ni eventos ni comercios con nombre ni números.
+/* Plantilla «Participá» del kit 3.0: una SERIE de cuatro convocatorias, ahora con CUATRO FORMATOS distintos (21/11/2026). Todas empiezan igual (fondo del color de su sección, la pregunta grande, palabra por palabra
+   con la voz) y terminan igual (el contacto: WhatsApp, mail y «es tu espacio»); en el medio cada una tiene su dibujo: 'viste' (¿Viste algo?) el chat de WhatsApp con fotos que llegan y la respuesta; 'nota' (Tu nota) la tarjeta
+   de una nota de radarbalcarce.com que se arma sola (foto, título que se escribe, firma «Por un vecino», sello «Publicada»); 'evento' (Tu evento) la agenda de Radar: una grilla de días, una fecha que se marca y la ficha
+   (qué, cuándo, dónde) que se suma a la agenda; 'marca' (Sumá tu marca) una vidriera con el cartel «Tu comercio acá» que se prende y el alcance real en Facebook e Instagram que sube con contador. Nada se inventa:
+   ni eventos ni comercios con nombre ni números (los de alcance son ALCANCE_PARTICIPA). La tapa de cada una lleva ese mismo dibujo, achicado.
    Zona segura (§ 27): todo entre las filas 270 y 1250 y dentro de x = 60..940; los subtítulos van en 1264-1480 (sobre tinta o color: nunca sobre papel); nada debajo de la 1670. Lee SPEC.datos (desde-pieza.mjs, adaptarParticipa). */
 const TINTA = '#14161A', PAPEL = '#FAF8F3', ROJO = '#C7381C';
 const SERIF = 'font-family:SS4;font-weight:900;';
@@ -116,6 +117,193 @@ function fotoDeChat(K, parent, f, o) {
   return b;
 }
 
+/* ================================================================ cuatro formatos, cuatro dibujos de la parte del medio (después de la pregunta y antes del contacto)
+   noticia = el chat de WhatsApp (fotos que llegan y la respuesta) · nota = una nota de radarbalcarce.com que se arma en pantalla · evento = la agenda (se marca una fecha y se arma la ficha)
+   · marca = una vidriera con el cartel que se ilumina y los números de alcance. Cada `visual*` arma el HTML en su estado FINAL (la tapa lo usa tal cual, achicado) y devuelve los elementos;
+   la escena los esconde y los anima con la voz. Todos viven en una caja de 880 × 640 (filas 600 a 1240, x = 60 a 940). */
+const VIS = { w: 880, h: 640 };
+const cajaVisual = (K, parent) => K.div(parent, '', 'position:absolute;left:0;top:0;width:' + VIS.w + 'px;height:' + VIS.h + 'px');
+/* las fotos de una convocatoria apiladas (la última arriba): cada una aparece cuando llega */
+function capasDeFotos(K, parent, fotos, css) {
+  return fotos.map((f) => K.div(parent, '', 'position:absolute;inset:0;background:url(fotos/' + f.id + '.jpg) center/cover;' + (css || '')));
+}
+
+/* ---------------------------------------------------------------- NOTA: la tarjeta de una nota del sitio, firmada «por un vecino» */
+const TITULO_NOTA = 'Tu historia, en Radar Balcarce';
+function visualNota(K, parent, D) {
+  const root = cajaVisual(K, parent);
+  const card = K.div(root, '', 'position:absolute;left:0;top:0;width:880px;height:640px;border-radius:30px;background:' + PAPEL + ';overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5)');
+  const bar = K.div(card, '', 'position:absolute;left:0;top:0;width:880px;height:68px;background:' + TINTA);
+  K.div(bar, '', BASE + 'left:30px;top:14px;' + SERIF + 'font-size:36px;line-height:40px;color:#fff;letter-spacing:-.02em', 'Radar <span style="color:#E5543A">Balcarce</span>');
+  K.div(bar, '', BASE + 'right:30px;top:14px;font-weight:600;font-size:24px;line-height:40px;color:#9FB1BA;letter-spacing:.04em', 'radarbalcarce.com');
+  const foto = K.div(card, '', 'position:absolute;left:0;top:68px;width:880px;height:330px;overflow:hidden;background:#D9D4C8');
+  const vacio = K.div(foto, '', 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:34px;letter-spacing:.12em;text-transform:uppercase;color:#9A937F', '+ tu foto');
+  const capas = capasDeFotos(K, foto, D.fotos);
+  const chip = K.div(card, '', 'position:absolute;left:30px;top:310px;height:52px;padding:0 22px;display:flex;align-items:center;background:' + D.color + ';color:#fff;font-weight:700;font-size:24px;letter-spacing:.14em;text-transform:uppercase;border-radius:4px;z-index:3', 'Barrio');
+  const titulo = K.div(card, '', 'position:absolute;left:30px;top:424px;width:820px;' + SERIF + 'font-size:56px;line-height:1.06;letter-spacing:-.025em;color:' + TINTA + ';min-height:120px', TITULO_NOTA);
+  const firma = K.div(card, '', 'position:absolute;left:30px;top:566px;width:820px;height:56px;display:flex;align-items:center;gap:16px');
+  K.div(firma, '', 'width:52px;height:52px;border-radius:50%;background:' + D.color + ';color:#fff;' + SERIF + 'font-size:30px;line-height:52px;text-align:center', 'V');
+  K.div(firma, '', 'font-weight:700;font-size:30px;line-height:1.1;color:' + TINTA, 'Por un vecino');
+  K.div(firma, '', 'font-weight:500;font-size:26px;line-height:1.1;color:#7A746A', '· Radar Balcarce');
+  const sello = K.div(root, '', 'position:absolute;right:26px;top:332px;padding:10px 24px 12px;border-radius:40px;background:#13804A;color:#fff;font-weight:700;font-size:28px;letter-spacing:.1em;text-transform:uppercase;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:4;white-space:nowrap', '✓ Publicada');
+  const toast = K.div(root, '', 'position:absolute;left:26px;top:92px;max-width:760px;padding:12px 26px 14px;border-radius:26px;background:rgba(20,22,26,.88);color:#fff;font-weight:600;font-size:30px;line-height:1.15;z-index:4;white-space:nowrap', D.respuesta);
+  return { root, card, vacio, capas, titulo, firma, chip, sello, toast };
+}
+function escenaNota(K, v, D) {
+  const TL = K.TL;
+  const tf = D.tFotos, tR = D.tRespuesta;
+  mostrar(K, v.vacio, 0); TL.set(v.vacio, { autoAlpha: 1 }, 0); TL.set(v.vacio, { autoAlpha: 0 }, tf[0]);
+  v.capas.forEach((c, i) => { mostrar(K, c, tf[i]); TL.fromTo(c, { x: 140 }, { x: 0, duration: 0.4, ease: 'power3.out' }, tf[i]); });
+  mostrar(K, v.chip, tf[0] + 0.1);
+  TL.fromTo(v.chip, { x: -40 }, { x: 0, duration: 0.4, ease: 'power3.out' }, tf[0] + 0.1);
+  const t0 = tf[0] + 0.2, paso = Math.max(0.02, Math.min(0.055, (tR - 0.15 - t0) / TITULO_NOTA.length));
+  const fin = tipear(K, v.titulo, TITULO_NOTA, t0, paso, { caret: 'color:' + ROJO });
+  mostrar(K, v.firma, Math.min(fin, tR - 0.2));
+  TL.fromTo(v.firma, { y: 20 }, { y: 0, duration: 0.4, ease: 'power3.out' }, Math.min(fin, tR - 0.2));
+  mostrar(K, v.sello, tR);
+  TL.fromTo(v.sello, { scale: 2.2, rotation: -12, y: -40 }, { scale: 1, rotation: -4, y: 0, duration: 0.5, ease: 'back.out(2)' }, tR);
+  mostrar(K, v.toast, tR + 0.35);
+  TL.fromTo(v.toast, { y: 30 }, { y: 0, duration: 0.4, ease: 'power3.out' }, tR + 0.35);
+}
+
+/* ---------------------------------------------------------------- EVENTO: la agenda de Radar (una grilla de días, una fecha marcada y la ficha del evento) */
+const DIA_MARCADO = 14, DESFASE_DEL_MES = 3, COL_DIA = 880 / 7;
+function visualEvento(K, parent, D) {
+  const root = cajaVisual(K, parent);
+  const cal = K.div(root, '', 'position:absolute;left:0;top:0;width:880px;height:410px;border-radius:30px;background:' + PAPEL + ';overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45)');
+  const head = K.div(cal, '', 'position:absolute;left:0;top:0;width:880px;height:72px;background:' + D.color);
+  K.div(head, '', BASE + 'left:30px;top:12px;' + SERIF + 'font-size:38px;line-height:48px;color:#fff;letter-spacing:-.01em', 'La agenda de Radar');
+  K.div(head, '', BASE + 'right:30px;top:12px;font-weight:700;font-size:26px;line-height:48px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.8)', 'Balcarce');
+  ['L', 'M', 'M', 'J', 'V', 'S', 'D'].forEach((d, i) => K.div(cal, '', 'position:absolute;left:' + Math.round(i * COL_DIA) + 'px;top:80px;width:' + Math.round(COL_DIA) + 'px;text-align:center;font-weight:700;font-size:24px;line-height:32px;color:#8A8372', d));
+  const celdas = [];
+  for (let k = 0; k < 35; k++) {
+    const n = k - DESFASE_DEL_MES + 1;
+    if (n < 1 || n > 30) continue;
+    celdas.push({ n, el: K.div(cal, '', 'position:absolute;left:' + Math.round((k % 7) * COL_DIA) + 'px;top:' + (116 + Math.floor(k / 7) * 58) + 'px;width:' + Math.round(COL_DIA) + 'px;height:58px;text-align:center;font-weight:600;font-size:30px;line-height:58px;color:' + TINTA, String(n)) });
+  }
+  const k = DIA_MARCADO + DESFASE_DEL_MES - 1, cx = Math.round((k % 7) * COL_DIA + COL_DIA / 2), cy = 116 + Math.floor(k / 7) * 58 + 29;
+  const anillo = K.div(cal, '', 'position:absolute;left:' + (cx - 29) + 'px;top:' + (cy - 29) + 'px;width:58px;height:58px;border-radius:50%;background:' + D.color + ';box-shadow:0 0 0 6px rgba(15,118,110,.25)');
+  const num = K.div(cal, '', 'position:absolute;left:' + (cx - 29) + 'px;top:' + (cy - 29) + 'px;width:58px;text-align:center;font-weight:700;font-size:30px;line-height:58px;color:#fff', String(DIA_MARCADO));
+  const punto = K.div(cal, '', 'position:absolute;left:' + (cx - 7) + 'px;top:' + (cy + 28) + 'px;width:14px;height:14px;border-radius:50%;background:' + ROJO);
+  const ficha = K.div(root, '', 'position:absolute;left:0;top:432px;width:880px;height:208px;border-radius:26px;background:#fff;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45)');
+  K.div(ficha, '', 'position:absolute;left:0;top:0;width:14px;height:208px;background:' + D.color);
+  const foto = K.div(ficha, '', 'position:absolute;left:40px;top:24px;width:160px;height:160px;border-radius:18px;overflow:hidden;background:#D9D4C8');
+  const capas = capasDeFotos(K, foto, D.fotos);
+  const filas = [['Qué', 'Tu feria, tu fiesta, tu comercio'], ['Cuándo', 'El día que marcaste'], ['Dónde', 'En Balcarce']].map(([q, t], i) => {
+    const f = K.div(ficha, '', 'position:absolute;left:232px;top:' + (28 + i * 54) + 'px;height:46px;display:flex;align-items:center;gap:18px;white-space:nowrap');
+    K.div(f, '', 'width:118px;font-weight:700;font-size:22px;letter-spacing:.14em;text-transform:uppercase;color:' + D.color, q);
+    K.div(f, '', 'font-weight:600;font-size:30px;color:' + TINTA, t);
+    return f;
+  });
+  const pill = K.div(root, '', 'position:absolute;right:30px;top:398px;padding:11px 26px 13px;border-radius:40px;background:' + ROJO + ';color:#fff;font-weight:700;font-size:28px;line-height:1.1;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:5;white-space:nowrap', '✓ ' + D.respuesta.replace(/^¡Gracias!\s*/, ''));
+  return { root, cal, celdas, anillo, num, punto, ficha, capas, filas, pill };
+}
+function escenaEvento(K, v, D) {
+  const TL = K.TL, tb = D.tB, tf = D.tFotos, tR = D.tRespuesta;
+  v.celdas.forEach((c, i) => { mostrar(K, c.el, tb + 0.25 + i * 0.008); });
+  const tm = tb + 0.55;
+  mostrar(K, v.anillo, tm); mostrar(K, v.num, tm);
+  TL.fromTo(v.anillo, { scale: 0.2 }, { scale: 1, duration: 0.45, ease: 'back.out(2.4)' }, tm);
+  TL.fromTo(v.anillo, { boxShadow: '0 0 0 0px rgba(15,118,110,.5)' }, { boxShadow: '0 0 0 26px rgba(15,118,110,0)', duration: 0.7, ease: 'power1.out' }, tm + 0.15);
+  mostrar(K, v.ficha, tf[0]);
+  TL.fromTo(v.ficha, { y: 90, scale: 0.96 }, { y: 0, scale: 1, duration: 0.5, ease: 'power3.out' }, tf[0]);
+  v.capas.forEach((c, i) => { mostrar(K, c, tf[i]); TL.fromTo(c, { x: 80 }, { x: 0, duration: 0.35, ease: 'power3.out' }, tf[i]); });
+  const span = Math.max(0.6, tR - 0.2 - tf[0]);
+  v.filas.forEach((f, i) => { const t = tf[0] + 0.1 + (span * i) / 3; mostrar(K, f, t); TL.fromTo(f, { x: 40 }, { x: 0, duration: 0.4, ease: 'power3.out' }, t); });
+  mostrar(K, v.punto, tR + 0.1); TL.fromTo(v.punto, { scale: 0 }, { scale: 1, duration: 0.4, ease: 'back.out(3)' }, tR + 0.1);
+  mostrar(K, v.pill, tR);
+  TL.fromTo(v.pill, { scale: 0.5, y: 30 }, { scale: 1, y: 0, duration: 0.5, ease: 'back.out(2)' }, tR);
+}
+
+/* ---------------------------------------------------------------- MARCA: una vidriera con el cartel «Tu comercio acá» que se ilumina y, abajo, el alcance real de Radar en redes */
+function visualMarca(K, parent, D) {
+  const root = cajaVisual(K, parent);
+  const vid = K.div(root, '', 'position:absolute;left:0;top:0;width:880px;height:340px;border-radius:26px;background:#1A1408;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5)');
+  /* el toldo: franjas del color de la marca y papel, con el festón de abajo */
+  const toldo = K.div(vid, '', 'position:absolute;left:0;top:0;width:880px;height:92px;z-index:4;filter:drop-shadow(0 8px 12px rgba(0,0,0,.45))');
+  K.div(toldo, '', 'position:absolute;left:0;top:0;width:880px;height:70px;background:repeating-linear-gradient(90deg,' + D.color + ' 0 55px,' + PAPEL + ' 55px 110px)');
+  for (let i = 0; i < 16; i++) K.div(toldo, '', 'position:absolute;left:' + (i * 55) + 'px;top:40px;width:55px;height:52px;border-radius:0 0 28px 28px;background:' + (i % 2 ? PAPEL : D.color));
+  const marco = K.div(vid, '', 'position:absolute;left:24px;top:110px;width:832px;height:206px;display:flex;gap:16px');
+  const panes = [0, 1].map((i) => {
+    const p = K.div(marco, '', 'position:relative;flex:1;height:206px;border-radius:10px;overflow:hidden;background:#0C0A05;box-shadow:inset 0 0 0 4px #3A2E12');
+    const foto = K.div(p, '', 'position:absolute;inset:0;background:url(fotos/' + D.fotos[Math.min(i, D.fotos.length - 1)].id + '.jpg) center/cover;filter:brightness(.55) saturate(.9)');
+    K.div(p, '', 'position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 38%,rgba(255,255,255,.07) 62%,rgba(255,255,255,0) 100%)');
+    return foto;
+  });
+  /* el cartel: apagado (gris) y, encima, encendido (luz cálida); la palabra «Publicidad» chica arriba, como en una nota del sitio */
+  const cartel = K.div(vid, '', 'position:absolute;left:150px;top:150px;width:580px;height:128px;border-radius:20px;background:#14161A;border:4px solid #3A2E12;z-index:3');
+  K.div(cartel, '', BASE + 'left:0;top:10px;width:580px;text-align:center;font-weight:700;font-size:15px;letter-spacing:.3em;text-transform:uppercase;color:#6B6347', 'Publicidad');
+  K.div(cartel, '', BASE + 'left:0;top:30px;width:580px;text-align:center;' + SERIF + 'font-size:74px;line-height:90px;letter-spacing:-.02em;color:#4A4128', 'Tu comercio acá');
+  const luz = K.div(cartel, '', 'position:absolute;inset:-4px;border-radius:20px;border:4px solid #FFD25A;background:#1E1A0E;box-shadow:0 0 50px 8px rgba(255,200,80,.55),inset 0 0 40px rgba(255,200,80,.18)');
+  K.div(luz, '', BASE + 'left:0;top:14px;width:572px;text-align:center;font-weight:700;font-size:15px;letter-spacing:.3em;text-transform:uppercase;color:#FFD25A', 'Publicidad');
+  K.div(luz, '', BASE + 'left:0;top:34px;width:572px;text-align:center;' + SERIF + 'font-size:74px;line-height:90px;letter-spacing:-.02em;color:#FFF3C8;text-shadow:0 0 22px rgba(255,200,80,.95),0 0 60px rgba(255,170,40,.7)', 'Tu comercio acá');
+  const alc = D.alcance;
+  const panel = K.div(root, '', 'position:absolute;left:0;top:366px;width:880px;height:274px;border-radius:26px;background:' + TINTA + ';box-shadow:0 24px 60px rgba(0,0,0,.45)');
+  K.div(panel, '', BASE + 'left:30px;top:20px;font-weight:600;font-size:32px;line-height:40px;color:#E9EDEF', D.respuesta);
+  const nums = [[alc.fbAlcance, 'de alcance en Facebook'], [alc.igAlcance, 'de alcance en Instagram']].map(([n, que], i) => {
+    const col = K.div(panel, '', 'position:absolute;left:' + (30 + i * 420) + 'px;top:68px;width:400px', '');
+    const num = K.div(col, '', 'font-weight:700;font-size:92px;line-height:1.05;letter-spacing:-.04em;color:#fff;font-variant-numeric:tabular-nums', miles(n));
+    K.div(col, '', 'font-weight:600;font-size:27px;line-height:1.2;color:#9FB1BA', que);
+    return { num, n };
+  });
+  K.div(panel, '', 'position:absolute;left:30px;top:226px;font-weight:500;font-size:22px;line-height:28px;color:#8FA3AD;white-space:nowrap', alc.texto);
+  return { root, vid, toldo, panes, cartel, luz, panel, nums };
+}
+function escenaMarca(K, v, D) {
+  const TL = K.TL, tb = D.tB, tf = D.tFotos, tR = D.tRespuesta;
+  TL.fromTo(v.toldo, { y: -60 }, { y: 0, duration: 0.5, ease: 'bounce.out' }, tb + 0.1);
+  v.panes.forEach((p, i) => { const t = tf[Math.min(i, tf.length - 1)]; TL.set(p, { opacity: 0 }, 0); TL.to(p, { opacity: 1, duration: 0.45, ease: 'power1.out' }, t); });
+  /* el cartel se prende con un parpadeo y queda fijo */
+  const tl = tf[0] + 0.35;
+  TL.set(v.luz, { autoAlpha: 0 }, 0);
+  [[0, 1], [0.09, 0], [0.17, 1], [0.24, 0.2], [0.33, 1]].forEach(([dt, a]) => TL.set(v.luz, { autoAlpha: a }, tl + dt));
+  TL.fromTo(v.cartel, { scale: 0.96 }, { scale: 1, duration: 0.5, ease: 'power2.out' }, tl);
+  mostrar(K, v.panel, tR);
+  TL.fromTo(v.panel, { y: 100, scale: 0.97 }, { y: 0, scale: 1, duration: 0.5, ease: 'power3.out' }, tR);
+  v.nums.forEach((x) => subir(K, x.num, x.n, tR + 0.2, 1.1));
+}
+
+/* ---------------------------------------------------------------- NOTICIA: el chat de WhatsApp (el formato que funciona): las fotos llegan, Radar escribe y contesta */
+function escenaChat(K, D, VIS_TOP) {
+  const TL = K.TL, CT = K.CT, tB = D.tB;
+  const WT = VIS_TOP, WH = 650, HD = 84, VH = WH - HD;
+  const win = K.div(CT, '', 'position:absolute;left:60px;top:' + WT + 'px;width:880px;height:' + WH + 'px;border-radius:36px;background:#0B141A;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5)');
+  mostrar(K, win, tB + 0.2);
+  TL.fromTo(win, { y: 120, scale: 0.96 }, { y: 0, scale: 1, duration: 0.55, ease: 'power3.out' }, tB + 0.2);
+  const hd = K.div(win, '', 'position:absolute;left:0;top:0;width:880px;height:' + HD + 'px;background:#1F2C34;z-index:5');
+  K.div(hd, '', 'position:absolute;left:26px;top:16px;width:52px;height:52px;border-radius:50%;background:' + D.color + ';color:#fff;' + SERIF + 'font-size:32px;line-height:52px;text-align:center', 'R');
+  K.div(hd, '', 'position:absolute;left:98px;top:10px;font-weight:700;font-size:30px;color:#fff;line-height:36px', 'Radar Balcarce');
+  K.div(hd, '', 'position:absolute;left:98px;top:46px;font-weight:500;font-size:22px;color:#8FA3AD;line-height:28px', 'en línea');
+  const vista = K.div(win, '', 'position:absolute;left:0;top:' + HD + 'px;width:880px;height:' + VH + 'px;overflow:hidden');
+  K.div(vista, '', 'position:absolute;left:0;top:14px;width:880px;text-align:center;z-index:4', '<span style="display:inline-block;padding:4px 18px;border-radius:12px;background:#1F2C34;color:#8FA3AD;font-weight:600;font-size:21px;letter-spacing:.08em;text-transform:uppercase">Hoy</span>');
+  const PH = 421, GAP = 14, SLOT = VH - 18 - PH;
+  const burb = D.fotos.map((f) => fotoDeChat(K, vista, f, { color: D.color, caja: 'position:absolute;left:298px;top:' + SLOT + 'px;width:556px;padding:8px;border-radius:24px 24px 6px 24px;background:#005C4B', w: 540, h: 405, r: 18 }));
+  const reply = K.div(vista, '', 'position:absolute;left:26px;top:' + (SLOT + PH + GAP) + 'px;width:480px;padding:18px 24px 20px;border-radius:24px 24px 24px 6px;background:#202C33;font-weight:500;font-size:31px;line-height:40px;color:#E9EDEF', D.respuesta + ' <b style="color:#53BDEB">✓</b>');
+  const REPLY_H = 138;
+  D.fotos.forEach((f, i) => {
+    const t = D.tFotos[i];
+    mostrar(K, burb[i], t);
+    TL.fromTo(burb[i], { x: 110, y: 150, scale: 0.9 }, { x: 0, y: 0, scale: 1, duration: 0.5, ease: 'back.out(1.5)' }, t);
+    TL.set(burb[i].querySelector('.tk'), { color: '#53BDEB' }, t + 0.7);
+    for (let j = 0; j < i; j++) TL.to(burb[j], { y: -(PH + GAP) * (i - j), duration: 0.5, ease: 'power3.out' }, t);
+  });
+  const tR = D.tRespuesta, n = burb.length;
+  mostrar(K, reply, tR);
+  TL.fromTo(reply, { x: -80, y: 60, scale: 0.92 }, { x: 0, y: 0, scale: 1, duration: 0.45, ease: 'back.out(1.6)' }, tR);
+  for (let j = 0; j < n; j++) TL.to(burb[j], { y: -(PH + GAP) * (n - 1 - j) - REPLY_H, duration: 0.45, ease: 'power3.out' }, tR);
+  TL.to(reply, { y: -REPLY_H, duration: 0.45, ease: 'power3.out' }, tR);
+  return win;
+}
+
+/* la TAPA de las tres que no son chat: el mismo visual, achicado y ladeado, en el lugar de la foto del chat */
+function visualDeLaTapa(K, T, D) {
+  const z = D.fsB < 330 ? 0.62 : 0.56, w = VIS.w * z;
+  const hacer = { nota: visualNota, evento: visualEvento, marca: visualMarca }[D.variante];
+  const v = hacer(K, T, D);
+  v.root.style.cssText += ';left:' + Math.round(940 - w) + 'px;top:' + (D.fsB < 330 ? 1088 : 1100) + 'px;transform:rotate(2.5deg) scale(' + z + ');transform-origin:0 0';
+  return v;
+}
+
 function tapaSerie(K, S) {
   const T = K.TAPA, D = S.datos;
   fondoDeLaSerie(K, T, D);
@@ -123,24 +311,10 @@ function tapaSerie(K, S) {
   marco(K, T, D);
   seriePregunta(K, T, D, 300);
   K.div(T, '', BASE + 'left:60px;top:' + (590 + altoDeLaCaja(D) + 27) + 'px;font-weight:700;font-size:48px;line-height:1.1;color:#fff;text-shadow:0 3px 18px rgba(0,0,0,.3)', D.tapaTexto);
+  if (D.variante !== 'viste') { visualDeLaTapa(K, T, D); return; }
   const f = D.fotos[0];
   const z = D.fsB < 330 ? 1.3 : 1; /* con el título más bajo, la foto de la tapa es más grande: no queda vacío */
   fotoDeChat(K, T, { ...f, aviso: false }, { caja: 'position:absolute;left:' + (940 - (480 * z + 16)) + 'px;top:' + Math.round(1092 - 330 * (z - 1)) + 'px;width:' + (480 * z + 16) + 'px;padding:8px;border-radius:26px 26px 6px 26px;background:#005C4B;box-shadow:0 24px 60px rgba(0,0,0,.4);transform:rotate(3deg);transform-origin:50% 50%', w: 480 * z, h: 360 * z, r: 20 });
-}
-
-/* «Sumá tu marca»: la respuesta lleva el alcance real en redes (los números suben); es una burbuja ancha del chat */
-function respuestaConAlcance(K, parent, D, SLOT, PH, GAP) {
-  const r = K.div(parent, '', 'position:absolute;left:26px;top:' + (SLOT + PH + GAP) + 'px;width:820px;padding:16px 26px 18px;border-radius:24px 24px 24px 6px;background:#202C33;color:#E9EDEF', '');
-  K.div(r, '', 'font-weight:500;font-size:31px;line-height:40px', D.respuesta);
-  const fila = K.div(r, '', 'display:flex;gap:30px;margin-top:8px', '');
-  const nums = [[D.alcance.fbAlcance, 'de alcance en Facebook'], [D.alcance.igAlcance, 'de alcance en Instagram']].map(([n, que]) => {
-    const col = K.div(fila, '', 'width:370px', '');
-    const num = K.div(col, '', 'font-weight:700;font-size:78px;line-height:1.05;letter-spacing:-.04em;color:#fff;font-variant-numeric:tabular-nums', miles(n));
-    K.div(col, '', 'font-weight:600;font-size:26px;line-height:1.2;color:#9FB1BA', que);
-    return { num, n };
-  });
-  K.div(r, '', 'margin-top:8px;font-weight:500;font-size:21px;line-height:1.2;color:#8FA3AD', D.alcance.texto);
-  return { r, nums };
 }
 
 function escenasSerie(K, S) {
@@ -149,7 +323,7 @@ function escenasSerie(K, S) {
   const anill = K.div(CT, '', 'position:absolute;inset:0;overflow:hidden');
   anillos(K, anill, TL, { n: 3, cx: 640, cy: 1020, t0: 0, rep: 3 });
   TL.to(anill, { opacity: 0, duration: 0.5 }, c.escribinos - 0.15);
-  /* A. la pregunta, palabra por palabra con la voz */
+  /* A. la pregunta, palabra por palabra con la voz (igual en las cuatro) */
   const qg = K.div(CT, '', 'position:absolute;inset:0');
   const q = seriePregunta(K, qg, D, 340);
   const hCaja = altoDeLaCaja(D), yResto = 630 + hCaja + 36;
@@ -169,7 +343,7 @@ function escenasSerie(K, S) {
     K.aparece(ayuda, D.resto[D.resto.length - 1].a + 0.45, { y: 14, d: 0.4 });
     apagar.push(ayuda);
   }
-  /* B. la pregunta se achica arriba y las fotos llegan al chat */
+  /* B. la pregunta se achica arriba y entra el formato de cada convocatoria */
   const tB = D.tB;
   TL.to(apagar, { autoAlpha: 0, y: -30, duration: 0.25, ease: 'power2.in' }, tB);
   const viW = q.vi.offsetWidth, cajaW = q.caja.offsetWidth;
@@ -177,40 +351,19 @@ function escenasSerie(K, S) {
   const xCaja = 52 + 4 + viW * 0.34 + 16 - 44, yCaja = (392 + 50) - (630 + (hCaja * sCaja) / 2);
   TL.to(q.vi, { scale: 0.34, x: 4, y: 52, duration: 0.6, ease: 'power3.inOut' }, tB);
   TL.to(q.caja, { scale: sCaja, x: xCaja, y: yCaja, rotation: 0, duration: 0.6, ease: 'power3.inOut' }, tB);
-  const WT = CHAT.top, WH = CHAT.alto, HD = 84, VH = WH - HD;
-  const win = K.div(CT, '', 'position:absolute;left:60px;top:' + WT + 'px;width:880px;height:' + WH + 'px;border-radius:36px;background:#0B141A;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5)');
-  mostrar(K, win, tB + 0.2);
-  TL.fromTo(win, { y: 120, scale: 0.96 }, { y: 0, scale: 1, duration: 0.55, ease: 'power3.out' }, tB + 0.2);
-  const hd = K.div(win, '', 'position:absolute;left:0;top:0;width:880px;height:' + HD + 'px;background:#1F2C34;z-index:5');
-  K.div(hd, '', 'position:absolute;left:26px;top:16px;width:52px;height:52px;border-radius:50%;background:' + D.color + ';color:#fff;' + SERIF + 'font-size:32px;line-height:52px;text-align:center', 'R');
-  K.div(hd, '', 'position:absolute;left:98px;top:10px;font-weight:700;font-size:30px;color:#fff;line-height:36px', 'Radar Balcarce');
-  K.div(hd, '', 'position:absolute;left:98px;top:46px;font-weight:500;font-size:22px;color:#8FA3AD;line-height:28px', 'en línea');
-  const vista = K.div(win, '', 'position:absolute;left:0;top:' + HD + 'px;width:880px;height:' + VH + 'px;overflow:hidden');
-  const PH = 421, GAP = 14, SLOT = VH - 18 - PH;
-  const burb = D.fotos.map((f) => fotoDeChat(K, vista, f, { color: D.color, caja: 'position:absolute;left:298px;top:' + SLOT + 'px;width:556px;padding:8px;border-radius:24px 24px 6px 24px;background:#005C4B', w: 540, h: 405, r: 18 }));
-  let reply, REPLY_H, contadores = [];
-  if (D.alcance) {
-    const ra = respuestaConAlcance(K, vista, D, SLOT, PH, GAP);
-    reply = ra.r; contadores = ra.nums; REPLY_H = reply.offsetHeight + GAP;
-  } else {
-    reply = K.div(vista, '', 'position:absolute;left:26px;top:' + (SLOT + PH + GAP) + 'px;width:480px;padding:18px 24px 20px;border-radius:24px 24px 24px 6px;background:#202C33;font-weight:500;font-size:31px;line-height:40px;color:#E9EDEF', D.respuesta + ' <b style="color:#53BDEB">✓</b>');
-    REPLY_H = 138;
+  let visual;
+  if (D.variante === 'viste') visual = escenaChat(K, D, CHAT.top);
+  else {
+    const hacer = { nota: [visualNota, escenaNota], evento: [visualEvento, escenaEvento], marca: [visualMarca, escenaMarca] }[D.variante];
+    const v = hacer[0](K, CT, D);
+    v.root.style.cssText += ';left:60px;top:' + CHAT.top + 'px';
+    mostrar(K, v.root, tB + 0.2);
+    TL.fromTo(v.root, { y: 120, scale: 0.96 }, { y: 0, scale: 1, duration: 0.55, ease: 'power3.out' }, tB + 0.2);
+    hacer[1](K, v, D);
+    visual = v.root;
   }
-  D.fotos.forEach((f, i) => {
-    const t = D.tFotos[i];
-    mostrar(K, burb[i], t);
-    TL.fromTo(burb[i], { x: 110, y: 150, scale: 0.9 }, { x: 0, y: 0, scale: 1, duration: 0.5, ease: 'back.out(1.5)' }, t);
-    TL.set(burb[i].querySelector('.tk'), { color: '#53BDEB' }, t + 0.7);
-    for (let j = 0; j < i; j++) TL.to(burb[j], { y: -(PH + GAP) * (i - j), duration: 0.5, ease: 'power3.out' }, t);
-  });
-  const tR = D.tRespuesta, n = burb.length;
-  mostrar(K, reply, tR);
-  TL.fromTo(reply, { x: -80, y: 60, scale: 0.92 }, { x: 0, y: 0, scale: 1, duration: 0.45, ease: 'back.out(1.6)' }, tR);
-  for (let j = 0; j < n; j++) TL.to(burb[j], { y: -(PH + GAP) * (n - 1 - j) - REPLY_H, duration: 0.45, ease: 'power3.out' }, tR);
-  TL.to(reply, { y: -REPLY_H, duration: 0.45, ease: 'power3.out' }, tR);
-  contadores.forEach((x) => subir(K, x.num, x.n, tR + 0.2, 1.1));
   const tC = contacto(K, D);
-  TL.to([win], { y: 200, autoAlpha: 0, duration: 0.45, ease: 'power2.in' }, tC);
+  TL.to([visual], { y: 200, autoAlpha: 0, duration: 0.45, ease: 'power2.in' }, tC);
   TL.to([q.vi, q.caja], { autoAlpha: 0, y: '-=60', duration: 0.35, ease: 'power2.in' }, tC);
 }
 

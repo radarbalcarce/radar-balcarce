@@ -72,7 +72,7 @@ test('«Sumá tu marca»: sólo los números de redes (Facebook e Instagram, de 
   for (const v of ['noticia', 'nota', 'evento']) assert.ok(!desdePieza(armar(v)).datos.alcance, `${v}: sin números`);
   const fuente = fs.readFileSync(path.join(AQUI, 'plantillas', 'participa.js'), 'utf8');
   assert.match(fuente, /Tu comercio acá/);
-  assert.doesNotMatch(fuente, /páginas vistas|QUÉ|CUÁNDO|DÓNDE|Feria de plantas|azul/i, 'ni páginas vistas, ni tarjetas de un evento inventado, ni azul');
+  assert.doesNotMatch(fuente, /páginas vistas|Feria de plantas|azul/i, 'ni páginas vistas, ni un evento inventado, ni azul');
 });
 
 test('con la voz real (palabras alineadas) las marcas siguen a la voz', () => {
