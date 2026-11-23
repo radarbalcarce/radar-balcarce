@@ -13,3 +13,5 @@ Reglas para videos virales con nuestra marca (aprobadas el 22/11/2026, caso Scal
 - Voz de la locutora con el guion aprobado por Hernán; el audio original queda bajito de fondo.
 - Cierre: `cierre-capa.mov` de `armar-cierre.py`, nunca uno dibujado aparte ni recortado de otro video.
 - Si la noticia ya tiene nota publicada: sólo reel, enlazado a esa nota (sin nota nueva, sin historia, sin posteo).
+
+| `agrupar-palabras.mjs` + `armar-subtitulos.py` | Los subtítulos del kit para videos hechos afuera: agrupa con la MISMA regla del kit (`agruparEnCarteles` de `tiempos.mjs`) y dibuja cuadro por cuadro con el diseño de `kit.css` (#subs, .sg, .sw) y los tiempos de `kit.js`. | Primero los tiempos reales de cada palabra con Whisper (whisper.json), después `node agrupar-palabras.mjs` (deja grupos.json) y `python armar-subtitulos.py` (cuadros → subs-kit.mov). Hoy tienen rutas del caso Scaloni adentro: al reusar, cambiar las rutas de entrada. |
