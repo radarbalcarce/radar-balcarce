@@ -57,7 +57,8 @@ export async function correrPosteos({ env = {}, deps }) {
   }
 
   if (repetir) {
-    const r = await llamar('/posteos/repetir', { id: repetir });
+    const redes = String(env.REPETIR_REDES ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+    const r = await llamar('/posteos/repetir', { id: repetir, ...(redes.length ? { redes } : {}) });
     salida.repeticion = r;
     log(`repetir ${repetir}: ${JSON.stringify(r)}`);
     if (r.error) process.exitCode = 1;

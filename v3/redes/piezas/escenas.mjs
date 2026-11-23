@@ -87,6 +87,20 @@ function fotoEnCaja(f, x, y, w, h, { radio = 26, modo = 'slice' } = {}) {
   return `<clipPath id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${radio}"/></clipPath><g clip-path="url(#${id})"><image href="${f.datos}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/></g>`;
 }
 
+/**
+ * La foto ENTERA en una caja (Hernán, 19/11 y 22/11: «salió con la foto cortada»): si su forma se parece a la de la caja (hasta 12 % de diferencia), la llena; si no, la muestra entera
+ * centrada y el resto de la caja lo llena la misma foto desenfocada y oscurecida. Sin medidas de la foto, la llena como antes.
+ */
+export function fotoEntera(f, x, y, w, h) {
+  if (!f?.datos || !f.ancho || !f.alto) return fotoEnCaja(f, x, y, w, h, { radio: 0 });
+  const diferencia = Math.abs((f.ancho / f.alto) / (w / h) - 1);
+  if (diferencia <= 0.12) return fotoEnCaja(f, x, y, w, h, { radio: 0 });
+  cajas += 1;
+  const id = `entera${cajas}`;
+  const fondoBorroso = `<filter id="${id}b" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="28"/></filter><clipPath id="${id}c"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath><g clip-path="url(#${id}c)"><image href="${f.datos}" x="${x - 40}" y="${y - 40}" width="${w + 80}" height="${h + 80}" preserveAspectRatio="xMidYMid slice" filter="url(#${id}b)"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#000000" fill-opacity="0.35"/></g>`;
+  return fondoBorroso + fotoEnCaja(f, x, y, w, h, { radio: 0, modo: 'meet' });
+}
+
 const credito = (foto, x, y, { color = GRIS, max = 52 } = {}) => (foto?.credito ? texto(acortarCaracteres(foto.credito, max), x, y, { tam: 28, peso: 500, color }) : '');
 
 /** Una pastilla de color con texto en mayúsculas. */
@@ -136,7 +150,7 @@ function posteo(d) {
   // Sin foto (una nota de Balcarce, Hernán 6/11): la placa de su sección arriba, que ya dice la sección en grande; con foto, la pastilla de la sección sobre la foto.
   const hayFoto = !!d.foto?.datos;
   const pill = hayFoto && d.seccion ? pastilla(d.seccion, { x: I.margen, y: I.arriba, color, tam: 26 }) : { svg: '' };
-  return lienzoDe(IMAGEN_FEED_ANCHO, IMAGEN_FEED_ALTO, PAPEL_TARJETA, `${hayFoto ? fotoEnCaja(d.foto, 0, 0, IMAGEN_FEED_ANCHO, I.foto, { radio: 0 }) : placaDeSeccion(d.seccion, color, I.foto)}${pill.svg}
+  return lienzoDe(IMAGEN_FEED_ANCHO, IMAGEN_FEED_ALTO, PAPEL_TARJETA, `${hayFoto ? fotoEntera(d.foto, 0, 0, IMAGEN_FEED_ANCHO, I.foto) : placaDeSeccion(d.seccion, color, I.foto)}${pill.svg}
   <rect x="0" y="${I.foto}" width="${IMAGEN_FEED_ANCHO}" height="${I.franja}" fill="${color}"/>
   ${renglones(envolverAncho(titulo, r.tamTitulo, ancho * 0.96, 'serif'), { x: I.margen, y: t1, tam: r.tamTitulo, interlinea: inter, espaciado: -1.5 })}
   ${lineasBajada.length ? renglones(lineasBajada, { x: I.margen, y: finTitulo + 22 + Math.round(baj.tam * 0.95), tam: baj.tam, interlinea: interBajada, familia: TEXTO, peso: 400, color: GRIS_TARJETA }) : ''}

@@ -1,0 +1,80 @@
+# Pide UNA voz para un reel hecho a mano (los videos virales con nuestra marca, 22/11/2026) y la deja como adjunto de la corrida (mp3 + palabras alineadas). No dibuja ni publica.
+# Gasta UN audio del cupo de voz de redes; el mismo texto con la misma voz sale de la memoria sin gastar. Programa: v3/redes/piezas/reels-a-mano/voz-sola.mjs.
+name: 'Radar 3.0: voz sola (reel a mano)'
+
+on:
+  workflow_dispatch:
+    inputs:
+      pieza:
+        description: 'Id de la pieza (minúsculas y guiones), por ejemplo viral-scaloni'
+        type: string
+        required: true
+      guion:
+        description: 'El texto que dice la voz (aprobado por una persona)'
+        type: string
+        required: true
+      voz:
+        description: 'Qué voz'
+        type: choice
+        options: ['locutora', 'locutor']
+        default: 'locutora'
+      bloque:
+        description: 'Estilo del momento del día'
+        type: choice
+        options: ['manana', 'tarde', 'noche']
+        default: 'tarde'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v3-voz-sola
+  cancel-in-progress: false
+
+jobs:
+  voz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      TZ: America/Argentina/Buenos_Aires
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Instalar
+        run: npm ci --no-audit --no-fund
+      - name: ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Restaurar la memoria de voces
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/voz-v3
+          key: voz-v3-${{ github.run_id }}
+          restore-keys: |
+            voz-v3-
+      - name: Pedir la voz
+        run: node v3/redes/piezas/reels-a-mano/voz-sola.mjs
+        env:
+          GEMINI_API_KEY_REDES: ${{ secrets.GEMINI_API_KEY_REDES }}
+          VOZ_CACHE: ${{ github.workspace }}/.cache/voz-v3
+          SALIDA_PIEZAS: ${{ github.workspace }}/salida-voz
+          GUION: ${{ inputs.guion }}
+          VOZ: ${{ inputs.voz }}
+          BLOQUE: ${{ inputs.bloque }}
+          PIEZA: ${{ inputs.pieza }}
+      - name: Guardar la memoria de voces
+        if: always() && hashFiles('.cache/voz-v3/*.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/voz-v3
+          key: voz-v3-${{ hashFiles('.cache/voz-v3/*.json') }}
+      - name: Dejar la voz
+        if: always() && hashFiles('salida-voz/*') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: voz-reel-a-mano
+          path: salida-voz/
+          retention-days: 7

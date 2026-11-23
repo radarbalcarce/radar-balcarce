@@ -38,6 +38,10 @@ on:
         description: 'VOLVER A PUBLICAR una nota (su id, por ejemplo ls3twi6) en Facebook e Instagram con la placa nueva, sin borrar el posteo anterior. Dibuja la placa si falta. Vacío = nada. Sólo corre este paso'
         type: string
         default: ''
+      repetir_redes:
+        description: 'Con «repetir»: sólo en estas redes, separadas por coma (facebook, instagram). Vacío = las dos'
+        type: string
+        default: ''
       rehacer:
         description: 'REHACER y PUBLICAR de verdad una pieza una vez más hoy (su id de la tabla, por ejemplo efemeride), aunque esté fuera de su ventana y ya figure publicada; la anterior queda «rehecha». Sólo con las redes prendidas, hasta 3 veces por pieza y día. Antes hay que borrar la publicación vieja. Vacío = nada'
         type: string
@@ -92,6 +96,7 @@ jobs:
           R2_RENDER: ${{ vars.R2_RENDER }}
           REDES_URL: ${{ vars.V3_REDES_URL }}
           REPETIR: ${{ inputs.repetir }}
+          REPETIR_REDES: ${{ inputs.repetir_redes }}
 
       # Qué toca ahora, ANTES de preparar el kit: pregunta el plan al Worker (que lo RESERVA), lo guarda en un archivo y deja `hay=si` o `hay=no`. Con `no` (9 de las 17 corridas del día) se saltean
       # todos los pasos del kit (ffmpeg, node_modules, Chrome, fondos) y el paso «Armar las piezas» termina enseguida. Con `si` el paso de armar usa ESE plan (no pide otro: ya no traería las piezas

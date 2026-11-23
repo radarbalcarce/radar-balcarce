@@ -5,7 +5,7 @@
 //   GET <worker>/placa/<id>-<huella>.jpg   la sirve el Worker (pública: Meta necesita una dirección que pueda abrir)
 
 /** Se sube cuando cambia el DISEÑO de la placa, para que se dibujen de nuevo las ya hechas. */
-export const VERSION_DE_LA_PLACA = '1';
+export const VERSION_DE_LA_PLACA = '2'; // 2: la foto va entera (22/11, la de Pronto salió cortada)
 export const PREFIJO_DE_PLACAS = 'placas/';
 export const DIRECCION_DE_LAS_REDES = 'https://radar-redes.radarbalcarce.workers.dev';
 export const ANCHO_DE_LA_PLACA = 1080;
