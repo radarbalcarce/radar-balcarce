@@ -41,7 +41,7 @@ const porId = (candidatas) => new Map((candidatas ?? []).map((c) => [c.id, c]));
 
 /**
  * Hasta `HECHOS_POR_NOTA` hechos de la fecha: la principal y las de «Y además» de la pieza (lo que ya eligió una persona o el programa) y, si faltan, las mejores candidatas que se pueden
- * publicar sin que nadie las mire (`esUsable`), sin repetir un hecho. Salen de la más nueva a la más vieja. Cada uno: { id, anio, titulo, texto, enlace, estilo, origen }.
+ * publicar sin que nadie las mire (`esUsable`), sin repetir un hecho. Salen en el orden del reel (la principal primero). Cada uno: { id, anio, titulo, texto, enlace, estilo, origen }.
  */
 export function hechosDelDia(pieza, candidatas = []) {
   const mapa = porId(candidatas);
@@ -63,8 +63,8 @@ export function hechosDelDia(pieza, candidatas = []) {
     .map((c) => {
       const t = c.deLaPieza && c.titulo && !c.titulo.endsWith('…') ? { titulo: c.titulo, cuerpo: c.texto && c.texto !== c.titulo ? c.texto : '' } : tituloYCuerpo(c);
       return { id: c.id, anio: c.anio, titulo: sinPunto(t.titulo), texto: t.cuerpo ? sinPunto(t.cuerpo) + '.' : '', enlace: c.enlace ?? null, estilo: c.estilo ?? null, origen: c.origen ?? null, ...(c.fotoElegida ? { fotoElegida: c.fotoElegida } : {}) };
-    })
-    .sort((a, b) => b.anio - a.anio);
+    });
+  // 23/11/2026 (Hernán): en el mismo orden que el reel: la principal primero, después las de «Y además» y las candidatas por puntaje. Antes, de la más nueva a la más vieja.
 }
 
 /** Tres datos que se calculan sin inventar nada: cuántos años pasaron, la época y el tema. */

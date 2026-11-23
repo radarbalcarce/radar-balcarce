@@ -14,9 +14,9 @@ const CANDIDATAS = [
 ];
 const PIEZA = { principal: { id: 'a', anio: 2014, titulo: 'Una sonda aterriza sobre un cometa', cuerpo: 'La sonda Philae se posa sobre el cometa 67P.' }, ademas: [{ id: 'c', anio: 1980, texto: 'La Voyager 1 pasa junto a Saturno' }, { id: 'b', anio: 1990, texto: 'Tim Berners-Lee presenta la propuesta' }] };
 
-test('hechosDelDia: la principal y las de «Y además», la cuarta de las candidatas usables; de la más nueva a la más vieja; lo escrito en la pieza manda', () => {
+test('hechosDelDia: la principal y las de «Y además», la cuarta de las candidatas usables; en el orden del reel (la principal primero, 23/11/2026); lo escrito en la pieza manda', () => {
   const h = hechosDelDia(PIEZA, CANDIDATAS);
-  assert.deepEqual(h.map((x) => x.id), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(h.map((x) => x.id), ['a', 'c', 'b', 'd']);
   assert.equal(h[0].texto, 'La sonda Philae se posa sobre el cometa 67P.');
   assert.equal(hechosDelDia(PIEZA, CANDIDATAS).length, 4);
 });

@@ -91,8 +91,10 @@ export function comentarioDelDia(datos, momento = 'manana') {
   if (momento !== 'noche' || !c.voz || /^mañana/i.test(c.voz)) return c;
   return { ...c, voz: `Mañana, ${c.voz[0].toLowerCase()}${c.voz.slice(1)}` };
 }
-function comentarioSinDia({ max, min, lluvia = 0, viento = 0 }, momento = 'manana') {
+function comentarioSinDia({ max, min, lluvia = 0, viento = 0, mm = null }, momento = 'manana') {
   const manana = momento !== 'noche';
+  // 23/11/2026: el reel dijo «Puede llover» (57 %) en un día despejado: la probabilidad era de 0,2 mm a una sola hora. Con menos de 1 mm en el día no se anuncia lluvia.
+  if (Number.isFinite(mm) && mm < 1) lluvia = 0;
   if (lluvia >= 60) return { titulo: manana ? 'Hoy llueve' : 'Mañana, lluvia', voz: manana ? `Hay ${lluvia} por ciento de probabilidad de lluvia.` : `Mañana hay ${lluvia} por ciento de probabilidad de lluvia.`, icono: 'lluvia' };
   if (viento >= 40) return { titulo: 'Ojo con el viento', voz: `Viento fuerte, de hasta ${viento} kilómetros por hora.`, icono: 'viento' };
   if (max <= 12) return { titulo: 'Día frío', voz: 'Un día frío: abrigate bien.', icono: 'frio' };
@@ -128,7 +130,7 @@ export function armarClima(clima, { auspicio = null, fecha = null, ...opciones }
     comentario.voz,
     // Si el comentario ya habló de la lluvia, no se repite el porcentaje (Hernán, 3/11: «el texto repite lo mismo»).
     // De noche el comentario ya empieza con «Mañana» (comentarioDelDia): no se repite la palabra (20/11/2026, «Mañana, … Mañana: máxima…»).
-    `${noche ? 'Máxima' : 'Hoy: máxima'} de ${d.max}, mínima de ${d.min}.${comentario.icono === 'lluvia' ? '' : ` Lluvia: ${d.lluvia} por ciento.`}`,
+    `${noche ? 'Máxima' : 'Hoy: máxima'} de ${d.max}, mínima de ${d.min}.${comentario.icono === 'lluvia' || (Number.isFinite(d.mm) && d.mm < 1) ? '' : ` Lluvia: ${d.lluvia} por ciento.`}`,
     despedidaDelClima(hoy, noche),
   );
   const segundos = CLIMA.segundos + (auspicio ? CLIMA.auspicioExtra : 0);

@@ -32,14 +32,15 @@ test('la foto del bloque es la original entera con sus medidas; sin original, la
   assert.equal(fotoDelBloque({ foto: { url: 'javascript:alert(1)' } }), null);
 });
 
-test('cada hecho es un bloque: regla, año, título, «hace N años», foto con crédito en el epígrafe; de la más nueva a la más vieja; escapado', () => {
+test('cada hecho es un bloque: regla, año, título, «hace N años», foto con crédito en el epígrafe; en el orden en que vienen (el del reel, 23/11/2026); escapado', () => {
   const html = efemeridesHtml(nota());
   assert.equal((html.match(/<section class="ef-hecho"/g) || []).length, 3);
-  assert.ok(html.indexOf('id="ef-2004"') < html.indexOf('id="ef-1882"') && html.indexOf('id="ef-1882"') < html.indexOf('id="ef-1493"'));
+  const anios = [...html.matchAll(/<section class="ef-hecho" id="ef-(\d+)"/g)].map((m) => Number(m[1]));
+  assert.deepEqual(anios, nota().ficha.efemerides.hechos.map((h) => Number(h.anio)));
   assert.equal((html.match(/class="ef-regla"/g) || []).length, 3);
   assert.match(html, /<p class="ef-anio">1882<\/p><h2 id="ef-1882-t">Se funda La Plata<\/h2><p class="ef-hace">hace 144 años<\/p>/);
-  assert.match(html, /<img src="https:\/\/radarbalcarce\.com\/fotos-notas\/a-foto\.jpg" alt="Imagen de «Dardo Rocha»" width="700" height="900" loading="lazy"/, 'sin recorte, con medidas');
-  assert.match(html, /c.png" alt="Imagen de «Microsoft»" width="1080" height="1350" fetchpriority="high"/, 'la primera foto de la página no se pospone');
+  assert.match(html, /<img src="https:\/\/radarbalcarce\.com\/fotos-notas\/a-foto\.jpg" alt="Imagen de «Dardo Rocha»" width="700" height="900" fetchpriority="high"/, 'sin recorte, con medidas; la primera foto carga primero');
+  assert.match(html, /c.png" alt="Imagen de «Microsoft»" width="1080" height="1350" loading="lazy"/, 'las que siguen se cargan después');
   assert.match(html, /<figcaption>Anónimo, dominio público, vía Wikimedia Commons<\/figcaption>/);
   assert.equal((html.match(/<figure/g) || []).length, 2, 'el hecho sin foto libre no lleva figura');
   assert.match(html, /Para ponerlo en contexto<\/h3><p>Un párrafo de contexto\.<\/p>/);

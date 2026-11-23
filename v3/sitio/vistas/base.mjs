@@ -66,9 +66,9 @@ figure{margin:0 0 18px}
 figure img{display:block;width:auto;max-width:100%;height:auto;max-height:50vh;margin:0 auto}
 figcaption{margin-top:4px;font-size:13px;color:var(--suave)}
 .graf-acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.graf-acciones a,.graf-acciones button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 18px;border:1.5px solid var(--tinta);border-radius:21px;background:var(--papel);color:var(--tinta);-webkit-text-fill-color:var(--tinta);font:700 14px var(--sans);cursor:pointer;text-decoration:none}
+.graf-acciones a,.graf-acciones button{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 14px;border:1.5px solid var(--tinta);border-radius:17px;background:var(--papel);color:var(--tinta);-webkit-text-fill-color:var(--tinta);font:700 13px var(--sans);cursor:pointer;text-decoration:none}
 .cuerpo .graf-acciones a{text-decoration:none}
-.graf-acciones span{font:600 14px var(--sans);color:var(--suave);margin-right:2px}
+.graf-acciones span{flex-basis:100%;font:600 14px var(--sans);color:var(--suave)}
 .graf-acciones a:hover,.graf-acciones button:hover,.graf-acciones a:focus-visible,.graf-acciones button:focus-visible,.graf-acciones a:active,.graf-acciones button:active{background:var(--rojo);border-color:var(--rojo);color:#fff;-webkit-text-fill-color:#fff}
 article.nota{max-width:720px;margin:0 auto}
 article.nota .cuerpo{font-size:17px;line-height:1.6}

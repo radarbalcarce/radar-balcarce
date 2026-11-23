@@ -65,7 +65,7 @@ function bloqueHtml(h, i, anioActual, n) {
 export function efemeridesHtml(n) {
   const { dia, hechos } = n.ficha.efemerides;
   const anioActual = fecha(dia).anio;
-  const orden = [...hechos].sort((a, b) => b.anio - a.anio);
+  const orden = [...hechos]; // en el orden en que vienen: el del reel, la principal primero (Hernán, 23/11/2026)
   return `<div class="ef-pagina">${orden.map((h, i) => bloqueHtml(h, i, anioActual, n)).join('')}</div>`;
 }
 

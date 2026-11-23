@@ -12,9 +12,16 @@ const CODIGOS = {
 const RUMBOS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
 
 export const URL_DEL_CLIMA = 'https://api.open-meteo.com/v1/forecast?latitude=-37.8417&longitude=-58.2556&current=temperature_2m,apparent_temperature,wind_speed_10m,wind_direction_10m,weather_code,is_day'
-  + '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,weather_code&timezone=America%2FArgentina%2FBuenos_Aires&forecast_days=3';
+  + '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,weather_code&timezone=America%2FArgentina%2FBuenos_Aires&forecast_days=3';
 
 const nombreDelDia = (fecha) => new Date(`${fecha}T12:00:00-03:00`).toLocaleDateString('es-AR', { weekday: 'short', timeZone: 'America/Argentina/Buenos_Aires' }).replace('.', '');
+
+const esCodigoDeLluvia = (c) => Number.isFinite(c) && ((c >= 51 && c <= 67) || (c >= 80 && c <= 82));
+/** Un código de lluvia con menos de 1 mm en el día no es lluvia: el cielo de ahora (si no es de lluvia) o «parcialmente nublado» (2). */
+export function sinLluviaDeMentira(codigo, mm, codigoDeAhora = null) {
+  if (!esCodigoDeLluvia(codigo) || !(Number.isFinite(mm) && mm < 1)) return codigo;
+  return Number.isFinite(codigoDeAhora) && !esCodigoDeLluvia(codigoDeAhora) && codigoDeAhora < 95 ? codigoDeAhora : 2;
+}
 
 /** La respuesta de Open-Meteo → la forma que pide `armarClima`, o null si no trae lo mínimo. */
 export function aClimaDePieza(j) {
@@ -27,8 +34,10 @@ export function aClimaDePieza(j) {
     max: Math.round(d.temperature_2m_max[i]),
     min: Math.round(d.temperature_2m_min[i]),
     lluvia: d.precipitation_probability_max?.[i] ?? 0,
+    mm: Number.isFinite(d.precipitation_sum?.[i]) ? d.precipitation_sum[i] : null, // los milímetros del día: con menos de 1 no se habla de lluvia (23/11/2026)
     viento: Math.round(d.wind_speed_10m_max?.[i] ?? 0),
-    cielo: CODIGOS[d.weather_code?.[i]] ?? '',
+    // El código diario es el PEOR del día: con 0,2 mm decía «Llovizna» y el reel puso fondo de lluvia en un día despejado (23/11/2026). Con menos de 1 mm: el cielo de ahora (hoy) o «parcialmente nublado».
+    cielo: CODIGOS[sinLluviaDeMentira(d.weather_code?.[i], d.precipitation_sum?.[i], i === 0 ? c.weather_code : null)] ?? '',
     codigo: d.weather_code?.[i] ?? null, // el código crudo: el aviso de granizo lo necesita (96 y 99)
   })).filter((x) => Number.isFinite(x.max) && Number.isFinite(x.min));
   if (!dias.length) return null;

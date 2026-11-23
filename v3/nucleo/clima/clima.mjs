@@ -103,16 +103,33 @@ export function ventanasDeLluvia(horas) {
   return v;
 }
 
+/** Menos de 1 mm en el día no es «un día de lluvia» (Hernán, 23/11/2026). */
+export const MM_PARA_DECIR_LLUVIA = 1;
+const esCodigoDeLluvia = (c) => Number.isFinite(c) && ((c >= 51 && c <= 67) || (c >= 80 && c <= 82));
+
+/**
+ * El código del cielo del día. El de Open-Meteo es el PEOR del día: con 0,2 mm a una hora decía «lloviznas» y la nota y el reel del 23/11/2026 anunciaron lluvia en un día
+ * despejado. Si el código es de lluvia pero el día suma menos de 1 mm, se usa el cielo que más se repite de 8 a 20 sin contar las horas de lluvia.
+ */
+export function cieloSinLluviaDeMentira(codigo, mm, horas = []) {
+  if (!esCodigoDeLluvia(codigo) || !(mm < MM_PARA_DECIR_LLUVIA)) return codigo;
+  const cuenta = new Map();
+  for (const h of horas) if (h.h >= 8 && h.h <= 20 && Number.isFinite(h.codigo) && !esCodigoDeLluvia(h.codigo) && h.codigo < 95) cuenta.set(h.codigo, (cuenta.get(h.codigo) || 0) + 1);
+  const masVisto = [...cuenta.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0];
+  return masVisto ?? 2; // sin horas: «parcialmente nublado», neutro
+}
+
 function resumenDeUnDia(fecha, horas, daily, k) {
   const probHoras = horas.reduce((m, h) => Math.max(m, h.prob || 0), 0);
   const probDia = Number.isFinite(daily.precipitation_probability_max?.[k]) ? daily.precipitation_probability_max[k] : probHoras;
   const codigo = daily.weather_code?.[k];
   const ventanas = ventanasDeLluvia(horas);
+  const mmDelDia = horas.reduce((s, h) => s + (h.mm || 0), 0);
   return {
     fecha,
     max: entero(daily.temperature_2m_max?.[k]),
     min: entero(daily.temperature_2m_min?.[k]),
-    cielo: cieloDe(codigo),
+    cielo: cieloDe(cieloSinLluviaDeMentira(codigo, mmDelDia, horas)),
     probLluvia: entero(probDia),
     mm: decimal(horas.reduce((s, h) => s + (h.mm || 0), 0)),
     ventanas,
