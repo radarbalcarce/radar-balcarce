@@ -28,7 +28,8 @@ export async function notasPropiasParaRedes(env, { desdeISO }) {
   let r;
   try {
     r = await env.DB.prepare(
-      `SELECT n.id, n.titulo, n.bajada, n.en_dos_lineas, n.seccion, n.foto, n.no_publicar, n.creada, n.ficha, n.redes, s.slug AS s_slug, s.publicada_en AS s_publicada
+      `SELECT n.id, n.titulo, n.bajada, n.en_dos_lineas, n.seccion, n.foto, n.no_publicar, n.creada, n.ficha, n.redes, s.slug AS s_slug, s.publicada_en AS s_publicada,
+              (SELECT group_concat(p.red) FROM publicaciones p WHERE p.nota_id = n.id AND p.simulado = 0 AND p.estado IN ('enviando', 'ok')) AS ya_en
        FROM notas n LEFT JOIN sitio_notas s ON s.id = n.id
        WHERE n.estado = 'publicada' AND n.origen = 'redaccion' AND COALESCE(s.publicada_en, n.creada) >= ?
        ORDER BY COALESCE(s.publicada_en, n.creada) DESC`,
@@ -44,6 +45,9 @@ export async function notasPropiasParaRedes(env, { desdeISO }) {
       deServicio: esNotaDeServicio({ id: f.id, ficha: analizar(f.ficha, null) }), slug: f.s_slug || slugDe(f.titulo), publicada: f.s_publicada || f.creada,
       grafico: graficoDeFicha(analizar(f.ficha, null)), numeros: numerosDeFicha(analizar(f.ficha, null)),
       motivo: 'propia', medios: 0, propia: true, redesElegidas: elegidas,
+      // En qué redes ya salió, CUALQUIER día (23/11/2026: las propias no vencen y se buscan 3 días; sin esto la de anoche volvía a elegirse cada vuelta, el índice único la
+      // rechazaba en silencio y no salió ningún posteo de 7 a 11:30).
+      yaPublicadaEn: String(f.ya_en ?? '').split(',').filter(Boolean),
       menciones: Array.isArray(redes?.menciones) ? redes.menciones : [],
       alRepaso: redes?.repaso === true, pedida: redes?.pedida ?? null, // /repaso en Telegram: va primera en el próximo repaso (sólo vale 24 h desde `pedida`)
       ...(destinosPedidos(redes).length ? { destinos: destinosPedidos(redes) } : {}),

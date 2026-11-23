@@ -39,6 +39,12 @@ test('una nota propia con «posteo» sale a cualquier hora y aunque tenga más d
   assert.equal(elegirParaFacebook({ notas: [propia], ahora: noche, hechas: [hecha({ notaId: 'hprop', cuando: hace(10, noche) })] }).motivo, 'fuera-de-horario', 'ya salió: no se repite');
 });
 
+test('una nota propia que ya salió en Facebook OTRO día no tapa la vuelta: sale la siguiente (caso 23/11: de 7 a 11:30 no salió ningún posteo)', () => {
+  const propiaDeAyer = nota({ id: 'hpronto', propia: true, redesElegidas: ['posteo'], medios: 0, motivo: 'propia', publicada: hace(14 * 60), yaPublicadaEn: ['facebook', 'instagram'] });
+  const r = elegirParaFacebook({ notas: [propiaDeAyer, nota({ id: 'local1' })], ahora: AHORA });
+  assert.equal(r.nota?.id, 'local1');
+});
+
 test('una nota de Balcarce con foto sale; una sin foto no (la foto sale de nota.foto.url)', () => {
   const buena = nota();
   const sinFoto = nota({ foto: null });

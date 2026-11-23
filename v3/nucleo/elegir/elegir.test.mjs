@@ -145,6 +145,16 @@ test('vieja: más de 24 h afuera, 36 h si es de Balcarce', () => {
   assert.deepEqual(elegir(hist(b[0].titulo, { fechaHecho: hace(40) }), b, opc()), { sale: false, motivo: 'vieja' });
 });
 
+test('el pronóstico de otros medios no sale, ni de Balcarce; las alertas y los temporales sí (caso real 23/11: Punto Noticias)', () => {
+  for (const t of ['El pronóstico anticipa un fin de semana caluroso en Balcarce', 'Cómo estará el tiempo este fin de semana en Balcarce', 'Pronóstico extendido: llega el calor']) {
+    const a = [art('Punto Noticias', t, { alcance: 'balcarce' })];
+    assert.deepEqual(elegir(hist(t), a, opc()), { sale: false, motivo: 'pronostico-ajeno' }, t);
+  }
+  for (const t of ['Alerta amarilla por tormentas en Balcarce: el pronóstico del SMN', 'Temporal en Balcarce: árboles caídos y calles anegadas']) {
+    assert.equal(elegir(hist(t), [art('Punto Noticias', t, { alcance: 'balcarce' })], opc()).sale, true, t);
+  }
+});
+
 test('las efemérides de otros medios no salen nunca, ni de Balcarce (caso real 3/11: «Efemérides del 3 de noviembre», Radio Gabal)', () => {
   for (const t of ['Efemérides del 3 de noviembre: un repaso por hitos históricos', 'Un día como hoy nacía Juan Manuel Fangio', 'Santoral: qué santo se celebra hoy']) {
     const a = [art('Radio Gabal (FM 104.1)', t, { alcance: 'balcarce' })];

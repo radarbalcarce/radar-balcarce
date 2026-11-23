@@ -16,6 +16,10 @@ const RE_LOCAL = new RegExp(String.raw`\b(${LOCALIDADES.join('|')})\b`);
 const RE_HOROSCOPO = /\b(horoscopo|loteria|quiniela|quini ?6|loto|brinco|sorteo|sorteos|cotizacion del (dolar|euro|real)|dolar (hoy|blue hoy)|cotizacion hoy)\b/;
 // Las efemérides de otros medios no salen nunca (Hernán, 3/11: «eso no va nunca»): Radar hace las suyas, «Un día como hoy».
 const RE_EFEMERIDES = /\b(efemerides?|un dia como hoy|santoral|santo del dia|hoy se celebra el dia|dia internacional de)\b/;
+// El pronóstico de otros medios no sale (Hernán, 23/11/2026, caso «El pronóstico anticipa un fin de semana caluroso en Balcarce», de Punto Noticias): Radar tiene su nota
+// diaria del clima y sus reels. SÍ salen las alertas, los temporales y sus daños (son noticia, no pronóstico).
+const RE_PRONOSTICO = /\b(pronostico\w*|como (estara|sigue|viene|esta) el (tiempo|clima)|el (tiempo|clima) (para|de|en) (hoy|manana|el fin de semana|este fin de semana|esta semana|los proximos dias)|fin de semana (caluroso|frio|fresco|lluvioso|templado|agradable|inestable)|(calor|frio|lluvias?) para (hoy|manana|el fin de semana))\b/;
+const RE_ALERTA_CLIMA = /\b(alertas?|temporal\w*|granizo|tornado|evacuad\w*|danos|destrozos|arboles caidos|inundac\w*|anegad\w*)\b/;
 
 // Países y lugares de afuera. Lista corta y conservadora: sólo descarta si el TÍTULO nombra uno de estos
 // y ni el título ni la primera oración tienen una palabra argentina.
@@ -149,6 +153,7 @@ export function elegir(historia, articulos, {
   const titulos = normalizarTexto(titulosDe(historia, articulos).join(' | '));
   if (RE_HOROSCOPO.test(titulos)) return no('horoscopo-loteria-cotizacion');
   if (RE_EFEMERIDES.test(titulos)) return no('efemerides-ajenas');
+  if (RE_PRONOSTICO.test(titulos) && !RE_ALERTA_CLIMA.test(titulos)) return no('pronostico-ajeno');
 
   const balcarce = esDeBalcarce(historia, articulos);
   const zona = !balcarce && esDeLaZona(historia, articulos);

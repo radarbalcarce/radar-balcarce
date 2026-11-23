@@ -173,6 +173,8 @@ export const hechasDe = (hechas, red) => hechas.filter((h) => h.red === red && c
 export function elegirParaFacebook({ notas, hechas = [], enRepasos = [], ahora = new Date(), reglas = REGLAS, conPlaca = false }) {
   const minuto = minutoDelDia(ahora);
   // Las notas propias con «posteo» salen a cualquier hora, sin cupos ni intervalo: «sin importar el funcionamiento del diario» (Hernán, 22/11).
+  // Lo que ya salió en Facebook otro día (las propias se miran 3 días para atrás) no vuelve a elegirse: si no, tapa la vuelta entera (23/11/2026).
+  notas = notas.filter((n) => !(n.yaPublicadaEn ?? []).includes('facebook'));
   const fueraDeHorario = minuto < reglas.desdeMinuto || minuto > reglas.hastaMinuto;
   if (fueraDeHorario) {
     const yaFb = new Set(hechasDe(hechas, 'facebook').map((h) => h.notaId));

@@ -51,7 +51,7 @@ estado: 'viva'|'elegida'|'redactada'|'no_sale'|'no_publicar', motivo, seccion }`
 artículos; nunca rejuvenece. `huella` = centroide normalizado de las huellas de sus artículos.
 
 **Decisión de elegir** — `{ sale: bool, motivo }`. Motivos cerrados: `balcarce`, `zona`, `muy-contada`, `nacional-3`, `area-chica-2`, `pedido`,
-`pocos-medios`, `extranjero-sin-argentino`, `horoscopo-loteria-cotizacion`, `tope-nacional`, `vieja`.
+`pocos-medios`, `extranjero-sin-argentino`, `horoscopo-loteria-cotizacion`, `efemerides-ajenas`, `pronostico-ajeno`, `tope-nacional`, `vieja`.
 
 **Nota** (lo que devuelve redactar + verificar + fotos) — `{ id, historiaId, titulo, bajada, cuerpo: [párrafos], seccion, enDosLineas,
 ficha: { que, quien, donde, cuando, numeros: [{valor, unidad, que, fuente}], cronologia: [{fecha, que}], faltaSaber: [] },
