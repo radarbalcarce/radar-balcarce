@@ -128,7 +128,7 @@ export function motivoDeExclusion(nota, { ahora, reglas = REGLAS, conPlaca = fal
   // Una nota pedida a mano cuenta su edad desde el pedido (si es más nuevo que la nota): se puede mandar a las redes algo publicado hace días.
   const desde = nota.forzada && Date.parse(nota.pedida) > Date.parse(nota.publicada) ? nota.pedida : nota.publicada;
   const edad = (new Date(ahora) - new Date(desde)) / 3600_000;
-  if (!(edad <= reglas.edadMaximaHoras)) return 'vieja';
+  if (!nota.propia && !(edad <= reglas.edadMaximaHoras)) return 'vieja'; // las notas propias no vencen: si su autor pidió redes, salen (Hernán, 22/11)
   return null;
 }
 
@@ -172,7 +172,13 @@ export const hechasDe = (hechas, red) => hechas.filter((h) => h.red === red && c
  */
 export function elegirParaFacebook({ notas, hechas = [], enRepasos = [], ahora = new Date(), reglas = REGLAS, conPlaca = false }) {
   const minuto = minutoDelDia(ahora);
-  if (minuto < reglas.desdeMinuto || minuto > reglas.hastaMinuto) return { nota: null, motivo: 'fuera-de-horario' };
+  // Las notas propias con «posteo» salen a cualquier hora, sin cupos ni intervalo: «sin importar el funcionamiento del diario» (Hernán, 22/11).
+  const fueraDeHorario = minuto < reglas.desdeMinuto || minuto > reglas.hastaMinuto;
+  if (fueraDeHorario) {
+    const yaFb = new Set(hechasDe(hechas, 'facebook').map((h) => h.notaId));
+    notas = notas.filter((n) => n.propia && !yaFb.has(n.id));
+    if (!notas.length) return { nota: null, motivo: 'fuera-de-horario' };
+  }
 
   const recientes = hechas.filter((h) => h.red === 'facebook' && h.estado === 'error' && (new Date(ahora) - new Date(h.cuando)) / MINUTO <= reglas.ventanaDeErroresMinutos);
   if (recientes.length >= reglas.erroresSeguidos) return { nota: null, motivo: 'muchos-errores' };

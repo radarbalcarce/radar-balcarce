@@ -15,7 +15,9 @@ const analizar = (s, def) => { try { return s ? JSON.parse(s) : def; } catch { r
  * sin eso la simulación no vería nada.
  */
 export async function notasParaRedes(env, { desdeISO, conBorradores = false }) {
-  return [...(await notasDelNucleo(env, { desdeISO, conBorradores })), ...(await notasPropiasParaRedes(env, { desdeISO }))];
+  // Las propias se buscan tres días para atrás: una nota de Hernán que pidió redes sale aunque el diario haya estado ocupado (22/11: la de Pronto y Levain quedó un día sin salir).
+  const desdePropias = new Date(Math.min(Date.parse(desdeISO), Date.now() - 72 * 3600_000)).toISOString();
+  return [...(await notasDelNucleo(env, { desdeISO, conBorradores })), ...(await notasPropiasParaRedes(env, { desdeISO: desdePropias }))];
 }
 
 /**

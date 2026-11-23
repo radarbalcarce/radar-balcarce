@@ -31,6 +31,14 @@ test('de 8:00 a 22:00 de Balcarce: antes y después no publica', () => {
   assert.equal(elegirParaFacebook({ notas, ahora: new Date('2026-11-04T01:05:00Z') }).motivo, 'fuera-de-horario', '22:05');
 });
 
+test('una nota propia con «posteo» sale a cualquier hora y aunque tenga más de un día (Hernán, 22/11)', () => {
+  const noche = new Date('2026-11-04T03:30:00Z'); // 0:30 de Balcarce
+  const propia = nota({ id: 'hprop', propia: true, redesElegidas: ['posteo'], medios: 0, motivo: 'propia', publicada: hace(26 * 60, noche) });
+  const r = elegirParaFacebook({ notas: [nota({ publicada: hace(30, noche) }), propia], ahora: noche, hechas: [hecha({ cuando: hace(10, noche) })] });
+  assert.equal(r.nota?.id, 'hprop');
+  assert.equal(elegirParaFacebook({ notas: [propia], ahora: noche, hechas: [hecha({ notaId: 'hprop', cuando: hace(10, noche) })] }).motivo, 'fuera-de-horario', 'ya salió: no se repite');
+});
+
 test('una nota de Balcarce con foto sale; una sin foto no (la foto sale de nota.foto.url)', () => {
   const buena = nota();
   const sinFoto = nota({ foto: null });
