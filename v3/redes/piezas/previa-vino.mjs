@@ -69,7 +69,7 @@ export const CREDITO_DE_LAS_FOTOS = 'Foto: Instagram de cada lugar';
 /**
  * Los reels. `escenas`: lo que se VE (titulo) y lo que se DICE (voz), una frase entera por escena. Números y direcciones van en palabras en la voz (la voz no lee «832» ni «hs»); `subtitulo` es lo
  * que se lee en pantalla, con dígitos (si falta, se lee la voz). `lugar`: la cuenta del lugar de la escena (sólo informa; la foto va en `FOTOS_ELEGIDAS`).
- * `texto`: las líneas del posteo (la nota completa, el aviso de la voz con IA y los hashtags los suma `textoDePieza`). `menciones`: cuentas del posteo (sólo en el texto; el video no las nombra).
+ * `texto`: las líneas del posteo (la nota completa, y los hashtags los suma `textoDePieza`). `menciones`: cuentas del posteo (sólo en el texto; el video no las nombra).
  */
 /** Crédito del programa, como el posteo oficial: Turismo y Producción y Empleo (la programación) y el Municipio. */
 const MUNICIPALES = Object.freeze(['@turismobalcarce', '@produccionyempleo.balcarce', '@balcarcemunicipio']);

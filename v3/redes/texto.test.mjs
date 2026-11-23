@@ -1,4 +1,4 @@
-// Pruebas del texto de los posteos: título, dos líneas, enlace, hashtags fijos y crédito. Sin red.
+// Pruebas del texto de los posteos: título, dos líneas, enlace, hashtags fijos (sin crédito de foto desde el 22/11/2026). Sin red.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { textoFacebook, textoInstagram, enlaceDeNota, hashtagsDe, ponerOrigen, slugDe, dosLineas, fraseDelEnlace, lineaDeCredito } from './texto.mjs';
@@ -20,14 +20,14 @@ test('el enlace es /nota/<slug>-<id>; si la nota ya tiene slug, se usa ese', () 
   assert.equal(enlaceDeNota({ ...NOTA, slug: 'otro-slug' }, 'https://radarbalcarce.com/'), 'https://radarbalcarce.com/nota/otro-slug-k3j9x2a');
 });
 
-test('Facebook: título + dos líneas + enlace + #Balcarce #RadarBalcarce + crédito, en ese orden', () => {
+test('Facebook: título + dos líneas + enlace + #Balcarce #RadarBalcarce, en ese orden y SIN crédito de la foto (22/11/2026)', () => {
   const partes = textoFacebook(NOTA).split('\n\n');
-  assert.equal(partes.length, 5);
+  assert.equal(partes.length, 4);
   assert.equal(partes[0], NOTA.titulo);
   assert.equal(partes[1], NOTA.enDosLineas);
   assert.ok(partes[2].includes(enlaceDeNota(NOTA)), partes[2]);
   assert.equal(partes[3], '#Balcarce #RadarBalcarce');
-  assert.equal(partes[4], 'Foto: Club Ferroviarios');
+  assert.ok(!/Foto:/.test(textoFacebook(NOTA)) && !textoFacebook(NOTA).endsWith('Club Ferroviarios'), 'sin línea de crédito');
 });
 
 test('el enlace de Facebook lleva el origen (UTM) como en el sistema viejo: sin eso las visitas no dicen qué red las trajo', () => {
@@ -66,7 +66,7 @@ test('el crédito: «Foto: X»; una ilustración se dice ilustración; sin créd
   assert.equal(lineaDeCredito({ foto: { credito: 'Ilustración generada con IA' } }), 'Ilustración generada con IA');
   assert.equal(lineaDeCredito({ foto: { credito: 'Foto: Municipalidad' } }), 'Foto: Municipalidad');
   assert.equal(lineaDeCredito({ foto: { credito: '' } }), '');
-  assert.ok(!textoFacebook({ ...NOTA, foto: { url: 'https://x/f.jpg' } }).includes('Foto:'));
+  assert.ok(!textoFacebook({ ...NOTA, foto: { url: 'https://x/f.jpg' } }).includes('Foto:') && !textoInstagram(NOTA).includes('Foto:'), 'el texto de redes ya no lleva el crédito (22/11/2026)');
 });
 
 test('la frase del enlace es siempre la misma para la misma nota y nunca nombra una fuente', () => {

@@ -187,7 +187,7 @@ test('Buffer: el texto de cada canal (TikTok con «link en la bio», YouTube con
   assert.match(textoParaBuffer(pieza, item, 'tiktok'), /link en la bio/);
   assert.match(textoParaBuffer(pieza, item, 'youtube'), /radarbalcarce\.com/);
   const x = textoParaBuffer(pieza, item, 'twitter');
-  assert.match(x, /^El repaso de la mañana: Una · Dos\n\nVoz generada con inteligencia artificial\.\n\n#Balcarce #RadarBalcarce #Noticias$/); // el video habla: el aviso viaja también en X (20/11/2026)
+  assert.match(x, /^El repaso de la mañana: Una · Dos\n\n#Balcarce #RadarBalcarce #Noticias$/); // sin aviso de IA en X (22/11/2026)
   assert.doesNotMatch(x, /https?:|radarbalcarce\.com/);
 });
 
@@ -311,12 +311,12 @@ test('ENSAYO: Buffer queda simulado (TikTok, YouTube, X) y no se sube ni se llam
 
 const NOTA = { id: 'abc12345', slug: 'abre-la-feria-del-libro', titulo: 'Abre la feria del libro en Balcarce con más de cuarenta puestos y charlas durante todo el fin de semana', bajada: 'b', enDosLineas: 'Va del viernes al domingo.', seccion: 'Balcarce', foto: { url: 'https://x/y.jpg', credito: 'Municipalidad de Balcarce', ancho: 1200, alto: 800 } };
 
-test('Bluesky: el texto entra en 300 grafemas, lleva el enlace, los dos hashtags y el crédito; las facetas marcan bytes de UTF-8', () => {
+test('Bluesky: el texto entra en 300 grafemas, lleva el enlace, los dos hashtags y NO el crédito de la foto (22/11/2026); las facetas marcan bytes de UTF-8', () => {
   const t = textoDeBluesky(NOTA);
   assert.ok(grafemas(t) <= MAXIMO_BLUESKY, String(grafemas(t)));
   assert.match(t, /https:\/\/radarbalcarce\.com\/nota\/abre-la-feria-del-libro-abc12345/);
   assert.match(t, /#Balcarce #RadarBalcarce/);
-  assert.match(t, /Foto: Municipalidad de Balcarce$/);
+  assert.doesNotMatch(t, /Foto:|Municipalidad de Balcarce/);
   assert.doesNotMatch(t, /\.com\.ar/);
   const largo = textoDeBluesky({ ...NOTA, titulo: 'Ñandú '.repeat(80) });
   assert.ok(grafemas(largo) <= MAXIMO_BLUESKY);

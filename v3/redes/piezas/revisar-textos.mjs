@@ -6,8 +6,8 @@
 //   node v3/redes/piezas/revisar-textos.mjs                       imprime el informe y sale con error (1) si hay algo grave
 //   node v3/redes/piezas/revisar-textos.mjs --ejemplos <archivo>   además guarda 3 textos reales por red, para que los lea una persona
 //
-// Lo grave (hace fallar): texto vacío, «undefined»/«null»/«NaN»/«[object Object]»; palabra repetida seguida o cerca, frase repetida, «mañana» doble, saludo doble o fuera de horario; falta el aviso
-// «Voz generada con inteligencia artificial.» en una pieza con voz (o sobra en una muda, o está dos veces); crédito de fotos ausente, mal escrito («Foto: Foto de…») o con créditos repetidos;
+// Lo grave (hace fallar): texto vacío, «undefined»/«null»/«NaN»/«[object Object]»; palabra repetida seguida o cerca, frase repetida, «mañana» doble, saludo doble o fuera de horario; aparece el aviso
+// «Voz generada con inteligencia artificial.» o una línea de créditos de fotos (desde el 22/11/2026 los textos de redes no llevan ni uno ni otro);
 // hashtags mal formados, repetidos, sin los dos fijos o de más; enlaces rotos (UTM incompletas, ruta rara, sin enlace donde corresponde, URL suelta en Instagram o TikTok, sin «link en la bio»);
 // límites de cada red (X 280 con el enlace como 23, Threads 500, Bluesky 300 grafemas, título de YouTube 100, Instagram 2.200 y 30 hashtags, TikTok y YouTube 2.000 que es lo que manda Buffer);
 // espacios dobles, signos raros, MAYÚSCULAS sostenidas, línea que empieza en minúscula, emojis rotos; y que el texto diga lo mismo que la pieza (todas las farmacias de la pieza, nada que la pieza no diga).
@@ -81,9 +81,6 @@ export function creditosDe(pieza) {
   if (Array.isArray(pieza?.creditosDeFotos)) lista.push(...pieza.creditosDeFotos);
   return lista;
 }
-/** El crédito sin «Foto:», «Foto de» ni «Foto de archivo:», para comparar (la línea del texto lo escribe a su manera). */
-const nombreDelCredito = (c) => sinTildes(String(c).replace(/^\s*foto de archivo\s*:?\s*/i, '').replace(/^\s*(fotos?|fotograf[ií]as?|im[aá]gen(?:es)?)\s*:\s*/i, '').replace(/^\s*foto de\s+/i, '').replace(/[.\s]+$/, '')).replace(/\s+/g, ' ').trim();
-const ES_ILUSTRACION = /^ilustraci[oó]n/i;
 
 /**
  * Revisa un texto. `ctx`: { red, voz (la pieza habla), creditos (los de las fotos, crudos), hora (de Balcarce, para el saludo), farmacias (las de la pieza), tieneEnlace (debe llevar enlace al sitio),
@@ -111,40 +108,14 @@ export function revisarTexto(texto, ctx = {}) {
     return [...hallazgos, ...generales(t, ctx, hay)];
   }
 
-  // 2. el aviso de la voz con IA
-  const avisos = t.split(AVISO_DE_IA_TEXTO).length - 1;
-  if (ctx.voz && avisos === 0) hay(GRAVE, 'aviso-ia', `la pieza habla y falta «${AVISO_DE_IA_TEXTO}»`);
-  if (ctx.voz && avisos > 1) hay(GRAVE, 'aviso-ia', `el aviso de IA está ${avisos} veces`);
-  if (ctx.voz === false && avisos) hay(GRAVE, 'aviso-ia', 'la pieza no habla y trae el aviso de voz con IA');
-  if (/voz\s+generada|inteligencia\s+artificial/i.test(t.split(AVISO_DE_IA_TEXTO).join('')) && ctx.voz) hay(LEVE, 'aviso-ia', 'el aviso de IA está escrito de otra manera además del oficial');
+  // 2. el aviso de la voz con IA y los créditos de fotos NO van en los textos de redes (decisión de Hernán, 22/11/2026: «para eso ya está todo en la nota y en las políticas de la página»).
+  // Desde entonces es GRAVE que aparezcan, para que no vuelvan.
+  if (t.includes(AVISO_DE_IA_TEXTO)) hay(GRAVE, 'aviso-ia', `el texto trae «${AVISO_DE_IA_TEXTO}»: desde el 22/11/2026 los textos de redes no llevan el aviso de IA`);
+  else if (/voz\s+generada|generad[ao]s?\s+con\s+(ia\b|inteligencia\s+artificial)/i.test(t)) hay(GRAVE, 'aviso-ia', 'el texto menciona que algo está generado con IA: los textos de redes no llevan ese aviso');
 
-  // 3. crédito de las fotos (el crédito va en el texto, nunca dentro de la imagen: REGLAS § 27, punto 6)
-  const creditos = (ctx.creditos ?? []).map((c) => String(c ?? '').trim()).filter(Boolean);
+  // 3. crédito de las fotos: tampoco va en el texto (está en la nota)
   const lineaFoto = t.split('\n').find((l) => /^(Fotos?\s*:|Foto de\b|Fotograf[ií]a|Ilustraci[oó]n|Imagen\s*:)/i.test(l.trim()));
-  if (ctx.sinCredito !== true && creditos.length) {
-    if (!lineaFoto) hay(REDES_CORTAS.has(red) ? LEVE : GRAVE, 'credito', `hay ${creditos.length} crédito(s) de fotos y el texto no lo dice`);
-    else if (ctx.deNota) {
-      // el posteo de una nota trae el crédito de su foto tal cual lo dice la nota (con su «Foto:», «Foto de» o «Ilustración»)
-      if (!sinTildes(lineaFoto).includes(nombreDelCredito(creditos[0]))) hay(GRAVE, 'credito', `el crédito del texto («${lineaFoto}») no es el de la foto de la nota («${creditos[0]}»)`);
-      if (/^Fotos?:\s*(fotos?\b|foto de|fotograf|im[aá]gen|ilustraci)/i.test(lineaFoto)) hay(GRAVE, 'credito', `crédito con la palabra doble: «${lineaFoto}»`);
-    } else {
-      const segmentos = lineaFoto.replace(/^Fotos?:\s*/, '').split(' · ').map((c) => c.trim());
-      const fotosSolas = segmentos.filter((c) => !ES_ILUSTRACION.test(c));
-      if (!/^(Fotos?: |Ilustraci)/.test(lineaFoto)) hay(GRAVE, 'credito', `la línea del crédito tiene que empezar con «Foto: » o «Fotos: »: «${lineaFoto}»`);
-      if (/^Foto: /.test(lineaFoto) && fotosSolas.length > 1) hay(GRAVE, 'credito', `dice «Foto:» con ${fotosSolas.length} créditos: «${lineaFoto}»`);
-      if (/^Fotos: /.test(lineaFoto) && fotosSolas.length === 1) hay(GRAVE, 'credito', `dice «Fotos:» con un solo crédito: «${lineaFoto}»`);
-      if (/^Fotos?:\s*(fotos?\b|foto de|fotograf|im[aá]gen|ilustraci)/i.test(lineaFoto) || fotosSolas.some((c) => /^(fotos?\b|foto de|fotograf|im[aá]gen)/i.test(c))) hay(GRAVE, 'credito', `crédito con la palabra doble («Foto: Foto de…», «Foto: Imagen: …»): «${lineaFoto}»`);
-      const nombres = segmentos.map(nombreDelCredito);
-      if (new Set(nombres).size !== nombres.length) hay(GRAVE, 'credito', `créditos repetidos: «${lineaFoto}»`);
-      if (/[.,;:]\s*$/.test(lineaFoto)) hay(LEVE, 'credito', `el crédito termina en un signo: «${lineaFoto}»`);
-      if (/ {2,}| ·\s*$|^·| · ·/.test(lineaFoto)) hay(GRAVE, 'credito', `crédito mal armado: «${lineaFoto}»`);
-      const esperados = [...new Set(creditos.map(nombreDelCredito))];
-      const faltan = esperados.filter((e) => !nombres.some((n) => n.includes(e)));
-      if (faltan.length && !REDES_CORTAS.has(red)) hay(GRAVE, 'credito', `faltan créditos en el texto: ${faltan.join(' | ')}`);
-      const sobran = nombres.filter((n) => !esperados.some((e) => n.includes(e)));
-      if (sobran.length) hay(GRAVE, 'credito', `el texto trae un crédito que la pieza no tiene: ${sobran.join(' | ')}`);
-    }
-  } else if (!creditos.length && lineaFoto && /^Fotos?:/.test(lineaFoto)) hay(GRAVE, 'credito', `crédito de una foto que no hay: «${lineaFoto}»`);
+  if (lineaFoto) hay(GRAVE, 'credito', `el texto trae una línea de créditos de fotos y los textos de redes no la llevan: «${lineaFoto}»`);
 
   // 4. hashtags
   const tags = (t.match(HASHTAG_ER) ?? []);

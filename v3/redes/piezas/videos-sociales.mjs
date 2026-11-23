@@ -3,10 +3,10 @@
 // posteo adaptado al largo de cada red (Threads 500 caracteres, Bluesky 300). Reglas: v3/redes/REGLAS.md § 26.
 //
 // Una falla acá NUNCA frena ni marca como fallida la pieza en Meta o Buffer: cada red queda anotada en `acciones` con su propio estado (`ok`, `error`, `omitida`, `simulada`) y se sigue.
-// `pieza.sinAviso` (una pieza con la voz propia de su dueño, publicada a mano) saca el aviso del texto; `textos` ({ threads, bluesky }) reemplaza el texto armado.
+// Desde el 22/11/2026 (decisión de Hernán) el texto NO lleva el aviso de voz con IA ni el crédito de las fotos (están en la nota y en las políticas del sitio); `textos` ({ threads, bluesky }) reemplaza el texto armado.
 // Interruptores (variables de GitHub en el paso de armar las piezas de v3-piezas.yml): THREADS_VIDEOS y BLUESKY_VIDEOS; «no» apaga esa red.
-import { AVISO_DE_IA_TEXTO, HASHTAGS_FIJOS, DIRECCION_DEL_SITIO } from './variables.mjs';
-import { creditosDeLasFotos, lineaDeCreditos, notaDeLaPiezaEnLaWeb, resumenDelGuion, resumenEscrito } from './publicar.mjs';
+import { HASHTAGS_FIJOS, DIRECCION_DEL_SITIO } from './variables.mjs';
+import { notaDeLaPiezaEnLaWeb, resumenDelGuion, resumenEscrito } from './publicar.mjs';
 import { enlaceDeNota, SITIO } from '../texto.mjs';
 import { acortarA, grafemas, sinSecretos, MAXIMO_BLUESKY, MAXIMO_VIDEO_BLUESKY_SEG, MAXIMO_VIDEO_BLUESKY_BYTES } from '../bluesky.mjs';
 import { medidaDeThreads, MAXIMO_THREADS, ETIQUETA_THREADS, MAXIMO_VIDEO_THREADS_SEG, MAXIMO_VIDEO_THREADS_BYTES } from '../threads.mjs';
@@ -55,35 +55,34 @@ function cuerposPosibles(pieza, item) {
 }
 
 /**
- * El texto del posteo de video para `red` ('threads' o 'bluesky'): nombre de la pieza, lo que cuenta, el enlace, el crédito de las fotos, el aviso de la voz con IA y los hashtags.
- * Se arma con prioridades: el nombre, el enlace y el AVISO van siempre; si no entra todo se achica primero el cuerpo (de a pedazos) y la frase del enlace, después se sacan los hashtags
- * (sólo van si entran) y por último el crédito de las fotos. Nunca se corta una palabra a la mitad ni se agregan puntos suspensivos.
+ * El texto del posteo de video para `red` ('threads' o 'bluesky'): nombre de la pieza, lo que cuenta, el enlace y los hashtags (sin crédito de fotos ni aviso de IA: decisión del 22/11/2026).
+ * Se arma con prioridades: el nombre y el enlace van siempre; si no entra todo se achica primero el cuerpo (de a pedazos) y la frase del enlace, después se sacan los hashtags
+ * (sólo van si entran). Nunca se corta una palabra a la mitad ni se agregan puntos suspensivos.
  */
 export function textoDeVideo(pieza, item, red) {
   const limite = red === 'threads' ? MAXIMO_THREADS : MAXIMO_BLUESKY;
   const medir = red === 'threads' ? medidaDeThreads : grafemas;
   const etiquetas = red === 'threads' ? ETIQUETA_THREADS : `${HASHTAGS_FIJOS} #${item.hashtag}`;
   const { url, frase } = enlaceDeLaPieza(item);
-  const credito = lineaDeCreditos(creditosDeLasFotos(pieza));
   const nombre = limpiar(item.nombre);
-  const armar = ({ cuerpo, conCredito, conFrase, conEtiquetas, titulo = nombre }) => [
-    titulo, cuerpo, conFrase ? `${frase}: ${url}` : url, conCredito ? credito : '', pieza.sinAviso === true ? '' : AVISO_DE_IA_TEXTO, conEtiquetas ? etiquetas : '',
+  const armar = ({ cuerpo, conFrase, conEtiquetas, titulo = nombre }) => [
+    titulo, cuerpo, conFrase ? `${frase}: ${url}` : url, conEtiquetas ? etiquetas : '',
   ].filter(Boolean).join('\n\n');
   const cuerpos = cuerposPosibles(pieza, item);
-  for (const conCredito of credito ? [true, false] : [false]) {
+  {
     // Con hashtags se prueba con todos los cuerpos menos «sin cuerpo» (un posteo sin contar nada no vale unos hashtags); sin hashtags, con todos.
     for (const conEtiquetas of [true, false]) {
       for (const cuerpo of conEtiquetas ? cuerpos.slice(0, -1) : cuerpos) {
         for (const conFrase of [true, false]) {
-          const t = armar({ cuerpo, conCredito, conFrase, conEtiquetas });
+          const t = armar({ cuerpo, conFrase, conEtiquetas });
           if (medir(t) <= limite) return t;
         }
       }
     }
   }
   // Ni el nombre solo entra: se acorta el nombre (en su forma completa más corta, sin «…»).
-  const resto = medir(armar({ cuerpo: '', conCredito: false, conFrase: false, conEtiquetas: false, titulo: 'x' })) - 1;
-  return armar({ cuerpo: '', conCredito: false, conFrase: false, conEtiquetas: false, titulo: acortarA(nombre, Math.max(10, limite - resto)) });
+  const resto = medir(armar({ cuerpo: '', conFrase: false, conEtiquetas: false, titulo: 'x' })) - 1;
+  return armar({ cuerpo: '', conFrase: false, conEtiquetas: false, titulo: acortarA(nombre, Math.max(10, limite - resto)) });
 }
 
 /**

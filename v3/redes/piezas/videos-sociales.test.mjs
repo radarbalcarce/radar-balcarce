@@ -18,12 +18,12 @@ const ITEMS = {
 const GUION = 'Hoy en Balcarce el día arranca fresco y se va despejando. La máxima llega a veintiún grados y la mínima fue de nueve. Por la tarde sopla viento del sudoeste, así que conviene salir abrigado. Para mañana se espera algo más de calor y cielo nublado, con chances de lluvia hacia la noche. Que tengan un muy buen día.';
 const pieza = (extra = {}) => ({ guion: GUION, escenas: [], ...extra });
 
-test('el texto de Threads y de Bluesky entra en el límite de cada red, lleva SIEMPRE el aviso de la voz con IA y un enlace de verdad, en todas las piezas', () => {
+test('el texto de Threads y de Bluesky entra en el límite de cada red, NO lleva el aviso de la voz con IA (22/11/2026) y sí un enlace de verdad, en todas las piezas', () => {
   for (const [nombre, item] of Object.entries(ITEMS)) {
     for (const [red, limite, medir] of [['threads', MAXIMO_THREADS, medidaDeThreads], ['bluesky', MAXIMO_BLUESKY, grafemas]]) {
       const t = textoDeVideo(pieza(), item, red);
       assert.ok(medir(t) <= limite, `${nombre}/${red}: ${medir(t)} > ${limite}`);
-      assert.ok(t.includes(AVISO), `${nombre}/${red}: falta el aviso`);
+      assert.ok(!t.includes(AVISO) && !/inteligencia artificial|Fotos?:/.test(t), `${nombre}/${red}: no lleva aviso ni créditos`);
       assert.match(t, /https:\/\/radarbalcarce\.com/, `${nombre}/${red}: falta el enlace`);
       assert.ok(!t.includes('utm_'), 'sin UTM: en 300 caracteres cada letra cuenta');
       assert.ok(!/…|\.\.\./.test(t), 'nunca puntos suspensivos');
@@ -39,20 +39,20 @@ test('Threads lleva UNA sola etiqueta (#Balcarce); Bluesky los tres hashtags de 
   assert.ok(bs.includes('#Balcarce #RadarBalcarce #Farmacias'));
 });
 
-test('Bluesky (300): si no entra todo, se saca primero lo de menos valor (hashtags, frase, cuerpo) y se queda el aviso y el enlace; el crédito de las fotos se defiende más que el cuerpo', () => {
+test('Bluesky (300): si no entra todo, se saca primero lo de menos valor (hashtags, frase, cuerpo) y se queda el enlace; ni aviso de IA ni crédito de fotos (22/11/2026)', () => {
   const largo = pieza({ creditosDeFotos: ['Municipalidad de Balcarce'] });
   const t = textoDeVideo(largo, ITEMS.repaso, 'bluesky');
   assert.ok(grafemas(t) <= 300);
-  assert.ok(t.includes(AVISO));
-  assert.ok(t.includes('Foto: Municipalidad de Balcarce'));
+  assert.ok(!t.includes(AVISO));
+  assert.ok(!t.includes('Municipalidad') && !t.includes('Foto:'));
   assert.ok(t.startsWith('El repaso de la mañana en Balcarce'));
   // Threads tiene lugar de sobra: lleva los tres titulares y los hashtags.
   const th = textoDeVideo(largo, ITEMS.repaso, 'threads');
   assert.ok(th.includes('1. Titular de la nota número 1') && th.includes('3. Titular de la nota número 3'));
   assert.ok(th.includes('#Balcarce'));
-  // Un nombre larguísimo se acorta sin puntos suspensivos y el aviso sigue.
+  // Un nombre larguísimo se acorta sin puntos suspensivos y no hay aviso.
   const rarisimo = textoDeVideo(pieza(), { ...ITEMS.farmacia, nombre: 'N'.repeat(100).split('').map((_, i) => `palabra${i}`).join(' ') }, 'bluesky');
-  assert.ok(grafemas(rarisimo) <= 300 && rarisimo.includes(AVISO) && !rarisimo.includes('…'));
+  assert.ok(grafemas(rarisimo) <= 300 && !rarisimo.includes(AVISO) && !rarisimo.includes('…'));
 });
 
 test('enlaces: la nota propia, el número del día y la efeméride llevan la nota; el clima, su página; el resto, el sitio', () => {
@@ -201,7 +201,7 @@ test('publicarVideosSociales: cada red con su resultado; una que falla no frena 
   const subidas = [];
   const comun = { pieza: pieza(), item: ITEMS.clima, mp4: new Uint8Array(10), duracion: 20, subirVideo: async () => { subidas.push(1); return 'https://publico/v.mp4'; } };
   const threadsRoto = { publicarVideo: async () => { throw new Error('Threads dijo no con TOKEN-SECRETO'); } };
-  const bsOk = { publicarVideo: async (o) => { assert.ok(o.texto.includes(AVISO)); return { uri: 'at://x' }; } };
+  const bsOk = { publicarVideo: async (o) => { assert.ok(!o.texto.includes(AVISO)); return { uri: 'at://x' }; } };
   const r = await publicarVideosSociales({ ...comun, env: { THREADS_VIDEOS: 'si', BLUESKY_VIDEOS: 'si', THREADS_TOKEN: 'TOKEN-SECRETO', BLUESKY_APP_PASSWORD: 'p' }, clienteThreads: async () => threadsRoto, clienteBluesky: () => bsOk });
   assert.deepEqual(r.map((a) => `${a.red}/${a.estado}`), ['threads/error', 'bluesky/ok']);
   assert.ok(!r[0].error.includes('TOKEN-SECRETO'));

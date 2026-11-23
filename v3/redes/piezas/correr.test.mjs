@@ -186,7 +186,7 @@ test('el clima auspiciado: el comercio de la tabla `avisos` abre el guion y va e
   assert.equal(normal.duracion, 13.5);
 });
 
-test('REAL: publica reel e historia en las dos redes con el mismo mp4, el texto con el aviso de la voz con IA y sin el token', async () => {
+test('REAL: publica reel e historia en las dos redes con el mismo mp4, el texto SIN el aviso de la voz con IA (22/11/2026) y sin el token', async () => {
   const t = armar({ ahora: MARTES_10, activas: true });
   const r = await correr({ env: t.env, ahora: MARTES_10, carpeta: t.carpeta, deps: t.deps });
   assert.equal(r.activas, true);
@@ -194,7 +194,7 @@ test('REAL: publica reel e historia en las dos redes con el mismo mp4, el texto 
   assert.equal(repaso.estado, 'publicada');
   assert.deepEqual(repaso.acciones.map((a) => `${a.red}/${a.tipo}/${a.estado}`), ['instagram/REELS/ok', 'facebook/REELS/ok', 'instagram/STORIES/ok', 'facebook/STORIES/ok']);
   const llamadasDelRepaso = t.llamadasMeta.slice(0, 4);
-  assert.match(llamadasDelRepaso[0][2], /Voz generada con inteligencia artificial\./);
+  assert.doesNotMatch(llamadasDelRepaso[0][2], /Voz generada con inteligencia artificial\./);
   assert.match(llamadasDelRepaso[0][2], /link en la bio/);
   assert.doesNotMatch(llamadasDelRepaso[1][2], /link en la bio/);
   assert.match(llamadasDelRepaso[1][2], /radarbalcarce\.com/);
@@ -337,7 +337,7 @@ test('ajustarALaVoz en TODAS las piezas con voz: dura voz + 1,5 s y la suma de l
   assert.ok(cierre.duracion >= 1.5 && cierre.duracion < 6, String(cierre.duracion));
 });
 
-test('el texto del posteo: título, qué cuenta, el aviso de la voz con IA, hashtags fijos y el tema; Instagram sin enlace; el repaso lista sus notas', () => {
+test('el texto del posteo: título, qué cuenta, hashtags fijos y el tema (sin aviso de IA); Instagram sin enlace; el repaso lista sus notas', () => {
   const clima = armarDelPlan({ id: 'clima-manana', arma: 'clima', horaDelDia: 7, primeraDelBloque: true, datos: { auspicio: { comercio: 'Sweet Candy Bar', cuenta: '@_sweet.candy.bar' } } }, { dia: DIA, clima: CLIMA });
   const fb = textoDePieza(clima, { nombre: 'El clima de la mañana', hashtag: 'Clima', arma: 'clima', datos: {} }, 'facebook');
   assert.match(fb, /^El clima de la mañana\n\n/);
@@ -346,7 +346,7 @@ test('el texto del posteo: título, qué cuenta, el aviso de la voz con IA, hash
   assert.match(fb, /El pronóstico de toda la semana, acá: https:\/\/radarbalcarce\.com\/clima\?utm_source=facebook&utm_medium=social&utm_campaign=servicio&utm_content=clima/);
   const otra = textoDePieza(clima, { nombre: 'Un día como hoy', hashtag: 'UnDíaComoHoy', arma: 'efemeride', datos: {} }, 'facebook');
   assert.match(otra, /Todo en radarbalcarce\.com/);
-  assert.match(fb, /Voz generada con inteligencia artificial\./);
+  assert.doesNotMatch(fb, /Voz generada con inteligencia artificial\./);
   assert.match(fb, /#Balcarce #RadarBalcarce #Clima$/);
   assert.doesNotMatch(fb, /\.com\.ar|resumen hecho con IA/);
   const ig = textoDePieza(clima, { nombre: 'El clima de la mañana', hashtag: 'Clima', arma: 'clima', datos: {} }, 'instagram');
@@ -463,18 +463,18 @@ test('R42: conTope devuelve ok o el error y nunca tira', async () => {
   assert.match(colgada.error, /tope/);
 });
 
-test('el crédito de las fotos va en el texto del posteo («Foto: …»), nunca dentro del video; sin repetir y sin «Foto:» doble', () => {
+test('el crédito de las fotos NO va en el texto del posteo (22/11/2026, decisión de Hernán: está en la nota), ni «Foto:» ni «Fotos:»', () => {
   const item = { nombre: 'Un día como hoy', hashtag: 'UnDíaComoHoy', arma: 'efemeride', datos: {} };
   // el kit 3.0 dibujó la pieza: sus créditos (incluido el de Wikimedia Commons de la efeméride) mandan
   const ef = textoDePieza({ guion: 'x', creditosDeFotos: ['Alfredo Godel, dominio público, vía Wikimedia Commons'] }, item, 'facebook');
-  assert.match(ef, /\nFoto: Alfredo Godel, dominio público, vía Wikimedia Commons\n/);
+  assert.doesNotMatch(ef, /Foto|Godel|Wikimedia/);
   const dos = textoDePieza({ guion: 'x', creditosDeFotos: ['Ana, CC BY 2.0', 'Foto: Luis'] }, item, 'instagram');
-  assert.match(dos, /\nFotos: Ana, CC BY 2.0 · Luis\n/);
+  assert.doesNotMatch(dos, /Foto|Ana, CC|Luis/);
   // sin kit: los de las fotos de las escenas, una sola vez
   const nota = { guion: 'x', escenas: [{ datos: { foto: { credito: 'Foto: La Voz' } } }, { datos: { foto: { credito: 'La Voz' } } }, { datos: { foto: null } }] };
-  assert.match(textoDePieza(nota, { ...item, arma: 'nota-reel' }, 'facebook'), /\nFoto: La Voz\n/);
-  // y el aviso de la voz con IA sigue después
-  assert.ok(ef.indexOf('Foto:') < ef.indexOf('#'));
+  assert.doesNotMatch(textoDePieza(nota, { ...item, arma: 'nota-reel' }, 'facebook'), /Foto|La Voz/);
+  // y tampoco el aviso de la voz con IA, aunque la pieza lo traiga
+  assert.doesNotMatch(textoDePieza({ guion: 'x', aviso: 'Voz generada con inteligencia artificial.' }, item, 'facebook'), /Voz generada|inteligencia artificial/);
   assert.doesNotMatch(textoDePieza({ guion: 'x' }, item, 'facebook'), /Fotos?:/);
 });
 
@@ -516,7 +516,7 @@ test('REAL: el video sale también en Threads y Bluesky con su texto, el mp4 se 
   assert.ok(delClima.video.startsWith('https://publico/'));
   assert.ok(ll.buffer.includes(delClima.video), 'Buffer y Threads leen la misma dirección');
   assert.equal(ll.subidas.filter((n) => n === 'clima-manana.mp4').length, 1, 'el mp4 se sube una sola vez');
-  assert.ok(ll.threads[0].texto.includes('Voz generada con inteligencia artificial.') && ll.bluesky[0].texto.includes('Voz generada con inteligencia artificial.'));
+  assert.ok(!ll.threads[0].texto.includes('Voz generada con inteligencia artificial.') && !ll.bluesky[0].texto.includes('Voz generada con inteligencia artificial.'));
   assert.ok(ll.bluesky[0].texto.length <= 300);
   const enBase = t.filas().find((f) => f.pieza === 'clima-manana');
   assert.match(enBase.acciones, /"red":"threads"/);

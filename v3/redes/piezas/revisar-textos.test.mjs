@@ -1,5 +1,5 @@
 // Prueba del control de textos (20/11/2026): los textos de todas las piezas, en todas las redes, con datos de ejemplo, no tienen nada grave; el control SÍ detecta cada cosa que no puede salir;
-// y las correcciones que salieron de la primera corrida (aviso de IA en X, enlace de YouTube con su origen, créditos, titular repetido, auspicio, «…» en X y en el título de YouTube). Sin red, sin voz.
+// y las correcciones que salieron de la primera corrida (desde el 22/11/2026 el aviso de IA y los créditos de fotos NO van en ningún texto de redes, y que aparezcan es GRAVE; enlace de YouTube con su origen, créditos, titular repetido, auspicio, «…» en X y en el título de YouTube). Sin red, sin voz.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { revisarTexto, revisarTodo, casosDeEjemplo, textosDe, informe, ejemplosParaLeer, medidaEn, GRAVE } from './revisar-textos.mjs';
@@ -7,7 +7,7 @@ import { textoDePieza, textoParaBuffer, textoDeCarrusel, creditosDeLasFotos, lin
 import { textoParaX } from '../../../redes/buffer.mjs';
 
 const graves = (texto, ctx) => revisarTexto(texto, ctx).filter((h) => h.nivel === GRAVE).map((h) => h.regla);
-const BIEN = 'El clima de la noche\n\nBuenas noches, Balcarce. Ahora hay 17 grados.\n\nEl pronóstico de toda la semana, acá: https://radarbalcarce.com/clima?utm_source=facebook&utm_medium=social&utm_campaign=servicio&utm_content=clima-noche\n\nVoz generada con inteligencia artificial.\n\n#Balcarce #RadarBalcarce #Clima';
+const BIEN = 'El clima de la noche\n\nBuenas noches, Balcarce. Ahora hay 17 grados.\n\nEl pronóstico de toda la semana, acá: https://radarbalcarce.com/clima?utm_source=facebook&utm_medium=social&utm_campaign=servicio&utm_content=clima-noche\n\n#Balcarce #RadarBalcarce #Clima';
 
 test('todos los tipos de pieza, en todas las redes, salen sin problemas graves', () => {
   const r = revisarTodo();
@@ -36,25 +36,27 @@ test('detecta lo que no puede salir: vacío, restos de código, repeticiones, ma
   assert.ok(graves(BIEN.replace('17 grados.', 'Radar Balcarce punto com.'), { red: 'facebook', voz: true }).includes('dicho-para-voz'));
 });
 
-test('detecta el aviso de IA ausente, repetido o de más', () => {
-  const sin = BIEN.replace('Voz generada con inteligencia artificial.\n\n', '');
-  assert.ok(graves(sin, { red: 'facebook', voz: true }).includes('aviso-ia'));
-  assert.ok(graves(BIEN.replace('\n\n#Balcarce', '\n\nVoz generada con inteligencia artificial.\n\n#Balcarce'), { red: 'facebook', voz: true }).includes('aviso-ia'), 'dos veces');
-  assert.ok(graves(BIEN, { red: 'facebook', voz: false }).includes('aviso-ia'), 'una pieza muda no lo lleva');
-  assert.ok(!graves(sin, { red: 'facebook', voz: false }).includes('aviso-ia'));
+test('el aviso de IA en un texto de redes es GRAVE, venga como venga (22/11/2026, decisión de Hernán); sin aviso no pasa nada', () => {
+  const AVISO = 'Voz generada con inteligencia artificial.';
+  const con = BIEN.replace('\n\n#Balcarce', `\n\n${AVISO}\n\n#Balcarce`);
+  assert.ok(graves(con, { red: 'facebook', voz: true }).includes('aviso-ia'), 'la pieza habla y lo trae: grave');
+  assert.ok(graves(con, { red: 'facebook', voz: false }).includes('aviso-ia'), 'muda y lo trae: grave');
+  assert.ok(graves(con, { red: 'x' }).includes('aviso-ia'));
+  assert.ok(graves(BIEN.replace('\n\n#Balcarce', `\n\n${AVISO}\n\n${AVISO}\n\n#Balcarce`), { red: 'facebook', voz: true }).includes('aviso-ia'), 'dos veces');
+  assert.ok(graves(BIEN.replace('\n\n#Balcarce', '\n\nVoz generada con IA.\n\n#Balcarce'), { red: 'facebook', voz: true }).includes('aviso-ia'), 'escrito de otra manera');
+  assert.ok(!graves(BIEN, { red: 'facebook', voz: true }).includes('aviso-ia'), 'una pieza con voz ya no lleva el aviso en el texto');
+  assert.ok(!graves(BIEN, { red: 'facebook', voz: false }).includes('aviso-ia'));
 });
 
-test('detecta créditos mal escritos, repetidos o ausentes', () => {
-  const con = (linea) => BIEN.replace('\n\nVoz generada', `\n\n${linea}\n\nVoz generada`);
+test('una línea de créditos de fotos en un texto de redes es GRAVE (22/11/2026); sin créditos pasa aunque la pieza tenga fotos', () => {
+  const con = (linea) => BIEN.replace('\n\n#Balcarce', `\n\n${linea}\n\n#Balcarce`);
   const ctx = (creditos) => ({ red: 'facebook', voz: true, creditos });
-  assert.ok(graves(BIEN, ctx(['Foto: Diario Uno'])).includes('credito'), 'hay foto con crédito y el texto no lo dice');
-  assert.deepEqual(graves(con('Foto: Diario Uno'), ctx(['Foto: Diario Uno'])), []);
-  assert.deepEqual(graves(con('Fotos: Diario Uno · Furnarius'), ctx(['Foto: Diario Uno', 'Furnarius'])), []);
-  assert.ok(graves(con('Foto: Foto de Casimir Carbonnier'), ctx(['Foto de Casimir Carbonnier'])).includes('credito'), 'palabra doble');
-  assert.ok(graves(con('Fotos: Diario Uno · Diario Uno'), ctx(['Diario Uno'])).includes('credito'), 'repetido');
-  assert.ok(graves(con('Foto: Diario Uno · Furnarius'), ctx(['Diario Uno', 'Furnarius'])).includes('credito'), '«Foto:» con dos');
-  assert.ok(graves(con('Fotos: Diario Uno'), ctx(['Diario Uno'])).includes('credito'), '«Fotos:» con uno');
-  assert.ok(graves(con('Foto: Otro Medio'), ctx([])).includes('credito'), 'crédito de una foto que no hay');
+  assert.deepEqual(graves(BIEN, ctx(['Foto: Diario Uno'])), [], 'la pieza tiene foto con crédito y el texto NO lo dice: está bien');
+  assert.deepEqual(graves(BIEN, ctx([])), []);
+  for (const linea of ['Foto: Diario Uno', 'Fotos: Diario Uno · Furnarius', 'Foto: Foto de Casimir Carbonnier', 'Foto de Casimir Carbonnier', 'Ilustración generada con IA', 'Foto: Furnarius · Ilustración generada con IA', 'Imagen: sehace.com']) {
+    assert.ok(graves(con(linea), ctx(['Foto: Diario Uno'])).includes('credito'), linea);
+    assert.ok(graves(con(linea), ctx([])).includes('credito'), `${linea} (sin créditos en la pieza)`);
+  }
 });
 
 test('detecta hashtags mal formados o repetidos y los límites de cada red', () => {
@@ -121,15 +123,15 @@ test('detecta un texto que no dice lo mismo que la pieza (farmacia, cifras)', ()
 const caso = (nombre) => casosDeEjemplo().find((c) => c.nombre === nombre);
 const textoDe = (nombre, red) => textosDe(caso(nombre)).find((t) => t.red === red).texto;
 
-test('X lleva el aviso de la voz con IA, entra en 270 y no termina en «…»', () => {
+test('X NO lleva el aviso de la voz con IA ni créditos, entra en 270 y no termina en «…»', () => {
   for (const c of casosDeEjemplo().filter((x) => x.pieza?.voz)) {
     const x = textosDe(c).find((t) => t.red === 'x').texto;
-    assert.match(x, /Voz generada con inteligencia artificial\./, c.nombre);
+    assert.doesNotMatch(x, /Voz generada|inteligencia artificial|Fotos?:/, c.nombre);
     assert.ok(x.length <= 270, `${c.nombre}: ${x.length}`);
     assert.doesNotMatch(x, /…/, c.nombre);
     assert.match(x, /#Balcarce #RadarBalcarce/, `${c.nombre}: con sus hashtags`);
   }
-  // textoParaX respeta el aviso y las cuentas aunque el titular se achique
+  // textoParaX (el viejo, de redes/buffer.mjs) respeta el aviso y las cuentas si un texto los trajera, aunque el titular se achique (los textos de la 3.0 ya no lo traen)
   const largo = `${'palabra '.repeat(60).trim()}\n\n@vinedolospinos\n\nVoz generada con inteligencia artificial.\n\n#Balcarce #RadarBalcarce #Vino`;
   const r = textoParaX(largo);
   assert.ok(r.length <= 270 && /Voz generada con inteligencia artificial\.$/.test(r) || /#Vino$/.test(r), r);
@@ -148,7 +150,7 @@ test('YouTube: la descripción de farmacia, clima y avisos lleva su propio orige
   assert.equal(tituloDeYoutube({ nombre: 'Farmacia de turno' }), 'Farmacia de turno');
 });
 
-test('los créditos: sin «Foto: Foto de…», con «Fotos:» sólo si son varios, la ilustración aparte y sin repetir', () => {
+test('los créditos (sólo como registro): sin «Foto: Foto de…», con «Fotos:» sólo si son varios, la ilustración aparte y sin repetir; NO salen en los textos', () => {
   assert.equal(creditoParaTexto('Foto de Casimir Carbonnier'), 'Casimir Carbonnier');
   assert.equal(creditoParaTexto('Foto: Diario Uno.'), 'Diario Uno');
   assert.equal(creditoParaTexto('Imagen: sehace.com'), 'sehace.com');
@@ -160,14 +162,14 @@ test('los créditos: sin «Foto: Foto de…», con «Fotos:» sólo si son vario
   assert.equal(lineaDeCreditos([]), '');
   assert.deepEqual(creditosDeLasFotos({ creditosDeFotos: ['Foto: Furnarius', 'furnarius', 'Foto de Casimir Carbonnier', ''] }), ['Furnarius', 'Casimir Carbonnier']);
   const efe = textoDe('efeméride 4 hechos', 'facebook');
-  assert.match(efe, /\nFotos: Casimir Carbonnier · Furnarius · Ilustración generada con IA\n/);
+  assert.doesNotMatch(efe, /Fotos?:|Casimir Carbonnier|Furnarius|Ilustración generada con IA/);
 });
 
-test('los carruseles llevan el crédito de sus fotos y la nota no dice «La nota completa» dos veces', () => {
+test('los carruseles NO llevan el crédito de sus fotos en el texto (22/11/2026) y la nota no dice «La nota completa» dos veces', () => {
   for (const red of ['facebook', 'instagram']) {
-    assert.match(textoDe('carrusel de la semana', red), /\nFotos?: /, `semana en ${red}`);
+    assert.doesNotMatch(textoDe('carrusel de la semana', red), /Fotos?: /, `semana en ${red}`);
     const nota = textoDe('carrusel de una nota', red);
-    assert.match(nota, /\nFotos?: /, `nota en ${red}`);
+    assert.doesNotMatch(nota, /Fotos?: /, `nota en ${red}`);
     assert.equal((nota.match(/La nota completa/g) ?? []).length, 1, nota);
   }
 });
@@ -186,10 +188,11 @@ test('el cuerpo no repite el título: farmacia, número del día, nota propia; n
   for (const c of casosDeEjemplo().filter((x) => x.pieza)) for (const red of ['facebook', 'instagram', 'x']) assert.doesNotMatch(textosDe(c).find((t) => t.red === red)?.texto ?? '', /punto com\b|\barroba\b/i, `${c.nombre} ${red}`);
 });
 
-test('el posteo de cada pieza sigue como lo aprobó Hernán: título, cuerpo, enlace, aviso y hashtags', () => {
+test('el posteo de cada pieza sigue como lo aprobó Hernán: título, cuerpo, enlace y hashtags (sin aviso de IA desde el 22/11/2026)', () => {
   const fb = textoDe('farmacia 1', 'facebook');
   assert.match(fb, /^Farmacia de turno\n\nGalindo, en calle 18 al 715, entre 19 y 21\. Guardá el dato\.\n\nLas farmacias de turno de toda la semana, con dirección, acá: https:\/\/radarbalcarce\.com\/farmacias\?utm_source=facebook/);
-  assert.match(fb, /\n\nVoz generada con inteligencia artificial\.\n\n#Balcarce #RadarBalcarce #FarmaciaDeTurno$/);
+  assert.match(fb, /\n\n#Balcarce #RadarBalcarce #FarmaciaDeTurno$/);
+  assert.doesNotMatch(fb, /Voz generada/);
   const ig = textoDe('farmacia 1', 'instagram');
   assert.match(ig, /Todo en Radar Balcarce: link en la bio\./);
   assert.doesNotMatch(ig, /https?:/);

@@ -1,9 +1,9 @@
 // El texto de un posteo de nota (REGLAS.md de redes): título, dos líneas, el enlace y los dos hashtags fijos. Lógica pura.
 //
-//   Facebook:  título · dos líneas · «Leé la nota completa: <enlace>» · #Balcarce #RadarBalcarce · crédito de la foto
+//   Facebook:  título · dos líneas · «Leé la nota completa: <enlace>» · #Balcarce #RadarBalcarce
 //   Instagram: lo mismo, pero sin enlace (ahí no se toca): «La nota completa, en radarbalcarce.com (link en la bio)»
 //
-// No lleva nunca el nombre de la fuente ni «resumen hecho con IA» (quién escribió la nota se dice en la nota, en la web) ni «.com.ar».
+// Desde el 22/11/2026 (decisión de Hernán) tampoco lleva el crédito de la foto: está en la nota. No lleva nunca el nombre de la fuente ni «resumen hecho con IA» (quién escribió la nota se dice en la nota, en la web) ni «.com.ar».
 
 export const SITIO = 'https://radarbalcarce.com';
 export const HASHTAGS = '#Balcarce #RadarBalcarce';
@@ -104,7 +104,7 @@ export function dosLineas(nota) {
   return `${corte.slice(0, corte.lastIndexOf(' ')).replace(/[,;:\s]+$/, '')}…`;
 }
 
-/** El crédito de la foto, al final del texto: la foto va entera y sin nombres pegados encima, así que el crédito se dice acá. */
+/** El crédito de la foto («Foto: X»). Ya NO va en los textos de redes (22/11/2026): sólo lo usan las láminas y las pruebas. */
 export function lineaDeCredito(nota) {
   return creditoConPrefijo(nota.foto?.credito);
 }
@@ -132,7 +132,6 @@ export function textoFacebook(nota, sitio = SITIO) {
     lineaDeMenciones(nota),
     `${fraseDelEnlace(nota.id)} ${ponerOrigen(enlaceDeNota(nota, sitio), { fuente: 'facebook', campana: 'posteo', contenido: nota.id })}`,
     hashtagsDe(nota),
-    lineaDeCredito(nota),
   ]);
 }
 
@@ -144,6 +143,5 @@ export function textoInstagram(nota, sitio = SITIO) {
     lineaDeMenciones(nota),
     `La nota completa, en ${dominio} (link en la bio)`,
     hashtagsDe(nota),
-    lineaDeCredito(nota),
   ]);
 }

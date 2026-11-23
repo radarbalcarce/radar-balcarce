@@ -44,12 +44,12 @@ Todo es JavaScript sin dependencias, en Workers de Cloudflare; cada módulo de `
 
 - **Nunca identificar a un menor ni a una víctima, ni publicar listas de sepelios.** Son los dos frenos legales: los aplica la IA en el mismo pedido de redacción con la marca `no_publicar`.
   **No tocar esa lista sin preguntar a Hernán.** Lo rojo no sale a ningún lado.
-- **Nunca una marca de agua ni el nombre de otro medio pegado encima de una imagen**: el crédito va en el epígrafe o en el pie. Nunca foto real de un menor o una víctima. La foto de una nota con
+- **Nunca una marca de agua ni el nombre de otro medio pegado encima de una imagen**: el crédito va en el epígrafe o en el pie de la nota del sitio (en los textos de redes no va: desde el 22/11/2026, por decisión de Hernán, tampoco la línea «Foto: …»). Nunca foto real de un menor o una víctima. La foto de una nota con
   fuentes sale de las fuentes de esa nota (Wikimedia Commons no ilustra notas con fuentes; sólo la efeméride de «Un día como hoy» la usa, por decisión de Hernán). Sin foto que sirva, placa
   de la sección o ilustración con IA declarada.
 - **Lo que escribe la IA se verifica contra la fuente** (`v3/nucleo/redactar/verificar.mjs`). **Cada nota dice quién la escribió** (firma «Radar Balcarce» en las automáticas; «Hernán Accomo» en las propias).
   Lo de afuera sin vínculo con la Argentina no se publica. Cada nota lleva dos pedidos a la IA (redactar y verificar), y lo que no pasa la verificación no sale (`v3/nucleo/REGLAS.md` § 5).
-- **Todo lo que habla lleva el aviso «Voz generada con inteligencia artificial.»** y **nada sale a redes sin pasar la compuerta de tono (R41):** ni la muerte de un menor o un bebé, ni un suicidio.
+- **Desde el 22/11/2026, por decisión de Hernán, los textos de redes no llevan el aviso «Voz generada con inteligencia artificial.» ni créditos de fotos** (está todo en la nota y en las políticas del sitio, donde siguen; `revisar-textos.mjs` marca GRAVE si aparecen: `v3/redes/REGLAS.md` § 32). **Nada sale a redes sin pasar la compuerta de tono (R41), que sigue igual:** ni la muerte de un menor o un bebé, ni un suicidio.
   Todo lo que va a Instagram es video con voz, salvo el espejo de cada posteo de Facebook. **Nunca con otra voz:** si no hay cupo, la pieza no sale.
 - **Tokens y claves nunca en un chat ni en el código.** Van a GitHub Secrets o al panel de Cloudflare, y los pega una persona. El repositorio es **público** (todavía): no subir material con
   teléfonos, contactos o borradores (la grilla, `scripts/pc/`, `docs/3-0/notas-propias/`; ver H-08 de la auditoría).

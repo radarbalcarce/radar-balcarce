@@ -1,4 +1,4 @@
-// Pruebas del reel «40 años del Museo Fangio» con la voz del locutor (22/11/2026): la pieza, el aviso de IA obligatorio, el camino voz → dibujo → archivos con voz y dibujo de mentira,
+// Pruebas del reel «40 años del Museo Fangio» con la voz del locutor (22/11/2026): la pieza, el aviso de IA fuera de los textos, el camino voz → dibujo → archivos con voz y dibujo de mentira,
 // el workflow y que «punto com» se escriba radarbalcarce.com. Sin red, sin claves, sin voz, sin Chrome.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,7 +24,7 @@ function copiaConArchivos() {
   return copia;
 }
 
-test('la pieza: locutor, nota hmuseof, título completo, fotos propias en la carpeta y crédito sólo en el texto', () => {
+test('la pieza: locutor, nota hmuseof, título completo, fotos propias en la carpeta y crédito sólo registrado (no va en ningún texto)', () => {
   const copia = copiaConArchivos();
   try {
     const def = leerPieza(copia);
@@ -37,24 +37,23 @@ test('la pieza: locutor, nota hmuseof, título completo, fotos propias en la car
     assert.deepEqual(def.sociales, ['threads', 'bluesky']);
     assert.ok(accionesDeLaPieza(def).some((a) => a.clave === 'instagram:HISTORIA-VIDEO'));
     assert.deepEqual(def.creditosDeFotos, ['Foto: Museo Fangio (archivo)']);
-    assert.ok(!/Museo Fangio (archivo)/.test(def.texto.join(' ')), 'la línea de crédito la arma el programa, no el texto');
+    assert.ok(!/Museo Fangio (archivo)/.test(def.texto.join(' ')), 'el crédito no va en el texto');
   } finally { fs.rmSync(copia, { recursive: true, force: true }); }
   for (const f of ['museo-obras-1985', 'museo-inauguracion-1986', 'fangio-alfa-1951', 'fangio-mercedes-1955', 'fangio-maserati-1957', 'fangio-1987']) assert.ok(fs.existsSync(path.join(AQUI, 'fotos', `${f}.jpg`)), f);
 });
 
-test('con voz de IA el aviso va exactamente una vez en cada texto (y sinAviso: true se rechaza)', () => {
+test('con voz de IA el aviso NO va en ningún texto (22/11/2026) y sinAviso: false se rechaza', () => {
   const copia = copiaConArchivos();
   try {
     const def = leerPieza(copia);
-    assert.equal(armarItem(def).pieza.sinAviso, false);
-    assert.equal(armarItem(def).pieza.voz, 'locutor');
+    assert.equal(armarItem(def).pieza.sinAviso, true);
     const t = textosDeLaPieza(def);
-    for (const [red, texto] of Object.entries(t)) if (typeof texto === 'string' && red !== 'youtubeTitulo') assert.equal(veces(texto), 1, red);
+    for (const [red, texto] of Object.entries(t)) if (typeof texto === 'string' && red !== 'youtubeTitulo') assert.equal(veces(texto), 0, red);
     assert.equal(veces(t.youtubeTitulo), 0);
     assert.ok(!/Museo Fangio \(archivo\)\./.test(t.youtubeTitulo));
-    fs.writeFileSync(path.join(copia, 'pieza.json'), JSON.stringify({ ...def, sinAviso: true }));
-    assert.throws(() => leerPieza(copia), /aviso es obligatorio/);
-    fs.writeFileSync(path.join(copia, 'pieza.json'), JSON.stringify({ ...def, voz: 'locutora', sinAviso: false }));
+    fs.writeFileSync(path.join(copia, 'pieza.json'), JSON.stringify({ ...def, sinAviso: false }));
+    assert.throws(() => leerPieza(copia), /sinAviso/);
+    fs.writeFileSync(path.join(copia, 'pieza.json'), JSON.stringify({ ...def, voz: 'locutora' }));
     assert.equal(leerPieza(copia).voz, 'locutora');
     fs.writeFileSync(path.join(copia, 'pieza.json'), JSON.stringify({ ...def, voz: 'otra' }));
     assert.throws(() => leerPieza(copia), /voz/);

@@ -74,7 +74,7 @@ test('sin la placa dibujada la nota espera: no sale con la foto sola; con la pla
   assert.notEqual(foto.params.url, FOTO.url);
   assert.equal(r.instagram.ok, true);
   assert.equal(t.meta.pedidos.find((p) => p.camino === 'ig1/media').params.image_url, urlDePlaca(n));
-  assert.match(foto.params.message, /Foto: Muni/, 'el crédito de la foto sigue en el texto');
+  assert.doesNotMatch(foto.params.message, /Foto: Muni/, 'el crédito de la foto ya no va en el texto (22/11/2026)');
 });
 
 test('sin el depósito de placas no sale nada (nunca la foto sola)', async () => {

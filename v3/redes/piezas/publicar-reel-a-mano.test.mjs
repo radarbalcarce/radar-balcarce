@@ -263,25 +263,22 @@ test('el workflow pasa los secretos de Threads y Bluesky sólo al publicar', () 
   assert.match(y, /BLUESKY_VIDEOS: si/);
 });
 
-test('voz y aviso (21/11/2026): «mia» por defecto, una voz que no existe se niega; «sinAviso: false» pone el aviso exactamente una vez en cada red', () => {
+test('voz y aviso (22/11/2026): «mia» por defecto, una voz que no existe se niega; el aviso de IA no va nunca en un texto y «sinAviso: false» se rechaza', () => {
   const copia = fs.mkdtempSync(path.join(os.tmpdir(), 'reel-a-mano-'));
   try {
     for (const a of fs.readdirSync(CARPETA)) fs.copyFileSync(path.join(CARPETA, a), path.join(copia, a));
     const escribir = (extra) => fs.writeFileSync(path.join(copia, 'pieza.json'), JSON.stringify({ ...def, ...extra }));
     escribir({ voz: 'robot' });
     assert.throws(() => leerPieza(copia), /voz/);
-    escribir({ sinAviso: 'no' });
+    escribir({ sinAviso: false });
     assert.throws(() => leerPieza(copia), /sinAviso/);
     escribir({ voz: 'mia' });
     assert.equal(leerPieza(copia).voz, 'mia');
-    assert.equal(armarItem(def).pieza.sinAviso, true, 'por defecto, como siempre: sin aviso');
-    const conAviso = { ...def, sinAviso: false };
-    const { pieza } = armarItem(conAviso);
-    assert.equal(pieza.sinAviso, false);
-    const textos = textosDeLaPieza(conAviso);
-    for (const [red, texto] of Object.entries(textos)) if (typeof texto === 'string' && red !== 'youtubeTitulo') assert.ok((texto.split(AVISO_DE_IA_TEXTO).length - 1) <= 1, red);
-    assert.equal((textos.facebook.split(AVISO_DE_IA_TEXTO).length - 1), 1, 'Facebook lo lleva una vez');
-    assert.equal((textos.instagram.split(AVISO_DE_IA_TEXTO).length - 1), 1, 'Instagram lo lleva una vez');
-    assert.equal((textosDeLaPieza(def).facebook.split(AVISO_DE_IA_TEXTO).length - 1), 0, 'sin la marca, ninguno');
+    assert.equal(armarItem(def).pieza.sinAviso, true, 'sin aviso, siempre');
+    for (const voz of ['mia', 'locutor', 'locutora']) {
+      const textos = textosDeLaPieza({ ...def, voz });
+      assert.equal(armarItem({ ...def, voz }).pieza.aviso, undefined);
+      for (const [red, texto] of Object.entries(textos)) if (typeof texto === 'string') assert.ok(!texto.includes(AVISO_DE_IA_TEXTO), `${voz} ${red}`);
+    }
   } finally { fs.rmSync(copia, { recursive: true, force: true }); }
 });

@@ -1,9 +1,9 @@
 // La voz de una nota propia que sale en video (reel o historia). Decisión de Hernán (21/11/2026): al cargar la nota se elige con qué voz habla y NUNCA sale con otra ni sin audio.
-//   'locutor' (22/11/2026)     el locutor (voz de hombre), la otra voz de Gemini del sistema: sale solo igual que la locutora, con el aviso obligatorio, y el armador de piezas lo recibe como `voz: 'locutor'`.
-//   'locutora' (por defecto)  la locutora de siempre: el programa de las piezas la pide a Gemini (cupo de 15 audios por día) y el video lleva «Voz generada con inteligencia artificial.».
+//   'locutor' (22/11/2026)     el locutor (voz de hombre), la otra voz de Gemini del sistema: sale solo igual que la locutora y el armador de piezas lo recibe como `voz: 'locutor'`.
+//   'locutora' (por defecto)  la locutora de siempre: el programa de las piezas la pide a Gemini (cupo de 15 audios por día) y el video habla con voz de IA (desde el 22/11/2026 el aviso ya no va en el texto de redes).
 //   'mia'                     la voz clonada de Hernán: no la genera el sistema. Hace falta un reel ya armado con su audio, que se publica a mano con v3/redes/piezas/publicar-reel-a-mano.mjs.
-//                             Mientras no haya audio propio listo, la pieza automática NO sale (no cae a la locutora) y se avisa por Telegram. `sinAviso: true` (sólo con 'mia', lo decide él)
-//                             saca el aviso de IA del texto.
+//                             Mientras no haya audio propio listo, la pieza automática NO sale (no cae a la locutora) y se avisa por Telegram. `sinAviso` ya no cambia nada
+//                             en los textos: el aviso de IA no va nunca (22/11/2026).
 // Cualquier otro valor (un error de tipeo) se trata como inválido: tampoco sale, nunca se interpreta como «locutora».
 export const VOCES_DE_NOTA = Object.freeze(['locutora', 'locutor', 'mia']);
 export const VOZ_POR_DEFECTO = 'locutora';

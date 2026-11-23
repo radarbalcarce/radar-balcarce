@@ -276,7 +276,7 @@ test('los subtítulos de pantalla no se salen del ancho, no cortan en «Av.» y 
   assert.ok(n.some((x) => x.endsWith('N° 643,')), n.join(' | '));
 });
 
-test('el texto del posteo: nota completa con enlace en Facebook, link en la bio en Instagram, aviso de IA y hashtags', () => {
+test('el texto del posteo: nota completa con enlace en Facebook, link en la bio en Instagram, y hashtags (sin aviso de IA en el texto desde el 22/11/2026)', () => {
   for (const clave of CLAVES) {
     const p = armada(clave);
     const fb = textoDePieza(p, itemDe(clave), 'facebook');
@@ -285,7 +285,7 @@ test('el texto del posteo: nota completa con enlace en Facebook, link en la bio 
     assert.match(ig, /La nota completa: link en la bio\./);
     assert.doesNotMatch(ig, /https?:\/\//);
     for (const t of [fb, ig]) {
-      assert.match(t, /Voz generada con inteligencia artificial\./);
+      assert.doesNotMatch(t, /Voz generada con inteligencia artificial\./);
       assert.match(t, /#Balcarce #RadarBalcarce #Vino$/);
       assert.ok(t.startsWith(REELS[clave].nombre));
       for (const l of REELS[clave].texto) assert.ok(t.includes(l), l);

@@ -1,7 +1,7 @@
 // El texto de cada pieza de video en Facebook e Instagram y la publicación (reel y historia) con el cliente de Meta de siempre (redes/meta.mjs: sube el mp4 directo, en dos pasos).
 // Sólo corre con REDES_ACTIVAS en «si»; en ensayo se arma el mismo texto y se anota lo que se HABRÍA publicado. Puro salvo `publicarPieza`, que recibe el cliente.
 import { createHash } from 'node:crypto';
-import { AVISO_DE_IA_TEXTO, HASHTAGS_FIJOS, DIRECCION_DEL_SITIO, WHATSAPP } from './variables.mjs';
+import { HASHTAGS_FIJOS, DIRECCION_DEL_SITIO, WHATSAPP } from './variables.mjs';
 import { accionesDe, MAXIMO_DE_UN_SHORT_SEG } from '../piezas-del-dia.mjs';
 import { ponerOrigen, enlaceDeNota, SITIO } from '../texto.mjs';
 import { tituloQueEntra } from '../titular.mjs';
@@ -150,9 +150,7 @@ export function textoDePieza(pieza, item, red) {
   else if (red === 'instagram') lineas.push('', 'Todo en Radar Balcarce: link en la bio.');
   else if (servicio) lineas.push('', `${servicio.frase}: ${ponerOrigen(`${SITIO}${servicio.camino}`, { fuente: red === 'youtube' ? 'youtube' : 'facebook', campana: 'servicio', contenido: item.id ?? item.arma })}`);
   else lineas.push('', `Todo en ${DIRECCION_DEL_SITIO}`);
-  const credito = lineaDeCreditos(creditosDeLasFotos(pieza));
-  if (credito) lineas.push('', credito);
-  if (pieza.aviso) lineas.push('', pieza.aviso || AVISO_DE_IA_TEXTO);
+  // 22/11/2026 (Hernán): el texto de redes NO lleva el aviso de voz con IA ni la línea de créditos de fotos (están en la nota y en las políticas del sitio).
   lineas.push('', `${HASHTAGS_FIJOS} #${item.hashtag}`);
   return lineas.join('\n');
 }
@@ -225,13 +223,13 @@ function oracionesQueEntran(texto, max) {
 }
 
 /**
- * El texto de la pieza en X (por Buffer), ya armado para que entre en 270 sin cortar nada (20/11/2026, revisar-textos.mjs): el nombre y lo que cuenta, las cuentas que se nombran, el AVISO de la
- * voz con IA (el video habla: va siempre) y los hashtags. Primero se reserva lo que no se puede perder (aviso y hashtags) y con el lugar que queda se achica lo que cuenta, por oraciones enteras.
+ * El texto de la pieza en X (por Buffer), ya armado para que entre en 270 sin cortar nada (20/11/2026, revisar-textos.mjs): el nombre y lo que cuenta, las cuentas que se nombran y los hashtags (sin aviso de IA: 22/11/2026).
+ * Primero se reserva lo que no se puede perder (hashtags) y con el lugar que queda se achica lo que cuenta, por oraciones enteras.
  * Si el cuerpo ya empieza con una palabra del nombre («Aviso de viento» / «Viento fuerte…») va solo, sin «Nombre: » delante.
  */
 export function textoParaXDePieza(pieza, item) {
   const menciones = item.datos?.menciones?.length ? item.datos.menciones.join(' ') : '';
-  const fijas = [menciones, pieza.aviso ? AVISO_DE_IA_TEXTO : '', `${HASHTAGS_FIJOS} #${item.hashtag}`].filter(Boolean);
+  const fijas = [menciones, `${HASHTAGS_FIJOS} #${item.hashtag}`].filter(Boolean);
   const lugar = LARGO_X - fijas.reduce((s, p) => s + p.length + 2, 0);
   const nombre = limpiar(item.nombre) || 'Radar Balcarce';
   let cabeza;
@@ -337,8 +335,6 @@ export function textoDeCarrusel(pieza, item, red) {
     const destino = item.arma === 'carrusel-nota' && item.datos?.nota?.id ? enlaceDeNota(item.datos.nota) : SITIO;
     lineas.push(`${item.arma === 'carrusel-nota' ? 'La nota completa' : 'Todo en radarbalcarce.com'}: ${ponerOrigen(destino, { fuente: 'facebook', campana: 'carrusel', contenido: item.id })}`);
   }
-  const credito = lineaDeCreditos(creditosDeLasFotos(pieza));
-  if (credito) lineas.push('', credito);
   lineas.push('', `${HASHTAGS_FIJOS} #${item.hashtag}`);
   return lineas.join('\n').slice(0, MAXIMO_DEL_PIE);
 }

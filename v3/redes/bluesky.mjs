@@ -2,13 +2,13 @@
 // Sin dependencias, sólo fetch. Se loguea con el handle del medio (radarbalcarce.bsky.social) y una «contraseña de aplicación» (secreto BLUESKY_APP_PASSWORD, que se
 // crea en Bluesky → Configuración → Privacidad y seguridad → Contraseñas de aplicación; NUNCA la contraseña de la cuenta). Nada se escribe en el código.
 //
-//   textoDeBluesky(nota, sitio)   el texto del posteo (hasta 300 «grafemas»): título, enlace, #Balcarce #RadarBalcarce y el crédito de la foto si entra
+//   textoDeBluesky(nota, sitio)   el texto del posteo (hasta 300 «grafemas»): título, enlace y #Balcarce #RadarBalcarce (sin crédito de la foto: 22/11/2026)
 //   facetasDe(texto)              el enlace y los hashtags declarados como «facetas» (con posiciones en BYTES de UTF-8, como pide el protocolo)
 //   crearClienteBluesky(...)      iniciar sesión, subir la imagen y publicar el posteo con su tarjeta
 //
 // Quién decide QUÉ nota va y cuándo es `enlaces.mjs` (el Worker de redes); quién dibuja la imagen y llama a esta API es `piezas/enlaces.mjs` (GitHub Actions).
 import { tituloQueEntra } from './titular.mjs';
-import { enlaceDeNota, dosLineas, lineaDeCredito, lineaDeMenciones, HASHTAGS, SITIO } from './texto.mjs';
+import { enlaceDeNota, dosLineas, lineaDeMenciones, HASHTAGS, SITIO } from './texto.mjs';
 
 export const SERVICIO_BLUESKY = 'https://bsky.social';
 export const HANDLE_BLUESKY = 'radarbalcarce.bsky.social';
@@ -32,17 +32,15 @@ export function acortarA(texto, max) {
   return tituloQueEntra(limpiar(texto), max, grafemas);
 }
 
-/** El texto del posteo de Bluesky: título · enlace · hashtags fijos · crédito de la foto (si entra). Nunca la fuente ni `.com.ar`. */
+/** El texto del posteo de Bluesky: título · enlace · hashtags fijos. Nunca la fuente ni `.com.ar`. */
 export function textoDeBluesky(nota, sitio = SITIO) {
   const enlace = enlaceDeNota(nota, sitio);
-  const credito = lineaDeCredito(nota);
   const menciones = lineaDeMenciones(nota);
   const base = `\n\n${enlace}\n\n${HASHTAGS}`;
   // Las menciones van antes del enlace, pero sólo si entran dejando lugar para el titular (nunca se corta una cuenta a la mitad).
   const cola = menciones && grafemas(`x\n\n${menciones}${base}`) < MAXIMO_BLUESKY - 80 ? `\n\n${menciones}${base}` : base;
-  const conCredito = credito && grafemas(`x${cola}\n${credito}`) < MAXIMO_BLUESKY - 20 ? `${cola}\n${credito}` : cola;
-  const titular = acortarA(nota.titulo, MAXIMO_BLUESKY - grafemas(conCredito));
-  return `${titular}${conCredito}`;
+  const titular = acortarA(nota.titulo, MAXIMO_BLUESKY - grafemas(cola));
+  return `${titular}${cola}`;
 }
 
 const bytesHasta = (texto, indice) => new TextEncoder().encode(texto.slice(0, indice)).length;

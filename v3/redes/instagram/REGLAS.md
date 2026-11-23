@@ -23,7 +23,7 @@ Igual que en Facebook, pero **sin enlace** (en Instagram no se toca):
 
     #Balcarce #RadarBalcarce
 
-    Foto: crédito
+(Sin línea de crédito ni aviso de IA desde el 22/11/2026: están en la nota.)
 
 ## Cómo publica
 
