@@ -7,7 +7,8 @@ Lo que se repite en todos los videos se guarda acá UNA vez y se reusa tal cual.
 | `armar-cierre.py` | Arma `cierre-capa.mov`: el cierre del kit 3.0 como capa transparente de 1,5 s, copia exacta de `kit/kit.js` (cortina de papel que sube, firma que aparece, raya que crece, radarbalcarce.com). | `python v3/redes/kit3/stock/armar-cierre.py D:/BalcarDev/RadarMedia/stock-kit3` (ya armado ahí). Se pone ENCIMA de los últimos 1,5 s del video (el video se estira 1 s con su último cuadro), igual que en el kit. Si cambia el cierre en `kit.js`/`kit.css`, se cambia este script. |
 
 Reglas para videos virales con nuestra marca (aprobadas el 22/11/2026, caso Scaloni):
-- El video original a pantalla completa, sin recortar ni tapar; marco fino rojo de la marca, firma blanca chica arriba a la derecha (sin sombra: manual de marca § 2), radarbalcarce.com en la abertura de abajo del marco.
+- El video original a pantalla completa, sin recortar ni tapar; marco de Hernán (24/11/2026): línea roja fina de esquinas redondeadas y, cruzando la línea abajo, cápsula crema con radarbalcarce.com en dos colores (radar negro, balcarce rojo, .com gris); sin firma arriba.
+- **Buscar primero un reel VERTICAL oficial** (1080x1920) del tema: el video horizontal queda en una tira finita y Hernán lo rechazó (Avengers, 24/11). Si sólo hay horizontal, ir entero y revisar la hoja antes de mostrar. El marco se cambia en `marco()` de `armar-viral.py`.
 - Sin fuentes ni créditos encima del video (van en la nota del sitio).
 - Subtítulos como los del kit: de a 2 o 3 palabras, la que se dice resaltada en rojo, con los tiempos MEDIDOS sobre la voz real (Whisper en la PC), nunca estimados.
 - Voz de la locutora con el guion aprobado por Hernán; el audio original queda bajito de fondo.

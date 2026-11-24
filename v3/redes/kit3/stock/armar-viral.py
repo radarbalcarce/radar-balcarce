@@ -1,11 +1,11 @@
 # Arma un reel vertical (1080 x 1920, 30 cuadros por segundo) con videos de afuera y NUESTRA marca, sin audio nuevo (la voz y los subtítulos se suman después).
 # Reglas (v3/redes/kit3/stock/LEEME.md): el video a pantalla completa y sin recortar lo que importa (si es horizontal va entero sobre su propio fondo desenfocado),
-# marco fino rojo, firma blanca chica arriba a la derecha SIN sombra, radarbalcarce.com en la abertura de abajo del marco, y el cierre real del kit (cierre-capa.mov).
+# línea roja fina redondeada y cápsula crema con radarbalcarce.com (dos colores) cruzando la línea de abajo, sin firma arriba, y el cierre real del kit (cierre-capa.mov).
 #   (MODO=llena python armar-viral.py ... para que llene la pantalla; CUADRO=1 recorta del centro un cuadrado, 0.8 un 4:5, etc.: para videos muy anchos de cine 2,39:1, que si no quedan en una tira finita)
 #   python armar-viral.py <salida.mp4> <cierre-capa.mov> <video@inicio+duracion> [<video@inicio+duracion> ...]
 # Ejemplo: python armar-viral.py reel.mp4 D:/BalcarDev/RadarMedia/stock-kit3/cierre-capa.mov bruto/a.mp4@0+6.4 bruto/b.mp4@150+4.5
 import os, subprocess, sys, tempfile
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 FUENTES = os.path.join(AQUI, '..', '..', '..', '..', 'reels', 'marca', 'fuentes')
@@ -13,18 +13,21 @@ W, H, FPS = 1080, 1920, 30
 LLENA = os.environ.get('MODO') == 'llena'  # llena = el video ocupa toda la pantalla (recorta los costados de uno horizontal); si no, entero sobre su fondo desenfocado
 CUADRO = os.environ.get('CUADRO')  # relación ancho/alto del recorte central del video antes de ponerlo sobre el fondo (por defecto, sin recorte)
 ROJO, BLANCO = (199, 56, 28, 255), (255, 255, 255, 255)
+NEGRO, CREMA, GRIS = (20, 22, 26, 255), (250, 248, 243, 255), (107, 111, 108, 255)
 
 def marco(ruta):
+    # Diseño elegido por Hernán (24/11/2026): línea roja fina de esquinas redondeadas (como la del reel del Scaloni, pero redonda) y, cruzando la línea abajo,
+    # una cápsula crema con la dirección en dos colores (radar negro, balcarce rojo, .com gris). Sin firma arriba. Arriba (150 px) y abajo quedan libres de la interfaz de Instagram.
     img = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
-    firma = ImageFont.truetype(os.path.join(FUENTES, 'SourceSerif4-900.ttf'), 46)
-    url = ImageFont.truetype(os.path.join(FUENTES, 'Inter-600.ttf'), 30)
-    g, e = 26, 7  # margen del marco y grosor
-    wu = d.textlength('radarbalcarce.com', font=url)
-    ax0, ax1 = (W - wu) / 2 - 22, (W + wu) / 2 + 22  # la abertura de abajo, para la dirección
-    d.rectangle((g, g, W - g, g + e), fill=ROJO); d.rectangle((g, g, g + e, H - g), fill=ROJO); d.rectangle((W - g - e, g, W - g, H - g), fill=ROJO)
-    d.rectangle((g, H - g - e, ax0, H - g), fill=ROJO); d.rectangle((ax1, H - g - e, W - g, H - g), fill=ROJO)
-    d.text((W / 2, H - g - e / 2), 'radarbalcarce.com', font=url, fill=BLANCO, anchor='mm')
-    d.text((W - g - 34, g + 38), 'Radar Balcarce', font=firma, fill=BLANCO, anchor='rt')  # firma entera blanca, sin sombra (manual de marca § 2)
+    fu = ImageFont.truetype(os.path.join(FUENTES, 'Inter-700.ttf'), 34)
+    d.rounded_rectangle((40, 150, W - 40, 1700), radius=44, outline=ROJO, width=6)
+    trozos = [('radar', NEGRO), ('balcarce', ROJO), ('.com', GRIS)]
+    w = sum(d.textlength(t, font=fu) for t, _ in trozos) + 100; h = 84; x0 = (W - w) / 2; caja = (x0, 1700 - h / 2, x0 + w, 1700 + h / 2)
+    sombra = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ImageDraw.Draw(sombra).rounded_rectangle(caja, radius=h / 2, fill=(0, 0, 0, 120))
+    img.alpha_composite(sombra.filter(ImageFilter.GaussianBlur(14))); d = ImageDraw.Draw(img)
+    d.rounded_rectangle(caja, radius=h / 2, fill=CREMA, outline=ROJO, width=3)
+    x = x0 + 50
+    for t, c in trozos: d.text((x, 1700), t, font=fu, fill=c, anchor='lm'); x += d.textlength(t, font=fu)
     img.save(ruta)
 
 def tramo(i, spec, tmp):
