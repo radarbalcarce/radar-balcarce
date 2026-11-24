@@ -348,7 +348,7 @@ async function archivoDeCommons(nombre, tituloDePagina, { json, bajar, ancho, in
   const titulo = sinEtiquetas(tituloDePagina);
   return {
     mime, bytes: bajada.bytes, ancho: info.thumbwidth ?? info.width, alto: info.thumbheight ?? info.height, titulo,
-    licencia, credito: creditoDeCommons({ autor: sinEtiquetas(meta.Artist?.value), licencia }), alt: `Imagen de «${titulo}»`, archivoDeOrigen: nombre,
+    licencia, credito: creditoDeCommons({ autor: sinEtiquetas(meta.Artist?.value), licencia }), alt: `Imagen de «${titulo.replace(/\.(jpe?g|png|webp|tiff?)$/i, '')}»`, archivoDeOrigen: nombre,
     paginaDeCommons: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(nombre.replace(/ /g, '_'))}`,
   };
 }
