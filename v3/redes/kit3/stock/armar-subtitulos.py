@@ -1,11 +1,12 @@
 # Subtítulos copiados del kit (kit.css #subs/.sg/.sw y kit.js): caja left 60 top 1090 ancho 880 alto 216, grupo abajo y centrado, Inter 700 88 (76 si >15 letras),
 # palabra visible desde que se dice, resaltada en rojo mientras se dice, el grupo entra con y 22→0 y escala 0,94→1 (back.out 2.2, 0,15 s).
-import json
+import json, os, sys
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-F="D:/BalcarDev/Radar Balcarce/reels/marca/fuentes/"
+F=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..","..","..","reels","marca","fuentes")+os.sep
 W,H,FPS=1080,1920,30
 P=json.load(open("grupos.json",encoding="utf8"))
-DUR=25.1; FIN=DUR-1.5
+DUR=float(sys.argv[1]) if len(sys.argv)>1 else 25.1; FIN=DUR-1.5  # python armar-subtitulos.py <duración total del video> (deja los cuadros en ./sf/)
+os.makedirs("sf",exist_ok=True)
 grupos={}
 for i,p in enumerate(P): grupos.setdefault(p["g"],[]).append(i)
 gk=sorted(grupos)

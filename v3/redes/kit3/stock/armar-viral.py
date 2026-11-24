@@ -1,7 +1,7 @@
 # Arma un reel vertical (1080 x 1920, 30 cuadros por segundo) con videos de afuera y NUESTRA marca, sin audio nuevo (la voz y los subtítulos se suman después).
 # Reglas (v3/redes/kit3/stock/LEEME.md): el video a pantalla completa y sin recortar lo que importa (si es horizontal va entero sobre su propio fondo desenfocado),
 # marco fino rojo, firma blanca chica arriba a la derecha SIN sombra, radarbalcarce.com en la abertura de abajo del marco, y el cierre real del kit (cierre-capa.mov).
-#   (MODO=llena python armar-viral.py ... para que llene la pantalla)
+#   (MODO=llena python armar-viral.py ... para que llene la pantalla; CUADRO=1 recorta del centro un cuadrado, 0.8 un 4:5, etc.: para videos muy anchos de cine 2,39:1, que si no quedan en una tira finita)
 #   python armar-viral.py <salida.mp4> <cierre-capa.mov> <video@inicio+duracion> [<video@inicio+duracion> ...]
 # Ejemplo: python armar-viral.py reel.mp4 D:/BalcarDev/RadarMedia/stock-kit3/cierre-capa.mov bruto/a.mp4@0+6.4 bruto/b.mp4@150+4.5
 import os, subprocess, sys, tempfile
@@ -11,6 +11,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 FUENTES = os.path.join(AQUI, '..', '..', '..', '..', 'reels', 'marca', 'fuentes')
 W, H, FPS = 1080, 1920, 30
 LLENA = os.environ.get('MODO') == 'llena'  # llena = el video ocupa toda la pantalla (recorta los costados de uno horizontal); si no, entero sobre su fondo desenfocado
+CUADRO = os.environ.get('CUADRO')  # relación ancho/alto del recorte central del video antes de ponerlo sobre el fondo (por defecto, sin recorte)
 ROJO, BLANCO = (199, 56, 28, 255), (255, 255, 255, 255)
 
 def marco(ruta):
@@ -32,7 +33,8 @@ def tramo(i, spec, tmp):
     if LLENA:
         filtro = f'[0:v]fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,format=yuv420p'
     else:
-        filtro = (f'[0:v]fps={FPS},split[a][b];[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=40:6,eq=brightness=-0.12[f];'
+        filtro = (f'[0:v]fps={FPS}' + (f',crop=ih*{CUADRO}:ih' if CUADRO else '') + ',split[a][b];'
+                  f'[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=40:6,eq=brightness=-0.12[f];'
                   f'[b]scale={W}:{H}:force_original_aspect_ratio=decrease[v];[f][v]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p')
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-ss', ini, '-t', dur, '-i', ruta, '-filter_complex', filtro, '-an', '-r', str(FPS), '-c:v', 'libx264', '-crf', '18', salida], check=True)
     return salida
