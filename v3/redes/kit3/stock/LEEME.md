@@ -21,3 +21,4 @@ Frescura y calidad de los virales (Hernán, 24/11/2026, caso Boca con la Copa):
 - Mejor la cuenta oficial del protagonista (X de Boca, etc.) que el video de un canal de noticias: los de TN eran tomas de baja calidad, a veces con su logo pegado.
 - No se usa un video con el logo de otro medio ni con una persona privada identificable (caso Colapinto, TN).
 - El buscador de virales tiene que ordenar por frescura y avisar la hora de la noticia.
+- Qué tema sirve (Hernán, 24/11/2026): sólo cosas argentinas o algo realmente relevante en el mundo. Un goleada de un Sub-17 de otro país, un concierto evacuado afuera o una pelea de un torneo menor «no son para nuestro diario». El buscador de virales filtra por esto antes de proponer.
