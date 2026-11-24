@@ -19,6 +19,7 @@ const nombreDelDia = (fecha) => new Date(`${fecha}T12:00:00-03:00`).toLocaleDate
 const esCodigoDeLluvia = (c) => Number.isFinite(c) && ((c >= 51 && c <= 67) || (c >= 80 && c <= 82));
 /** Un código de lluvia con menos de 1 mm en el día no es lluvia: el cielo de ahora (si no es de lluvia) o «parcialmente nublado» (2). */
 export function sinLluviaDeMentira(codigo, mm, codigoDeAhora = null) {
+  if ((codigo === 45 || codigo === 48) && Number.isFinite(codigoDeAhora) && codigoDeAhora !== 45 && codigoDeAhora !== 48 && codigoDeAhora < 95) return codigoDeAhora; // niebla sólo de madrugada: si ahora no hay, no es el cielo del día (24/11/2026)
   if (!esCodigoDeLluvia(codigo) || !(Number.isFinite(mm) && mm < 1)) return codigo;
   return Number.isFinite(codigoDeAhora) && !esCodigoDeLluvia(codigoDeAhora) && codigoDeAhora < 95 ? codigoDeAhora : 2;
 }

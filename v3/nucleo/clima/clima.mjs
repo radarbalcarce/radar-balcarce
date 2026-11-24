@@ -105,6 +105,7 @@ export function ventanasDeLluvia(horas) {
 
 /** Menos de 1 mm en el día no es «un día de lluvia» (Hernán, 23/11/2026). */
 export const MM_PARA_DECIR_LLUVIA = 1;
+const esNiebla = (c) => c === 45 || c === 48;
 const esCodigoDeLluvia = (c) => Number.isFinite(c) && ((c >= 51 && c <= 67) || (c >= 80 && c <= 82));
 
 /**
@@ -112,11 +113,24 @@ const esCodigoDeLluvia = (c) => Number.isFinite(c) && ((c >= 51 && c <= 67) || (
  * despejado. Si el código es de lluvia pero el día suma menos de 1 mm, se usa el cielo que más se repite de 8 a 20 sin contar las horas de lluvia.
  */
 export function cieloSinLluviaDeMentira(codigo, mm, horas = []) {
+  if (esNiebla(codigo)) return cieloSinNieblaDeMentira(codigo, horas);
   if (!esCodigoDeLluvia(codigo) || !(mm < MM_PARA_DECIR_LLUVIA)) return codigo;
   const cuenta = new Map();
   for (const h of horas) if (h.h >= 8 && h.h <= 20 && Number.isFinite(h.codigo) && !esCodigoDeLluvia(h.codigo) && h.codigo < 95) cuenta.set(h.codigo, (cuenta.get(h.codigo) || 0) + 1);
   const masVisto = [...cuenta.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0];
   return masVisto ?? 2; // sin horas: «parcialmente nublado», neutro
+}
+
+/**
+ * Lo mismo con la niebla (24/11/2026): el código del día es el PEOR, y una hora de niebla de madrugada hizo que la nota de las 7:30 dijera «jornada con niebla» en un día despejado.
+ * Si de 8 a 20 no hay ninguna hora con niebla, se usa el cielo que más se repite en esas horas.
+ */
+function cieloSinNieblaDeMentira(codigo, horas = []) {
+  const dia = horas.filter((h) => h.h >= 8 && h.h <= 20 && Number.isFinite(h.codigo));
+  if (!dia.length || dia.some((h) => esNiebla(h.codigo))) return codigo;
+  const cuenta = new Map();
+  for (const h of dia) if (h.codigo < 95) cuenta.set(h.codigo, (cuenta.get(h.codigo) || 0) + 1);
+  return [...cuenta.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] ?? codigo;
 }
 
 function resumenDeUnDia(fecha, horas, daily, k) {

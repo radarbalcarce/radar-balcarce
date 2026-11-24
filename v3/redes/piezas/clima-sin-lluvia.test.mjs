@@ -27,3 +27,12 @@ test('la nota del clima: llovizna con menos de 1 mm toma el cielo que más se re
   assert.equal(cieloSinLluviaDeMentira(61, 5, horas), 61);
   assert.equal(cieloSinLluviaDeMentira(51, 0.2, []), 2);
 });
+
+test('la niebla de madrugada no es el cielo del día (24/11/2026): sin niebla de 8 a 20, nota y reel usan el cielo del día', () => {
+  const horas = [{ h: 6, codigo: 45 }, { h: 9, codigo: 0 }, { h: 12, codigo: 0 }, { h: 15, codigo: 1 }, { h: 18, codigo: 0 }];
+  assert.equal(cieloSinLluviaDeMentira(45, 0, horas), 0);
+  assert.equal(cieloSinLluviaDeMentira(45, 0, [{ h: 9, codigo: 45 }, { h: 12, codigo: 0 }]), 45, 'con niebla de día, es niebla');
+  assert.equal(cieloSinLluviaDeMentira(45, 0, []), 45, 'sin horas no hay con qué corregir');
+  assert.equal(sinLluviaDeMentira(45, 0, 0), 0);
+  assert.equal(sinLluviaDeMentira(45, 0, 45), 45);
+});
