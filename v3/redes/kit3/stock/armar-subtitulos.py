@@ -5,7 +5,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 F=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..","..","..","reels","marca","fuentes")+os.sep
 W,H,FPS=1080,1920,30
 P=json.load(open("grupos.json",encoding="utf8"))
-DUR=float(sys.argv[1]) if len(sys.argv)>1 else 25.1; FIN=DUR-1.5  # python armar-subtitulos.py <duración total del video> (deja los cuadros en ./sf/)
+DUR=float(sys.argv[1]) if len(sys.argv)>1 else 25.1; FIN=DUR-1.5
+BASE=float(sys.argv[2]) if len(sys.argv)>2 else 1306  # borde de abajo de los carteles (1306 = el del kit; más abajo sobre un video a pantalla completa)  # python armar-subtitulos.py <duración total del video> (deja los cuadros en ./sf/)
 os.makedirs("sf",exist_ok=True)
 grupos={}
 for i,p in enumerate(P): grupos.setdefault(p["g"],[]).append(i)
@@ -34,7 +35,7 @@ def dibujar(t):
         k=backout(min(1,(t-a)/0.15)); dy=22*(1-k); sc=0.94+0.06*k
         capa=Image.new("RGBA",(W,H),(0,0,0,0)); dr=ImageDraw.Draw(capa)
         sh=Image.new("RGBA",(W,H),(0,0,0,0)); ds=ImageDraw.Draw(sh)
-        y=1306-alto
+        y=BASE-alto
         for ln in lineas:
             tot=sum(w for _,w in ln)+12*(len(ln)-1); x=60+(880-tot)/2
             for i,w in ln:
@@ -50,7 +51,7 @@ def dibujar(t):
             y+=lh+padb+2
         capa=Image.alpha_composite(sh.filter(ImageFilter.GaussianBlur(7)),capa)
         if k<1:
-            cx,cy=500,1306-alto/2
+            cx,cy=500,BASE-alto/2
             nw,nh=int(W*sc),int(H*sc); c2=capa.resize((nw,nh))
             capa=Image.new("RGBA",(W,H),(0,0,0,0)); capa.paste(c2,(int(cx-cx*sc),int(cy-cy*sc+dy)),c2)
         im=Image.alpha_composite(im,capa)
