@@ -15,3 +15,9 @@ Reglas para videos virales con nuestra marca (aprobadas el 22/11/2026, caso Scal
 - Si la noticia ya tiene nota publicada: sólo reel, enlazado a esa nota (sin nota nueva, sin historia, sin posteo).
 
 | `agrupar-palabras.mjs` + `armar-subtitulos.py` | Los subtítulos del kit para videos hechos afuera: agrupa con la MISMA regla del kit (`agruparEnCarteles` de `tiempos.mjs`) y dibuja cuadro por cuadro con el diseño de `kit.css` (#subs, .sg, .sw) y los tiempos de `kit.js`. | Primero los tiempos reales de cada palabra con Whisper (whisper.json), después `node agrupar-palabras.mjs` (deja grupos.json) y `python armar-subtitulos.py` (cuadros → subs-kit.mov). Hoy tienen rutas del caso Scaloni adentro: al reusar, cambiar las rutas de entrada. |
+
+Frescura y calidad de los virales (Hernán, 24/11/2026, caso Boca con la Copa):
+- Un reel viral sale dentro de las 12 horas de la noticia; pasado ese tiempo no se arma.
+- Mejor la cuenta oficial del protagonista (X de Boca, etc.) que el video de un canal de noticias: los de TN eran tomas de baja calidad, a veces con su logo pegado.
+- No se usa un video con el logo de otro medio ni con una persona privada identificable (caso Colapinto, TN).
+- El buscador de virales tiene que ordenar por frescura y avisar la hora de la noticia.
