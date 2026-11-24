@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { candidatas, elegirFoto, elegirFotoConMotivo } from './fotos.mjs';
+import { candidatas, elegirFoto, elegirFotoConMotivo, esDeFormaRara, medidasDeBytes } from './fotos.mjs';
 import { USER_AGENT } from '../leer/leer.mjs';
 import { medidasDeUrl } from '../leer/rss.mjs';
 
@@ -204,4 +204,29 @@ test('elegirFoto: un flyer o aviso publicitario de otro negocio se descarta y de
   // una fuente de Balcarce con un afiche de evento no se descarta (igual que la marca)
   const local = [{ medio: 'Radio Gabal (FM 104.1)', alcance: 'balcarce', imagenes: [img('https://gabal.com/afiche.jpg', 1200, 800)] }];
   assert.ok((await elegirFotoConMotivo(nota, local, { gemini: { texto: async () => flyer }, fetch: async () => respuestaImagen(), paginas: false })).foto);
+});
+
+// 24/11/2026: la nota de la pirotecnia salió con «ENCABEZADO-2.png» (un degradado de 1600 x 218 del sitio de la Municipalidad) como foto: sin medidas en la fuente, nada lo frenaba.
+const pngDe = (ancho, alto) => { const b = Buffer.alloc(40); Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b); b.write('IHDR', 12, 'latin1'); b.writeUInt32BE(ancho, 16); b.writeUInt32BE(alto, 20); return b; };
+
+test('medidasDeBytes lee un PNG y una franja se reconoce como forma rara', () => {
+  assert.deepEqual(medidasDeBytes(pngDe(1600, 218)), { ancho: 1600, alto: 218 });
+  assert.equal(esDeFormaRara(1600, 218), true);
+  assert.equal(esDeFormaRara(1600, 900), false);
+  assert.equal(esDeFormaRara(null, null), false);
+  assert.equal(medidasDeBytes(Buffer.from([1, 2, 3])), null);
+});
+
+test('un encabezado de sitio no es foto: se descarta por el nombre y, sin nombre, por sus medidas reales', async () => {
+  const arts = [{ medio: 'Municipalidad', imagenes: [img('https://m.gob.ar/wp-content/ENCABEZADO-2.png')] }];
+  assert.deepEqual(candidatas(arts), []);
+  const arts2 = [{ medio: 'Municipalidad', imagenes: [img('https://m.gob.ar/uploads/cinta.png'), img('https://m.gob.ar/uploads/foto-real.jpg')] }];
+  const respuestas = { 'https://m.gob.ar/uploads/cinta.png': pngDe(1600, 218), 'https://m.gob.ar/uploads/foto-real.jpg': pngDe(1200, 800) };
+  const fetchFalso = async (url) => ({ ok: true, headers: { get: (h) => (h === 'content-type' ? 'image/png' : null) }, arrayBuffer: async () => respuestas[url].buffer.slice(respuestas[url].byteOffset, respuestas[url].byteOffset + respuestas[url].length) });
+  const vistas = [];
+  const gemini = { texto: async (_p, o) => { vistas.push(o.imagenes.length); return { aviso_publicitario: false, marca_de_agua_o_otro_medio: false, menor_o_victima: false, es_de_esta_noticia: 'si' }; } };
+  const r = await elegirFotoConMotivo(nota, arts2, { gemini, fetch: fetchFalso, paginas: false });
+  assert.equal(r.foto.url, 'https://m.gob.ar/uploads/foto-real.jpg');
+  assert.equal(r.foto.ancho, 1200);
+  assert.equal(vistas.length, 1, 'la franja ni siquiera llegó a la visión');
 });

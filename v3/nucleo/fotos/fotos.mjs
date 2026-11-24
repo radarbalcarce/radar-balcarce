@@ -20,7 +20,7 @@ export const MAX_ERRORES_DE_VISION = 2; // dos fallos de Gemini seguidos y se co
 const TOPE_MS_PAGINA = 8000;
 const TOPE_BYTES_PAGINA = 2_000_000;
 const TIPOS = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const NOMBRES_DE_PLACA = /(logo|placeholder|default|avatar|icon|banner)/i;
+const NOMBRES_DE_PLACA = /(logo|placeholder|default|avatar|icon|banner|encabezado|header|cabecera|membrete)/i; // 24/11/2026: «ENCABEZADO-2.png» (el degradado del sitio de la Municipalidad) ilustró la nota de la pirotecnia
 const MINIATURA_WP = /-(\d{2,4})x(\d{2,4})(\.(?:jpe?g|png|webp))(\?.*)?$/i; // foto-300x200.jpg -> foto.jpg (WordPress)
 
 /** Por qué una nota quedó sin foto (se guarda en `verificacion.fotoMotivo` de la nota para poder medirlo). */
@@ -84,6 +84,33 @@ export function candidatas(articulos) {
   return analizarCandidatas(articulos).lista;
 }
 
+/** Ancho y alto de una imagen mirando sólo sus primeros bytes (PNG, JPEG, WebP); null si no se puede leer. Puro. */
+export function medidasDeBytes(b) {
+  try {
+    if (b.length > 24 && b[0] === 0x89 && b[1] === 0x50) return { ancho: b.readUInt32BE(16), alto: b.readUInt32BE(20) };
+    if (b.length > 4 && b[0] === 0xff && b[1] === 0xd8) {
+      let i = 2;
+      while (i + 9 < b.length) {
+        if (b[i] !== 0xff) { i += 1; continue; }
+        const m = b[i + 1];
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { alto: b.readUInt16BE(i + 5), ancho: b.readUInt16BE(i + 7) };
+        i += 2 + b.readUInt16BE(i + 2);
+      }
+      return null;
+    }
+    if (b.length > 30 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') {
+      const t = b.toString('latin1', 12, 16);
+      if (t === 'VP8X') return { ancho: 1 + b.readUIntLE(24, 3), alto: 1 + b.readUIntLE(27, 3) };
+      if (t === 'VP8 ') return { ancho: b.readUInt16LE(26) & 0x3fff, alto: b.readUInt16LE(28) & 0x3fff };
+      if (t === 'VP8L') { const v = b.readUInt32LE(21); return { ancho: (v & 0x3fff) + 1, alto: ((v >> 14) & 0x3fff) + 1 }; }
+    }
+  } catch { /* sin medidas */ }
+  return null;
+}
+
+/** Una franja o un cartel altísimo no es una foto de la nota (el mismo corte que en analizarCandidatas, pero con las medidas reales de lo que se bajó). */
+export const esDeFormaRara = (ancho, alto) => !!(ancho && alto && (ancho / alto > 2.2 || alto > ancho * 1.3));
+
 async function bajar(url, fetchFn) {
   // Con el agente del núcleo: Clarín y otros rechazan los pedidos de imagen sin User-Agent (10/11, caso del Papa: la nota quedó ilustrada por eso).
   const res = await fetchFn(url, { headers: { 'user-agent': USER_AGENT, accept: 'image/*,*/*;q=0.5' } });
@@ -94,7 +121,8 @@ async function bajar(url, fetchFn) {
   if (largo && largo > TOPE_BYTES) return null;
   const bytes = Buffer.from(await res.arrayBuffer());
   if (bytes.length > TOPE_BYTES) return null;
-  return { mime, base64: bytes.toString('base64') };
+  const m = medidasDeBytes(bytes);
+  return { mime, base64: bytes.toString('base64'), ancho: m?.ancho ?? null, alto: m?.alto ?? null };
 }
 
 // Las imágenes (og:image, twitter:image) de las páginas de las fuentes. Una página que no llega se ignora. Devuelve [{ medio, imagenes }].
@@ -138,6 +166,7 @@ export async function elegirFotoConMotivo(nota, articulos, { gemini, fetch: fetc
       try { imagen = await bajar(c.url, fetchFn); } catch { imagen = null; }
       if (!imagen) continue;
       est.bajadas += 1;
+      if (esDeFormaRara(imagen.ancho, imagen.alto)) { est.formas += 1; continue; } // 24/11/2026: sin medidas en la fuente, un encabezado de 1600 x 218 pasó la visión y quedó de foto
       let r;
       try {
         r = await gemini.texto(PREGUNTA.replace('{titulo}', nota.titulo ?? ''), { json: true, imagenes: [imagen] });
@@ -155,7 +184,7 @@ export async function elegirFotoConMotivo(nota, articulos, { gemini, fetch: fetc
       if (r?.marca_de_agua_o_otro_medio === true && !c.local) { est.marca += 1; continue; }
       if (r?.menor_o_victima === true) { est.menor += 1; continue; }
       if (r?.es_de_esta_noticia === 'no') { est.noEs += 1; continue; }
-      return { url: c.url, credito: `Foto: ${c.medio}`, alt: altDeLaFicha(nota), ancho: c.ancho, alto: c.alto };
+      return { url: c.url, credito: `Foto: ${c.medio}`, alt: altDeLaFicha(nota), ancho: c.ancho ?? imagen.ancho ?? null, alto: c.alto ?? imagen.alto ?? null };
     }
     return null;
   }
