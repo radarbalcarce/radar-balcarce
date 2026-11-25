@@ -45,13 +45,13 @@ el segundo 3 queda fija, hasta el final, la franja ámbar «Auspicia · comercio
 crédito, sección en su color, «1 de 3», rayitas, titular entero: la letra se achica hasta un mínimo y, si no entra, su forma completa más corta; nunca «…»: `../REGLAS.md` § 22) y la lista otra vez al final (3 s, «Todo en Radar Balcarce punto com»). La voz alterna (locutor de mañana y noche, locutora de tarde).
 **Lo de Balcarce va primero y tiene que haber al menos una nota de Balcarce** (si no, no se arma). Sin música.
 
-**Efeméride («Un día como hoy»)** — video 9:16, **de 15 a 40 s según la voz**, voz de la locutora (Hernán, 20/11: «cuenta sólo una cosa»). **Una escena por cada hecho que dice la voz:** el principal y todos los «además» del día (hasta 3), cada uno con su año grande (o «HOY» si no tiene año), su texto corto y su foto de Commons (elegida de antemano, la de Wikipedia o la búsqueda estricta). Un hecho sin foto no sale en la pieza (REGLAS § 27); sin foto el principal, la pieza no sale y se avisa. La voz dice «También, en …», «En …» y «Además, …»; el armador (`armarEfemeride`) recorta «además» desde el final si no entran en `EFEMERIDE.maximo` (40 s, ~95 palabras) y la voz tampoco los dice: no puede decir algo que no se ve. Nunca la foto de un menor ni de una víctima.
+**Efeméride («Un día como hoy»)** — video 9:16, **de 15 a 40 s según la voz**, voz del locutor (desde el 25/11/2026 las voces se alternan en el día; Hernán, 20/11: «cuenta sólo una cosa»). **Una escena por cada hecho que dice la voz:** el principal y todos los «además» del día (hasta 3), cada uno con su año grande (o «HOY» si no tiene año), su texto corto y su foto de Commons (elegida de antemano, la de Wikipedia o la búsqueda estricta). Un hecho sin foto no sale en la pieza (REGLAS § 27); sin foto el principal, la pieza no sale y se avisa. La voz dice «También, en …», «En …» y «Además, …»; el armador (`armarEfemeride`) recorta «además» desde el final si no entran en `EFEMERIDE.maximo` (40 s, ~95 palabras) y la voz tampoco los dice: no puede decir algo que no se ve. Nunca la foto de un menor ni de una víctima.
 
 **Nota de Balcarce o nacional (reel)** — video 9:16, **25 s**: tres placas del repaso (8, 8,5 y 8,5 s): la primera con el titular y la foto, y dos con el hecho en frases (el titular de cada una es esa frase), cada una con su
 crédito abajo. El rótulo es «Noticia de Balcarce» o «Noticia del día» y el color es **el de la sección de la nota**. La voz arranca con un gancho de 8 palabras o menos y cierra «La nota completa, en Radar Balcarce punto com».
 (Hoy no hay reel de una sola nota: se basó en el de la nota propia de Halloween.)
 
-**Nota propia (la que manda Hernán)** — video 9:16, **como salió la de Halloween**: rótulo «Nota de Radar Balcarce», una placa por foto (**de 1 a 3: la de portada y las de adentro**), con el titular de la nota en la primera y una frase en cada
+**Nota propia (la que manda Hernán)** — video 9:16, **como salió la de Halloween**: rótulo «Nota de Radar Balcarce», una placa por foto (**de 1 a 5: la de portada y las de adentro**; hasta 5 desde el 25/11/2026), con el titular de la nota en la primera y una frase en cada
 una, el crédito de la foto y, **a la derecha de la fila del crédito, «Por Hernán Accomo»** (el único retoque). Con una foto dura 14 s, con dos 22 y con tres 30 (nunca más de 35). **Lleva la sección que le corresponde**,
 no «Nota propia». Cierra con la voz: «La nota completa, con todas las fotos, en Radar Balcarce punto com». Nada sale sin el «ok» de Hernán (`requiereOkDeHernan`).
 
@@ -66,7 +66,7 @@ y el botón del sitio. Hacen falta 3 fotos o más; no se rellena para llegar. To
 **Farmacia de turno** — video 9:16, **14 s** (hasta 20 si con tres fichas la voz es más larga), voz del locutor. La escena de hoy: la cruz verde que late, una ficha por farmacia (de 1 a 3; con más la pieza falla: `../REGLAS.md` § 23) con la dirección **escrita y dicha sin «N°»** («Calle 17, 537») y su teléfono, y la franja verde «De turno hasta mañana a las 8:30».
 Color de Farmacias.
 
-**Participá** — video 9:16, **18 s**, voz alterna. La escena de hoy: la pregunta grande, la franja verde del WhatsApp con el número **2266 51-1612** que se tipea (la voz lo dice dígito por dígito), el sobre con el mail y los dos pies.
+**Participá** — video 9:16, **18 s**, voz de la locutora (desde el 25/11/2026). La escena de hoy: la pregunta grande, la franja verde del WhatsApp con el número **2266 51-1612** que se tipea (la voz lo dice dígito por dígito), el sobre con el mail y los dos pies.
 Las cuatro variantes de hoy (noticia, evento, reclamo, nota) y una quinta, «¿qué querés que contemos?», con el mismo formato. Las fotos de la gente: todavía no (Hernán: después).
 
 **Imagen de enlace (X, Threads, Bluesky)** — imagen 1080 × 565 (1,91:1; se ve completa también en 16:9 y 2:1): la foto a la izquierda, la sección, el titular y la firma a la derecha. Legible aunque se vea chica.
@@ -86,7 +86,7 @@ Las cuatro variantes de hoy (noticia, evento, reclamo, nota) y una quinta, «¿q
 ## 4. Cómo se prueba
 
 `node --test "v3/redes/piezas/*.test.mjs"` (sin red ni archivos). Miran: las escenas y las duraciones de cada pieza, que el guion entre en el presupuesto de voz, los saludos según la hora, la sección de la nota
-propia y su firma, el auspicio al inicio con su franja desde el segundo 3 (y que antes sea idéntico al clima de hoy), el máximo de 3 notas del repaso, de 1 a 3 fotos en la nota propia y la zona segura relajada
+propia y su firma, el auspicio al inicio con su franja desde el segundo 3 (y que antes sea idéntico al clima de hoy), el máximo de 3 notas del repaso, de 1 a 5 fotos en la nota propia y la zona segura relajada
 (ningún texto pasa de la fila 1670).
 Para ver cómo quedan: `node v3/redes/piezas/ejemplos.mjs` (ver el comando y las opciones al principio del archivo).
 

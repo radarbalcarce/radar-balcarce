@@ -6,7 +6,7 @@ El kit sólo cambia **cómo se dibuja el video**: HyperFrames (HTML + GSAP, dibu
 
 ## Qué piezas dibuja
 
-Clima de la mañana y de la noche (también con auspicio), repaso (mañana, tarde y noche), efeméride, farmacias (de 1 a 3), reel de una nota de Balcarce y nota propia (de 1 a 3 fotos). «Participá» (las cuatro convocatorias, ver «Participá» más abajo) está en el kit, pero sus filas siguen en pausa.
+Clima de la mañana y de la noche (también con auspicio), repaso (mañana, tarde y noche), efeméride, farmacias (de 1 a 3), reel de una nota de Balcarce y nota propia (de 1 a 5 fotos desde el 25/11/2026; `FOTOS_MAXIMO = 5` en `variables.mjs:57`). «Participá» (las cuatro convocatorias, ver «Participá» más abajo) está en el kit, pero sus filas siguen en pausa.
 Cualquier otra pieza sale con el dibujo de siempre aunque el kit esté prendido.
 
 ## Lo que hace, en palabras de una persona

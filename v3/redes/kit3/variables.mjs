@@ -54,7 +54,7 @@ export const FOTOS_DE_PARTICIPA = Object.freeze({
 /** Las de «¿Viste algo?» (nombre de antes). */
 export const FOTOS_PARTICIPA = FOTOS_DE_PARTICIPA.viste;
 /** El tope de fotos por pieza de nota. */
-export const FOTOS_MAXIMO = 3;
+export const FOTOS_MAXIMO = 5; // nota propia: hasta 5 fotos desde el 25/11/2026 (Hernán; el armador, piezas/variables.mjs NOTA_PROPIA, dice lo mismo)
 /** Los colores de la marca para las piezas sin sección. */
 export const MARCA = Object.freeze({ tinta: '#14161A', papel: '#FAF8F3', rojo: '#C7381C', azulClima: '#3F5A8C', verde: '#13804A', ambar: '#E8A33C' });
 
