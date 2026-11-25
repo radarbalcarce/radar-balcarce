@@ -1,0 +1,91 @@
+{
+  "_borrador": "BORRADOR SIN PUBLICAR (25/11/2026). Armado con el comunicado y el flyer de la EEPA N.º 701 (sección CIC 1) que pasó Hernán. No la encontramos en otros medios locales. Portada: placa propia de Radar (sin foto de la charla). Firma Radar Balcarce. Redes: posteo + reel clásico con locutora, sin historia. Pendiente OK de Hernán.",
+  "id": "rdiab30",
+  "titulo": "Diabetes tipo 2: charla abierta con especialistas el lunes en el CIC 1",
+  "bajada": "La organiza la Escuela de Adultos N.º 701. Una diabetóloga y un endocrinólogo van a responder cómo saber si hay riesgo, cómo detectarla y cómo prevenirla.",
+  "seccion": "Salud",
+  "firma": "Radar Balcarce",
+  "enDosLineas": "La sección CIC 1 de la Escuela de Educación Primaria de Adultos N.º 701 invita a una charla sobre diabetes tipo 2 el lunes 30 de noviembre a las 17 en el CIC 1 (calle 20 esquina 3). Responden la diabetóloga Cristela Ruderman y el endocrinólogo Guillermo Alzueta.",
+  "ficha": {
+    "que": "Charla «Diabetes tipo 2: ¡Preguntas que nos hacemos todos!», abierta a la comunidad",
+    "quien": "Escuela de Educación Primaria de Adultos N.º 701, sección CIC 1, con la Dra. Cristela Ruderman (diabetóloga) y el Dr. Guillermo Alzueta (endocrinólogo)",
+    "donde": "CIC 1, calle 20 esquina 3, Balcarce",
+    "cuando": "Lunes 30 de noviembre de 2026, a las 17",
+    "numeros": [
+      {
+        "valor": "12,7 %",
+        "unidad": "de los adultos",
+        "que": " en la Argentina dijo tener diabetes o glucemia elevada (Encuesta Nacional de Factores de Riesgo 2018)"
+      }
+    ],
+    "faltaSaber": [],
+    "faltaSaberSelectivo": true
+  },
+  "cuerpo": [
+    "En el marco del Mes de Concientización sobre la Diabetes, la sección CIC 1 de la Escuela de Educación Primaria de Adultos N.º 701 invita a toda la comunidad a la charla «Diabetes tipo 2: ¡Preguntas que nos hacemos todos!». Será el lunes 30 de noviembre a las 17 en el CIC 1, en calle 20 esquina 3.",
+    "Van a responder las dudas la doctora Cristela Ruderman, médica diabetóloga, y el doctor Guillermo Alzueta, médico endocrinólogo. La charla gira alrededor de tres preguntas: cómo saber si una persona está en riesgo de tener diabetes, cómo se detecta y qué hábitos ayudan a prevenirla.",
+    "La propuesta nació en la escuela, donde algunos estudiantes conviven con la enfermedad, y se organiza junto con el Centro Integrador Comunitario. «Porque una comunidad informada es una comunidad que puede cuidarse mejor», resumieron desde la institución, que invitó a familias, estudiantes y vecinos a sumarse.",
+    "El tema no es menor: según la 4.ª Encuesta Nacional de Factores de Riesgo, de 2018, el 12,7 % de los adultos de la Argentina dijo tener diabetes o glucemia elevada. En 2005 eran el 8,4 %."
+  ],
+  "fuentes": [
+    {
+      "medio": "Comunicado y flyer de la EEPA N.º 701, sección CIC 1",
+      "url": "https://radarbalcarce.com/fotos-notas/diabetes-charla-flyer.jpg"
+    },
+    {
+      "medio": "INDEC y Ministerio de Salud: 4.ª Encuesta Nacional de Factores de Riesgo 2018, resultados definitivos",
+      "url": "https://www.indec.gob.ar/ftp/cuadros/publicaciones/enfr_2018_resultados_definitivos.pdf"
+    }
+  ],
+  "foto": {
+    "url": "https://radarbalcarce.com/fotos-notas/diabetes-charla-portada.jpg",
+    "alt": "Placa de Radar Balcarce: Diabetes tipo 2, charla abierta a la comunidad, lunes 30 de noviembre a las 17 en el CIC 1",
+    "credito": "Gráfico: Radar Balcarce",
+    "ancho": 1600,
+    "alto": 900,
+    "esPlaca": false
+  },
+  "fotosEnCuerpo": [
+    {
+      "url": "https://radarbalcarce.com/fotos-notas/diabetes-charla-flyer.jpg",
+      "alt": "Flyer de la charla «Diabetes tipo 2: ¡Preguntas que nos hacemos todos!» de la EEPA N.º 701, con la fecha, el lugar y los dos médicos",
+      "credito": "Imagen: EEPA N.º 701",
+      "ancho": 1200,
+      "alto": 1311,
+      "despuesDe": 2
+    }
+  ],
+  "redes": {
+    "lista": [
+      "posteo",
+      "reel"
+    ],
+    "forzada": false,
+    "voz": "locutora"
+  },
+  "estado": "borrador",
+  "grafico": {
+    "tipo": "barras",
+    "titulo": "Adultos con diabetes o glucemia elevada en la Argentina",
+    "unidad": "%",
+    "fuente": "Encuesta Nacional de Factores de Riesgo (INDEC y Ministerio de Salud), autorreporte",
+    "datos": [
+      {
+        "etiqueta": "2005",
+        "valor": 8.4
+      },
+      {
+        "etiqueta": "2009",
+        "valor": 9.6
+      },
+      {
+        "etiqueta": "2013",
+        "valor": 9.8
+      },
+      {
+        "etiqueta": "2018",
+        "valor": 12.7
+      }
+    ]
+  }
+}
