@@ -14,7 +14,7 @@ function tapa(K, S) {
   const im = new Image(); im.src = f.src;
   im.style.cssText = 'position:absolute;max-width:none;left:' + ((1080 - iw) / 2) + 'px;top:0px;width:' + iw + 'px;height:' + ih + 'px';
   caja.appendChild(im);
-  K.div(T, '', 'position:absolute;left:60px;top:91px;height:58px;padding:0 24px;display:flex;align-items:center;background:' + D.color + ';color:#fff;font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;border-radius:4px', 'Balcarce');
+  K.div(T, '', 'position:absolute;left:60px;top:315px;height:58px;padding:0 24px;display:flex;align-items:center;background:' + D.color + ';color:#fff;font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;border-radius:4px', 'Balcarce');
   K.div(T, '', 'position:absolute;left:60px;top:1208px;width:120px;height:8px;background:' + ROJO);
   const tam = K.fitBox(D.tapa.titulo, 960, 290, 116, 60, 1.04, 0.56);
   const t = K.div(T, '', 'position:absolute;left:60px;top:1236px;width:960px;' + SERIF + 'font-size:' + tam + 'px;line-height:1.04;color:#FAF8F3;text-wrap:balance', '');

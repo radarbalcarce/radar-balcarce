@@ -9,7 +9,7 @@ function tapa(K, S) {
   K.div(T, '', 'position:absolute;inset:0;background:#14161A');
   const nf = N.find((x) => x.foto);
   const PT = K.fotoEstatica(T, planoDe(nf ? nf.foto : null, { off: 240, maxH: 900, minH: 900 })).PTt; // la foto arranca en la fila 240: la grilla (285-1635) no le corta la cabeza
-  K.div(T, '', 'position:absolute;left:60px;top:91px;height:58px;padding:0 24px;display:flex;align-items:center;background:' + ROJO + ';color:#fff;font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;border-radius:4px;white-space:nowrap', 'Repaso · ' + D.momentoTexto);
+  K.div(T, '', 'position:absolute;left:60px;top:315px;height:58px;padding:0 24px;display:flex;align-items:center;background:' + ROJO + ';color:#fff;font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;border-radius:4px;white-space:nowrap', 'Repaso · ' + D.momentoTexto);
   K.div(T, '', 'position:absolute;left:60px;top:' + (PT + 28) + 'px;font-family:SS4;font-weight:900;font-size:' + K.fit(D.titulo, 960, 84, 56, 0.5) + 'px;line-height:1;color:#FAF8F3;white-space:nowrap', D.titulo);
   // la lista: la letra más grande que deje los tres titulares enteros entre el título y la fila 1530
   const LT = PT + 130;

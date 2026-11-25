@@ -20,7 +20,7 @@ function tapa(K, S) {
   const em = EM(K, String(D.anio));
   velo(K, T, PT);
   K.div(T, '', AN(em) + 'top:' + anioTop(em, PT) + 'px', String(D.anio));
-  K.div(T, '', 'position:absolute;left:60px;top:91px;height:58px;padding:0 24px;display:flex;align-items:center;background:' + ROJO + ';color:#fff;font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;border-radius:4px;z-index:6;white-space:nowrap', D.rotulo);
+  K.div(T, '', 'position:absolute;left:60px;top:315px;height:58px;padding:0 24px;display:flex;align-items:center;background:' + ROJO + ';color:#fff;font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;border-radius:4px;z-index:6;white-space:nowrap', D.rotulo);
   const tam = K.fitBox(D.titulo, 960, 110, 54, 34, 1.12, 0.62);
   const t = K.div(T, '', 'position:absolute;left:60px;top:' + TIT + 'px;width:960px;font-weight:700;font-size:' + tam + 'px;line-height:1.12;letter-spacing:.01em;text-transform:uppercase;color:' + TINTA + ';z-index:6;text-wrap:balance', '');
   t.textContent = D.titulo;

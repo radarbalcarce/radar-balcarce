@@ -44,7 +44,7 @@ const mostrar = (K, el, t) => { K.TL.set(el, { autoAlpha: 0 }, 0); K.TL.set(el, 
 function marco(K, T, D) {
   K.div(T, '', 'position:absolute;left:0;top:0;width:1080px;height:240px;background:' + TINTA);
   K.div(T, '', 'position:absolute;left:0;top:1525px;width:1080px;height:395px;background:' + TINTA + ';z-index:7');
-  K.div(T, '', 'position:absolute;left:60px;top:91px;height:58px;padding:0 24px;display:flex;align-items:center;background:' + D.chipBg + ';color:' + D.chipFg + ';font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;border-radius:4px;white-space:nowrap;z-index:8', D.chip);
+  K.div(T, '', 'position:absolute;left:60px;top:315px;height:58px;padding:0 24px;display:flex;align-items:center;background:' + D.chipBg + ';color:' + D.chipFg + ';font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;border-radius:4px;white-space:nowrap;z-index:8', D.chip);
 }
 
 /* ================================================================ el cierre de contacto (igual en todas): WhatsApp con el número que se tipea, mail y «es tu espacio» (o la frase de cierre de la variante) */

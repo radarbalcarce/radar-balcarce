@@ -7,7 +7,7 @@ function tapa(K, S) {
   const T = K.TAPA, D = S.datos, X = D.tapa, f = X.foto;
   K.div(T, '', 'position:absolute;inset:0;background:#14161A');
   const PT = K.fotoEstatica(T, planoDe(f, { off: 240, maxH: 1000, minH: 900 })).PTt; // la foto arranca en la fila 240: la grilla (285-1635) no le corta la cabeza
-  K.div(T, '', 'position:absolute;left:60px;top:91px;height:58px;padding:0 24px;display:flex;align-items:center;background:' + D.color + ';color:#fff;font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;border-radius:4px', D.seccion);
+  K.div(T, '', 'position:absolute;left:60px;top:315px;height:58px;padding:0 24px;display:flex;align-items:center;background:' + D.color + ';color:#fff;font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;border-radius:4px', D.seccion);
   const tam = K.fitBox(X.titulo, 960, 1530 - PT - 35, 88, 48, 1.06, 0.56);
   const t = K.div(T, '', 'position:absolute;left:60px;top:' + (PT + 35) + 'px;width:960px;font-family:SS4;font-weight:900;font-size:' + tam + 'px;line-height:1.06;color:#FAF8F3;text-shadow:0 4px 24px rgba(0,0,0,.5);text-wrap:balance', '');
   t.textContent = X.titulo;

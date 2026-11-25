@@ -10,7 +10,7 @@ function tapa(K, S) {
   const T = K.TAPA, D = S.datos, p = D.principal;
   K.div(T, '', 'position:absolute;inset:0;background:#14161A');
   const PT = K.fotoEstatica(T, planoDe(D.foto, { off: 240, maxH: 700, minH: 620, fijoEscena: FOTO_ESCENA })).PTt;
-  K.div(T, '', 'position:absolute;left:60px;top:91px;height:58px;padding:0 24px;display:flex;align-items:center;background:' + D.color + ';color:#fff;font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;border-radius:4px;white-space:nowrap', D.seccion + ' · El número del día');
+  K.div(T, '', 'position:absolute;left:60px;top:315px;height:58px;padding:0 24px;display:flex;align-items:center;background:' + D.color + ';color:#fff;font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;border-radius:4px;white-space:nowrap', D.seccion + ' · El número del día');
   const num = textoDe(p, p.pre, p.suf);
   const tam = K.fit(num, 900, 190, 96, 0.6);
   K.div(T, '', 'position:absolute;left:56px;top:' + (PT + 14) + 'px;font-weight:700;font-size:' + tam + 'px;line-height:1;letter-spacing:-.04em;color:' + D.acento + ';white-space:nowrap;font-variant-numeric:tabular-nums', num);

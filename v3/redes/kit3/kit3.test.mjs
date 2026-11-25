@@ -273,15 +273,16 @@ test('kit/kit.js es JavaScript válido (un error de sintaxis deja el video en bl
   for (const f of plantillas) assert.doesNotThrow(() => new Function(fs.readFileSync(path.join(AQUI, 'plantillas', f), 'utf8').replace(/export default/g, 'return')), f);
 });
 
-test('tapas: filas 0-240 son una banda lisa, la foto empieza en la fila 240 sin recorte por arriba y el rótulo va en la banda', () => {
+test('tapas: la foto empieza en la fila 240 sin recorte por arriba y el rótulo va en la fila 315, dentro de lo que muestra la grilla de Instagram (285-1635; 24/11), como en clima, farmacia, útiles y feriado', () => {
   const kit = fs.readFileSync(path.join(AQUI, 'kit', 'kit.js'), 'utf8');
   const a = kit.indexOf('function fotoEstatica');
   const cuerpo = kit.slice(a, kit.indexOf('const fx = {', a));
   assert.ok(cuerpo.includes('top: off, width: t.iw'), 'la foto arranca en la fila off (240), pegada arriba, recortando sólo por abajo');
-  for (const f of ['repaso.js', 'nota.js', 'efemeride.js']) {
+  for (const f of ['repaso.js', 'nota.js', 'efemeride.js', 'numero.js', 'participa.js', 'opinion.js', 'aniversario.js']) {
     const fuente = fs.readFileSync(path.join(AQUI, 'plantillas', f), 'utf8');
-    assert.match(fuente, /left:60px;top:91px;height:58px/, `${f}: el rótulo va centrado en la banda (filas 0-240)`);
+    assert.match(fuente, /K\.div\(T, '', 'position:absolute;left:60px;top:315px;height:58px/, `${f}: el rótulo de la tapa va en la fila 315, visible en la grilla`);
+    assert.doesNotMatch(fuente, /K\.div\(T, '', 'position:absolute;left:60px;top:91px/, `${f}: el rótulo de la tapa ya no va en la fila 91 (la grilla lo corta)`);
     assert.doesNotMatch(fuente, /height:420px;background:linear-gradient/, `${f}: sin velo oscuro sobre la parte alta de la foto`);
-    assert.match(fuente, /off: 240/, f);
+    if (['repaso.js', 'nota.js', 'efemeride.js'].includes(f)) assert.match(fuente, /off: 240/, f);
   }
 });

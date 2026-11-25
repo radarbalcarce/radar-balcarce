@@ -14,7 +14,7 @@ function tapa(K, S) {
   K.div(T, '', 'position:absolute;inset:0;background:' + fondo);
   const PT = K.fotoEstatica(T, planoDe(D.fotoTapa, { off: 240, maxH: 760, minH: 700, fijoEscena: FOTO, panel: fondo })).PTt;
   K.div(T, '', 'position:absolute;left:0;top:' + (PT - 6) + 'px;width:1080px;height:6px;background:' + oro);
-  K.div(T, '', 'position:absolute;left:60px;top:91px;height:58px;padding:0 24px;display:flex;align-items:center;background:' + oro + ';color:#14161A;font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;border-radius:4px;white-space:nowrap', D.rotulo);
+  K.div(T, '', 'position:absolute;left:60px;top:315px;height:58px;padding:0 24px;display:flex;align-items:center;background:' + oro + ';color:#14161A;font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;border-radius:4px;white-space:nowrap', D.rotulo);
   const tam = K.fit(D.numero, 520, 420, 220, 0.62), y = PT + 4;
   K.div(T, '', 'position:absolute;left:52px;top:' + y + 'px;font-weight:700;font-size:' + tam + 'px;line-height:1;letter-spacing:-.04em;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum" 1,"tnum" 1;' + GRADIENTE(cham, oro), D.numero);
   const xs = 60 + Math.round(String(D.numero).length * tam * 0.66) + 24;
