@@ -1,7 +1,7 @@
 # Arma el cierre del kit 3.0 como capa transparente (1080 x 1920, 30 cuadros por segundo, 1,5 s) para ponerla ENCIMA de los últimos 1,5 s de un video hecho fuera del kit
 # (videos virales, reels a mano). Copia exacta de kit/kit.js (líneas 264-268) y kit/kit.css (#cierre): cortina de papel que sube desde abajo (0,4 s, power3.inOut), la firma
 # «Radar Balcarce» que sube y aparece (desde 0,25 s, 0,5 s, power4.out), la raya que crece hasta 560 px (desde 0,45 s, 0,45 s, power3.out) y radarbalcarce.com (desde 0,6 s, 0,35 s).
-# Si cambia el cierre en kit.js o kit.css, se cambia acá también.
+# Si cambia el cierre en kit.js o kit.css, se cambia acá también: una prueba (kit3.test.mjs, «el cierre de los virales…») falla si no coinciden.
 #   python v3/redes/kit3/stock/armar-cierre.py <carpeta de salida>      → deja cierre-capa.mov (PNG con transparencia)
 import os, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont

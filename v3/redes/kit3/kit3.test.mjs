@@ -220,11 +220,26 @@ test('las fotos de una pieza miden todas lo mismo y el titular termina antes de 
   }
 });
 
-test('el cierre del repaso no repite las tres noticias: queda la última foto con la firma de la marca', () => {
+test('el cierre del repaso es sólo el común del kit: no repite las noticias ni la firma sobre la última foto (24/11)', () => {
   const fuente = fs.readFileSync(path.join(AQUI, 'plantillas', 'repaso.js'), 'utf8');
   assert.doesNotMatch(fuente, /Todo en<|'Todo en'/, 'sin la placa «Todo en Radar Balcarce»');
   assert.doesNotMatch(fuente, /src: null, t0: tFin/, 'sin la placa de cierre que reemplazaba a la foto');
-  assert.match(fuente, /radarbalcarce\.com/);
+  assert.doesNotMatch(fuente, /'radarbalcarce\.com'/, 'sin la dirección sobre la última foto');
+  assert.doesNotMatch(fuente, /Radar <span/, 'sin la firma «Radar Balcarce» sobre la última foto');
+});
+
+test('el cierre de los virales y reels a mano (stock/armar-cierre.py) es el mismo del kit: letras, tamaños, colores, raya y tiempos', () => {
+  const py = fs.readFileSync(path.join(AQUI, 'stock', 'armar-cierre.py'), 'utf8');
+  const css = fs.readFileSync(path.join(AQUI, 'kit', 'kit.css'), 'utf8');
+  const js = fs.readFileSync(path.join(AQUI, 'kit', 'kit.js'), 'utf8');
+  assert.match(css, /#cierre \.cf\{[^}]*font-size:150px/); assert.match(py, /SourceSerif4-900\.ttf'\), 150\)/);
+  assert.match(css, /#cierre \.cu\{[^}]*font-weight:600;font-size:46px/); assert.match(py, /Inter-600\.ttf'\), 46\)/);
+  assert.match(css, /#cierre \.raya\{[^}]*height:6px[^}]*margin:34px 0 30px/); assert.match(py, /150 \+ 34 \+ 6 \+ 30/);
+  assert.match(js, /width: 560, duration: 0\.45/); assert.match(py, /560 \* tramo\(t, 0\.45, 0\.45/);
+  assert.match(js, /clipPath: 'inset\(0% 0 0 0\)', duration: 0\.4/); assert.match(py, /tramo\(t, 0, 0\.4, p3_inout\)/);
+  assert.match(js, /tc \+ 0\.25\)/); assert.match(py, /tramo\(t, 0\.25, 0\.5, p4_out\)/);
+  assert.match(js, /tc \+ 0\.6\)/); assert.match(py, /tramo\(t, 0\.6, 0\.35, p1_out\)/);
+  assert.match(py, /PAPEL, TINTA, ROJO = \(250, 248, 243, 255\), \(20, 22, 26, 255\), \(199, 56, 28, 255\)/, 'papel #FAF8F3, tinta #14161A, rojo #C7381C');
 });
 
 test('repaso: sin el cuadradito con el número ni las rayitas encima de las fotos', () => {

@@ -25,7 +25,6 @@ function tapa(K, S) {
 function escenas(K, S) {
   const D = S.datos, N = D.notas, t = D.t, n = N.length, FIN = S.dur - 1.5;
   const ENTRADAS = ['izq', 'abajo', 'der'];
-  const tFin = Math.min(t[n] != null ? t[n] : FIN, FIN - 0.8); // donde arranca «Todo en Radar Balcarce»
   // la primera foto arranca con el título del repaso y sigue como la nota 1 (un solo plano: no se corta ni se reinicia)
   const a = 'font-family:SS4;font-weight:900;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.55);';
   const PTS = N.map((x) => K.geom(planoDe(x.foto, {})).PT); // dónde termina cada foto: ahí empieza su panel y su titular
@@ -33,16 +32,13 @@ function escenas(K, S) {
   K.linea(tit, D.l1, '', a + 'font-size:140px;line-height:1', 0.3, { d: 0.6, salida: t[0] - 0.1 });
   K.linea(tit, D.l2, '', a + 'font-size:96px;line-height:1.05', 0.42, { d: 0.6, salida: t[0] - 0.1 });
   N.forEach((nota, i) => {
-    const t0 = i === 0 ? 0 : t[i], t1 = i < n - 1 ? t[i + 1] : FIN, tn = t[i], f = nota.foto, tSale = i < n - 1 ? t1 : tFin; // la última foto sigue hasta el cierre con el logo
+    const t0 = i === 0 ? 0 : t[i], t1 = i < n - 1 ? t[i + 1] : FIN, tn = t[i], f = nota.foto, tSale = i < n - 1 ? t1 : FIN; // la última foto y su titular siguen hasta el cierre común
     K.foto(planoDe(f, { t0, t1, entrada: i === 0 ? 'corte' : ENTRADAS[i % 3], de: 0.5, dir: i % 2 ? -1 : 1, z: 10 + i * 2 }));
     const tam = K.fitBox(nota.titular, 960, 1255 - PTS[i] - 25, 62, 38, 1.1, 0.6);
     const bloque = K.div(K.CT, '', 'position:absolute;left:60px;top:' + (PTS[i] + 25) + 'px;width:960px');
     K.linea(bloque, nota.titular, '', 'font-family:SS4;font-weight:900;font-size:' + tam + 'px;line-height:1.1;color:#fff;text-wrap:balance;text-shadow:0 4px 22px rgba(0,0,0,.6)', tn + 0.35, { d: 0.6, salida: tSale - 0.05 });
   });
-  // el cierre: NO se repiten las tres noticias (la tapa ya las tiene). Mientras la voz dice «Todo en Radar Balcarce punto com» la última foto sigue en pantalla y, en lugar de su titular, queda la firma de la marca
-  const fb = K.div(K.CT, '', 'position:absolute;left:60px;top:' + (PTS[n - 1] + 25) + 'px;width:960px');
-  K.linea(fb, 'Radar <span style="color:' + ROJO + '">Balcarce</span>', '', a + 'font-size:130px;line-height:1.05', tFin + 0.1, { d: 0.6 });
-  K.linea(fb, 'radarbalcarce.com', '', 'font-family:Inter;font-weight:600;color:#fff;text-shadow:0 4px 22px rgba(0,0,0,.6);font-size:54px;line-height:1.3', tFin + 0.3, { d: 0.6 });
+  // el cierre es SÓLO el común del kit (kit.js, #cierre): desde el 24/11/2026, por pedido de Hernán, ya no se repite «Radar Balcarce» ni la dirección sobre la última foto
   /* el gráfico animado (sólo con KIT3_GRAFICOS=si y si la nota trae uno válido; desde-pieza.mjs lo deja en SPEC.datos.grafico): si algo falla al dibujarlo, el video sale igual sin gráfico */
   if (D.grafico) { try { RadarDatos.grafico(K, D.grafico); } catch (e) { /* sin gráfico */ } }
 }
