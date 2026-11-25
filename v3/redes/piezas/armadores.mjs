@@ -553,11 +553,12 @@ export function armarFarmacia(farmacias, { fecha = null, hasta = 'De turno hasta
  * en pausa hasta que se apruebe y se elija entre sus dos diseños) y dos del sistema viejo (reclamo, encuesta) que siguen con el dibujo de siempre. Las cuatro nuevas llevan `cierre: true`: su voz termina con el cierre común.
  */
 export const VARIANTES_DE_PARTICIPA = Object.freeze({
-  noticia: { id: 'participa-noticias', ...PIEZAS_PARTICIPA['participa-noticias'], cierre: true },
-  evento: { id: 'participa-evento', ...PIEZAS_PARTICIPA['participa-evento'], cierre: true },
+  // 25/11/2026 (Hernán): las cuatro con su propia pregunta y personalidad; «Tu nota» deja de ser «¿Tenés algo?» (se repetía con «¿Viste algo?») y abre las puertas del diario.
+  noticia: { id: 'participa-noticias', ...PIEZAS_PARTICIPA['participa-noticias'], cierre: true, pregunta: '¿Pasó algo en tu barrio?', voz: ['¿Pasó algo en tu barrio? Mandanos la foto o el dato. Antes de publicar, lo chequeamos.'] },
+  evento: { id: 'participa-evento', ...PIEZAS_PARTICIPA['participa-evento'], cierre: true, pregunta: '¿Organizás un evento en Balcarce?', voz: ['¿Organizás un evento en Balcarce? Una feria, una fiesta, un show. Contanos qué, cuándo y dónde, y lo sumamos a la agenda.'] },
   reclamo: { id: 'participa-reclamos', ...PIEZAS_PARTICIPA['participa-reclamos'] },
-  nota: { id: 'participa-nota', ...PIEZAS_PARTICIPA['participa-nota'], cierre: true },
-  marca: { id: 'participa-marca', ...PIEZAS_PARTICIPA['participa-marca'], cierre: true },
+  nota: { id: 'participa-nota', ...PIEZAS_PARTICIPA['participa-nota'], cierre: true, pregunta: '¿Y si escribís en Radar Balcarce?', voz: ['¿Y si escribís en Radar Balcarce? Contanos de alguien que merece una nota, o mandanos tu opinión o tu historia. Las puertas del diario están abiertas.'] },
+  marca: { id: 'participa-marca', ...PIEZAS_PARTICIPA['participa-marca'], cierre: true, pregunta: '¿Querés que Balcarce conozca tu comercio?', voz: ['¿Querés que Balcarce conozca tu comercio? Mostralo en Radar: te contamos cómo anunciar.'] },
   encuesta: {
     id: 'participa-encuesta', rotulo: 'Contanos', seccion: 'Balcarce', pregunta: '¿Qué querés que contemos?', pie1: 'Decinos qué te interesa y lo buscamos.', pie2: 'Lo chequeamos antes de publicar.',
     voz: ['¿Qué querés que contemos? Decinos qué te interesa y lo buscamos.'],

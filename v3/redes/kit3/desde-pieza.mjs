@@ -379,20 +379,20 @@ function ultimaPalabra(P, texto) {
  */
 const SERIE_PARTICIPA = {
   viste: {
-    chip: 'Participá', color: '#C7381C', fondo: 'linear-gradient(165deg,#D6401F 0%,#C7381C 45%,#8E2410 100%)', brillo: 'rgba(255,140,90,.28)', a: '¿Viste', b: 'algo?', fsB: 330, ma: 'viste', mb: 'algo', fin: 'noticia', ir: 'mandanos', rep: 'chequeamos', n: 4,
-    resto: 'que tendría que ser noticia?', ayuda: 'Una calle, una obra, algo que pasó.', tapaTexto: 'Mandanos la foto o el dato.', respuesta: '¡Gracias! Lo chequeamos antes de publicar.',
+    chip: 'Participá', color: '#C7381C', fondo: 'linear-gradient(165deg,#D6401F 0%,#C7381C 45%,#8E2410 100%)', brillo: 'rgba(255,140,90,.28)', a: '¿Pasó', b: 'algo?', fsB: 330, ma: 'paso', mb: 'algo', fin: 'barrio', ir: 'mandanos', rep: 'chequeamos', n: 4,
+    resto: 'en tu barrio?', ayuda: 'Una calle, una obra, algo que viste.', tapaTexto: 'Mandanos la foto o el dato.', respuesta: '¡Gracias! Lo chequeamos antes de publicar.',
   },
   nota: {
-    chip: 'Tu nota', color: '#9D2C8F', fondo: 'linear-gradient(165deg,#B53BA6 0%,#9D2C8F 45%,#6A1B60 100%)', brillo: 'rgba(255,150,240,.28)', a: '¿Tenés', b: 'algo?', fsB: 330, ma: 'tenes', mb: 'algo', fin: 'barrio', ir: 'mandanos', rep: 'historia', n: 4,
-    resto: 'para contar de tu club, tu escuela o tu barrio?', ayuda: 'Tu club, tu escuela, tu barrio.', tapaTexto: 'Mandanos tu nota o tu historia.', respuesta: '¡Gracias! Te escribimos por acá.',
+    chip: 'Tu nota', color: '#9D2C8F', fondo: 'linear-gradient(165deg,#B53BA6 0%,#9D2C8F 45%,#6A1B60 100%)', brillo: 'rgba(255,150,240,.28)', a: '¿Y si', b: 'escribís?', fsB: 172, ma: 'si', mb: 'escribis', fin: 'balcarce', ir: 'contanos', rep: 'abiertas', n: 4,
+    resto: 'en Radar Balcarce?', ayuda: 'Alguien que merece una nota, tu opinión, tu historia.', tapaTexto: 'Las puertas del diario están abiertas.', respuesta: '¡Gracias! Te escribimos por acá.',
   },
   evento: {
-    chip: 'Tu evento', color: '#0F766E', fondo: 'linear-gradient(165deg,#169488 0%,#0F766E 45%,#0A4F4A 100%)', brillo: 'rgba(120,240,220,.25)', a: '¿Tu', b: 'evento?', fsB: 215, ma: 'organizas', mb: 'evento', fin: 'comercio', ir: 'contanos', rep: 'agenda', n: 4,
-    resto: 'una feria o tenés un comercio?', ayuda: 'Una feria, una fiesta, tu comercio.', tapaTexto: 'Contanos qué, cuándo y dónde.', respuesta: '¡Gracias! Lo sumamos a la agenda.',
+    chip: 'Tu evento', color: '#C2561A', fondo: 'linear-gradient(165deg,#E0712A 0%,#C2561A 45%,#87390D 100%)', brillo: 'rgba(255,190,120,.28)', a: '¿Tu', b: 'evento?', fsB: 215, ma: 'organizas', mb: 'evento', fin: 'balcarce', ir: 'contanos', rep: 'agenda', n: 4,
+    resto: 'en Balcarce?', ayuda: 'Una feria, una fiesta, un show.', tapaTexto: 'Contanos qué, cuándo y dónde.', respuesta: '¡Gracias! Lo sumamos a la agenda.',
   },
   marca: {
-    chip: 'Sumá tu marca', color: '#8A6500', fondo: 'linear-gradient(165deg,#A87A0A 0%,#8A6500 45%,#5C4300 100%)', brillo: 'rgba(255,215,120,.28)', a: '¿Tu', b: 'comercio?', fsB: 172, ma: 'queres', mb: 'comercio', fin: 'balcarce', ir: 'balcarce', retraso: 0.1, rep: 'anunciar', n: 3, conAlcance: true,
-    resto: 'acompañe las noticias de Balcarce?', ayuda: '', tapaTexto: 'Anunciá tu comercio en Radar.', respuesta: '¡Hola! Así llega Radar a Balcarce:',
+    chip: 'Sumá tu marca', color: '#8A6500', fondo: 'linear-gradient(165deg,#A87A0A 0%,#8A6500 45%,#5C4300 100%)', brillo: 'rgba(255,215,120,.28)', a: '¿Tu', b: 'comercio?', fsB: 172, ma: 'queres', mb: 'comercio', fin: 'comercio', ir: 'mostralo', retraso: 0.1, rep: 'anunciar', n: 3, conAlcance: true,
+    resto: 'Mostralo en Radar.', ayuda: '', tapaTexto: 'Anunciá tu comercio en Radar.', respuesta: '¡Hola! Así llega Radar a Balcarce:',
   },
 };
 // El color de cada una es el de su sección del manual de marca (Balcarce, Cultura, Deportes, Economía): `color` (letra de la caja clara, chip, subtítulo resaltado), `fondo` y `brillo`.
