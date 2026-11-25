@@ -184,7 +184,7 @@ export function armarRepaso(notas, { fecha = '', ...opciones } = {}) {
       titulo, momento, fecha, segundos: total, notas: elegidas.map((x) => ({ seccion: x.seccion, titulo: tituloEnPantalla(x.titulo) })), marca: 'Todo en Radar Balcarce',
     }, 'Todo en Radar Balcarce punto com.'),
   ];
-  return video(`repaso-${momento}`, escenas, { voz: momento === 'tarde' ? 'locutora' : 'locutor', saludo, extra: { momento, notasIds: elegidas.map((x) => x.id ?? null) } });
+  return video(`repaso-${momento}`, escenas, { voz: momento === 'manana' ? 'locutora' : 'locutor', saludo, extra: { momento, notasIds: elegidas.map((x) => x.id ?? null) } });
 }
 
 // ------------------------------------------------------------------ 7. la efeméride corta
@@ -227,7 +227,7 @@ export function armarEfemeride(efemeride, { fecha = null, anioActual = new Date(
       ademas,
       anioActual,
     }, guion),
-  ], { voz: 'locutora', saludo, extra: { dia: dia, color: 'Cultura y agenda' } });
+  ], { voz: 'locutor', saludo, extra: { dia: dia, color: 'Cultura y agenda' } });
 }
 
 // ------------------------------------------------------------------ las placas de una nota (nota de Balcarce y nota propia)
@@ -304,8 +304,8 @@ export function armarNotaPropia(nota, opciones = {}) {
   // 10/11: el titular ya dijo el nombre («Fulano de Tal: el modelo que…»): una frase que lo repite entero no se lee de nuevo (se oía tres veces el mismo nombre).
   const nombreDelTitular = String(nota.titulo ?? '').split(':')[0].trim().toLowerCase();
   const repiteElNombre = (x) => nombreDelTitular.split(' ').length >= 2 && x.toLowerCase().includes(nombreDelTitular);
-  const sinRepetir = frasesDeLaNota(nota, 3).filter((x) => !repiteElNombre(x));
-  const fr = sinRepetir.length >= 2 ? sinRepetir : frasesDeLaNota(nota, 3);
+  const sinRepetir = frasesDeLaNota(nota, Math.max(3, n)).filter((x) => !repiteElNombre(x));
+  const fr = sinRepetir.length >= 2 ? sinRepetir : frasesDeLaNota(nota, Math.max(3, n));
   const cierre = contarPalabras(CIERRE_NOTA_PROPIA);
   const tope = topeDeVoz(porPlaca, total);
   // 10/11: la primera placa dice el titular entero (antes sólo el nombre y duraba 1 s) y cada una de las otras, UNA frase corta y completa de la nota (antes, frases cortadas a media oración
@@ -584,7 +584,7 @@ export function armarParticipa(variante = 'noticia', opciones = {}) {
   }
   return video(`participa-${variante}`, [
     escena('participa', PARTICIPA.segundos, { p: { rotulo: v.rotulo, pregunta: v.pregunta, pie1: v.pie1, pie2: v.pie2 }, seccion: v.seccion, numero: WHATSAPP }, voz),
-  ], { voz: opciones.voz ?? 'locutor', saludo, extra: { variante } });
+  ], { voz: opciones.voz ?? 'locutora', saludo, extra: { variante } });
 }
 
 // ------------------------------------------------------------------ 15 a 18. las piezas de servicio que 3.0 suma el 3/11 (agenda, útiles, feriado, aviso de clima)
@@ -626,7 +626,7 @@ export function armarUtiles(opciones = {}) {
     saludo, 'Te dejamos los teléfonos que sirve tener a mano.', `Están los de ${enLista(queDiceLaVoz(pantallas))}.`,
     'Guardalos ahora, que después te olvidás.', 'Los encontrás todos en Radar Balcarce punto com.',
   );
-  return video('utiles', [escena('utiles', UTILES.segundos, { pantallas }, voz)], { voz: opciones.voz ?? 'locutor', saludo, extra: { seccion: 'Balcarce' } });
+  return video('utiles', [escena('utiles', UTILES.segundos, { pantallas }, voz)], { voz: opciones.voz ?? 'locutora', saludo, extra: { seccion: 'Balcarce' } });
 }
 
 /**

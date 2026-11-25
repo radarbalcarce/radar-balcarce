@@ -159,11 +159,11 @@ test('la dirección del Worker es la misma que usan los otros Workers de v3 (sub
   assert.equal(DIRECCION_DE_LAS_REDES.replace('radar-redes', 'radar-telegram'), DIRECCION_TELEGRAM);
 });
 
-test('la voz: la de la pieza (locutor del repaso de la mañana, locutora del clima), con el estilo de su bloque, pasada con el nombre de la pieza para el cupo', async () => {
+test('la voz: la de la pieza (locutora del repaso de la mañana y del clima: voces alternadas desde el 25/11), con el estilo de su bloque, pasada con el nombre de la pieza para el cupo', async () => {
   const t = armar({ ahora: MARTES_10 });
   await correr({ env: t.env, ahora: MARTES_10, carpeta: t.carpeta, deps: t.deps });
   const por = Object.fromEntries(t.pedidosDeVoz.map((p) => [p.pieza, p]));
-  assert.equal(por.noticia1.voz, 'locutor');
+  assert.equal(por.noticia1.voz, 'locutora');
   assert.equal(por['clima-manana'].voz, 'locutora');
   assert.equal(por.noticia1.bloque, 'manana');
   // El saludo lo da el que salió primero del bloque (acá el repaso, que se reservó primero), el aviso de la voz con IA va en el texto del posteo.

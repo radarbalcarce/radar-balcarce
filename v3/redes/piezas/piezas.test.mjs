@@ -228,7 +228,10 @@ test('repaso: el rótulo del momento y la voz según la hora; se dibuja con la l
   assert.equal(armarRepaso([nota(), nacional(1)], { hora: 10 }).escenas[0].datos.rotulo, 'Repaso de la mañana');
   assert.equal(armarRepaso([nota(), nacional(1)], { hora: 15 }).escenas[0].datos.rotulo, 'Repaso de la tarde');
   assert.equal(armarRepaso([nota(), nacional(1)], { hora: 21 }).escenas[0].datos.rotulo, 'Repaso de la noche');
-  assert.equal(armarRepaso([nota(), nacional(1)], { hora: 15 }).voz, 'locutora');
+  // voces alternadas en el día (25/11, Hernán): repaso de la mañana locutora; tarde y noche, locutor
+  assert.equal(armarRepaso([nota(), nacional(1)], { hora: 10 }).voz, 'locutora');
+  assert.equal(armarRepaso([nota(), nacional(1)], { hora: 15 }).voz, 'locutor');
+  assert.equal(armarRepaso([nota(), nacional(1)], { hora: 21 }).voz, 'locutor');
   const p = armarRepaso([nota(), nacional(1), nacional(2, 'Salud')], { hora: 10, fecha: 'Martes 3 de noviembre' });
   const e = escenaDeVideo(p);
   assert.match(e.cuadro(0, p.duracion), /Tres noticias para empezar el día[^]*Martes 3 de noviembre/, 'el cuadro 0 es la lista (la tapa) con las tres noticias');
@@ -299,8 +302,10 @@ test('nota propia: la sección que le corresponde, nunca «Nota propia», y la f
   assert.ok(!/Nota propia/i.test(svg));
 });
 
-test('nota propia: de 1 a 3 fotos, una placa por foto, 14 / 22 / 30 s', () => {
-  const tres = armarNotaPropia(propia(), {});
+test('nota propia: de 1 a 5 fotos (desde el 25/11), una placa por foto, 14 / 22 / 30 / 36 / 42 s', () => {
+  const cinco = armarNotaPropia(propia(), {});
+  assert.equal(cinco.escenas.length, 5); assert.equal(cinco.duracion, 42);
+  const tres = armarNotaPropia(propia({ fotos: [foto(1), foto(2)] }), {});
   assert.equal(tres.escenas.length, 3); assert.equal(tres.duracion, 30);
   assert.ok(tres.escenas.every((e) => e.tipo === 'placa-nota'));
   assert.match(tres.guion, /La nota completa, en Radar Balcarce punto com/);
@@ -314,7 +319,7 @@ test('nota propia: de 1 a 3 fotos, una placa por foto, 14 / 22 / 30 s', () => {
   const una = armarNotaPropia(propia({ portada: null, fotos: [foto(1)] }), {});
   assert.equal(una.escenas.length, 1); assert.equal(una.duracion, 14);
   const siete = armarNotaPropia(propia({ fotos: Array.from({ length: 7 }, (_, n) => foto(n + 10)) }), {});
-  assert.equal(siete.escenas.length, NOTA_PROPIA.fotosMax, 'nunca más de 3');
+  assert.equal(siete.escenas.length, NOTA_PROPIA.fotosMax, 'nunca más de 5');
   assert.ok(siete.duracion <= NOTA_PROPIA.maximo);
   assert.throws(() => armarNotaPropia(propia({ fotos: [], foto: null, portada: null }), {}), /foto/);
   assert.equal(escenaDeVideo(tres).stills().length, 3);

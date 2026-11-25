@@ -1,4 +1,4 @@
-/* Plantilla de la nota (reel de una nota y nota propia) del kit 3.0: de 1 a 3 fotos, cada una a todo el ancho y pegada arriba (se recorta como mucho un 34 %; ver `geom` en kit.js), con movimiento suave; el rótulo con la
+/* Plantilla de la nota (reel de una nota y nota propia) del kit 3.0: de 1 a 5 fotos (nota propia; hasta 5 desde el 25/11/2026), cada una a todo el ancho y pegada arriba (se recorta como mucho un 34 %; ver `geom` en kit.js), con movimiento suave; el rótulo con la
    sección en su color; el titular (en la primera) o una frase de la nota (en las otras) ENTERO, en serif blanco, DEBAJO de la foto sobre fondo oscuro; los subtítulos más abajo. Ningún crédito de foto dentro del video
    (va en el texto del posteo); la nota propia firma «Por Hernán Accomo» a la derecha del rótulo (es la firma de la nota, no un crédito). Sin foto, fondo de la marca. Lee SPEC.datos (desde-pieza.mjs). */
 const PANEL = '#14161A';
