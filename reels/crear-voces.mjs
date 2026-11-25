@@ -291,6 +291,51 @@ if (['dialogo', 'dialogo2', 'dialogo3'].includes(process.argv[2])) {
   process.exit(0);
 }
 
+if (process.argv[2] === 'muestras-virales') {
+  // 25/11 (Hernán): tres voces de prueba, más enérgicas, para los videos virales. Cada una dice la MISMA frase para compararlas.
+  // NO cuentan para el cupo de voz de los reels (este programa no escribe en ningún contador: las piezas llevan el suyo aparte).
+  const FRASE = '¿Viste lo que pasó? Esto se volvió viral en las últimas horas y en Radar Balcarce te lo contamos. Mirá hasta el final.';
+  const BASE = 'Acento rioplatense de Buenos Aires, con voseo, natural. Dicción clara. Nada de robot ni de noticiero de televisión.';
+  const VIRALES = [
+    { id: 'energica-mujer', genero: 'female', nombre: 'Radar Balcarce · viral enérgica mujer', estilo: 'fast, smiling, energetic, curious tone like asking "did you see this?"',
+      descripcion: `Mujer de unos 30 años, voz rápida, sonriente y con mucha energía, con el tono de quien dice «¿viste esto?». ${BASE}` },
+    { id: 'energico-hombre', genero: 'male', nombre: 'Radar Balcarce · viral enérgico hombre', estilo: 'rhythmic, close and upbeat, young FM radio style',
+      descripcion: `Hombre de unos 30 años, con ritmo, cercano, estilo de radio FM joven. ${BASE}` },
+    { id: 'narrador-tendencia', genero: 'male', nombre: 'Radar Balcarce · viral narrador tendencia', estilo: 'young and cool, short pauses, social media style',
+      descripcion: `Voz joven y canchera, con pausas cortas, estilo redes sociales. ${BASE}` },
+  ];
+  const hechas = [];
+  for (const c of VIRALES) {
+    console.log(`\n== ${c.id} ==`);
+    const cre = await api('POST', '/voices', {
+      store: true,
+      voice: { model: MODELO, type: 'prompted', display_name: c.nombre, gender: c.genero, language_code: 'es-AR', prompted: { input: c.descripcion } },
+    });
+    if (!cre.ok) { console.log(`crear: ERROR ${cre.estado ?? ''} ${cre.error}`); hechas.push({ id: c.id, error: cre.error }); continue; }
+    const idVoz = cre.json?.id ?? cre.json?.name ?? null;
+    console.log(`ID DE VOZ ${c.id}: ${idVoz} · ${sinAudio(cre.json)}`);
+    if (!idVoz) { hechas.push({ id: c.id, error: 'sin id' }); continue; }
+    const gen = await api('POST', '/interactions', {
+      model: MODELO,
+      input: [{ type: 'user_input', content: [{ type: 'text', text: FRASE, annotations: [{ type: 'speech_metadata', style: c.estilo }] }] }],
+      response_format: { type: 'audio' },
+      generation_config: { speech_config: [{ voice: idVoz }] },
+    });
+    const audio = gen.ok ? buscarAudio(gen.json) : null;
+    if (!audio) { console.log(`frase: ERROR ${gen.estado ?? ''} ${gen.error ?? 'sin audio'}`); hechas.push({ id: c.id, idVoz, error: gen.error ?? 'sin audio' }); continue; }
+    const wav = Buffer.from(audio.data, 'base64');
+    await aMp3(wav, path.join(SALIDA, `viral-${c.id}.mp3`));
+    const segundos = Number(segundosDeWav(wav).toFixed(1));
+    console.log(`frase: ${segundos} s`);
+    hechas.push({ id: c.id, idVoz, segundos, descripcion: c.descripcion, estilo: c.estilo });
+    await dormir(3000);
+  }
+  fs.writeFileSync(path.join(SALIDA, 'voces-virales.json'), JSON.stringify({ frase: FRASE, voces: hechas }, null, 2));
+  console.log('\nRESUMEN DE IDS:');
+  for (const h of hechas) console.log(`  ${h.id}: ${h.idVoz ?? 'SIN ID'}${h.error ? ' · ERROR ' + h.error : ''}`);
+  process.exit(hechas.some((h) => h.error) ? 1 : 0);
+}
+
 const creadas = [];
 // `recrear` (29/09): las dos voces aprobadas (la locutora C y el locutor A) viven en el proyecto de Google de la
 // clave que ya no anda (la paga, suspendida el 29/09). Con una clave de OTRO proyecto esos identificadores no existen: se crean de nuevo,

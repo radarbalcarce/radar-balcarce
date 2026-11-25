@@ -37,7 +37,7 @@ test('crear-voces: "referencia" usa las voces de hoy, "recrear" hace VERSIONES v
 
 test('el workflow "Crear voces" ofrece referencia, recrear y comparar, pasa las versiones y guarda la referencia entre los archivos', () => {
   const yml = leer('.github/workflows/crear-voces.yml');
-  assert.match(yml, /options: \[crear, referencia, recrear, comparar, dialogo, dialogo2, dialogo3, listar, borrar\]/);
+  assert.match(yml, /options: \[crear, referencia, recrear, comparar, dialogo, dialogo2, dialogo3, muestras-virales, listar, borrar]/);
   assert.match(yml, /VERSIONES: \$\{\{ github\.event\.inputs\.versiones \}\}/);
   assert.match(yml, /reels\/referencias-de-voz\//);
   assert.match(yml, /docs\/redes\/VOCES-NUEVAS\.md/);
