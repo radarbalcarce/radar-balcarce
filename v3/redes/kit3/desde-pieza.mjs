@@ -122,7 +122,7 @@ function adaptarClima(pieza, P, ctx) {
   };
   return {
     plantilla: 'clima', datos,
-    hl: { bg: MARCA.azulClima, fg: '#fff' }, rotulo: { txt: 'Clima · Balcarce', bg: MARCA.azulClima },
+    hl: { bg: MARCA.azulClima, fg: '#fff' }, rotulo: { txt: 'Clima · Balcarce', bg: MARCA.azulClima }, subsTop: SUBS_TOP,
     scrim: noche ? 'linear-gradient(180deg,rgba(8,12,28,.4) 0%,rgba(8,12,28,.3) 50%,rgba(8,12,28,.55) 100%)' : 'linear-gradient(180deg,rgba(14,18,28,.44) 0%,rgba(14,18,28,.30) 55%,rgba(14,18,28,.5) 100%)',
     fondo: { ...fondo, cortes: secuencia.slice(1).map((s) => s.t), clave: `${fecha}-${noche ? 'n' : 'm'}` },
     fotos: [],
