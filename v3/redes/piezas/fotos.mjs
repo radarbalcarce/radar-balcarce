@@ -79,7 +79,7 @@ export async function resolverFotos(pieza, opciones = {}) {
         const cargada = await cache.get(clave);
         // Una foto que no baja NUNCA tumba la pieza: esa nota va con la placa de su sección (sin foto) y se anota.
         if (cargada.fallo) { alFallar?.(v, cargada.fallo); return null; }
-        return { ...cargada, epigrafe: v.epigrafe ?? null, credito: v.credito };
+        return { ...cargada, epigrafe: v.epigrafe ?? null, credito: v.credito, ...(v.esPlaca === true ? { esPlaca: true } : {}), ...(v.grafico === true ? { grafico: true } : {}) }; // placa o flyer: va entera en el reel (kit3/desde-pieza.mjs, esImagenConTexto)
       }
       const salida = {};
       for (const [k, x] of Object.entries(v)) salida[k] = await resolver(x);

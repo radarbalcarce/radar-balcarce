@@ -96,6 +96,8 @@ export function accionesDe(pieza) {
   // Hernán, 19/11/2026: «el clima y la farmacia en Instagram, que sean reel también: que salga todo en todas». Las piezas de formato 'historia' salen igual que un reel: reel e historia en las dos redes.
   else if (pieza.formato === 'historia') todas = [...reel, ...historia];
   else todas = [...reel, ...historia];
+  // Una nota propia que pidió reel pero no historia (`datos.nota.sinHistoria`, piezas-carruseles.mjs): sólo el reel (25/11/2026).
+  if (pieza.datos?.nota?.sinHistoria === true) todas = todas.filter((a) => a.tipo !== 'STORIES');
   // Una pieza pedida a mano desde el panel (`notas.redes.destinos`, viaja en `datos.nota.destinos`) sale sólo en las redes elegidas; sin destinos, todo como siempre.
   // Instagram sigue siendo video con voz: sólo se filtra por red, nunca se cambia el formato.
   const destinos = pieza.datos?.nota?.destinos;

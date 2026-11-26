@@ -28,13 +28,20 @@ const fechaEnLetras = (iso, opciones) => mayuscula(new Date(`${iso}T12:00:00-03:
 
 // ------------------------------------------------------------------ fotos
 
+/**
+ * Placa, flyer, gráfico o infografía: la imagen trae texto y NUNCA se recorta en el reel (va entera, con su fondo). Lo dice la nota (`grafico: true` o `esPlaca: true` en la foto)
+ * o su crédito («Gráfico: …», «Imagen: …», «Flyer: …», «Placa: …», «Infografía: …»). Caso del 25/11/2026: la placa propia y el flyer de la charla de diabetes salieron recortados porque el
+ * detector de colores (relleno.mjs) no los reconoció como gráficos.
+ */
+export const esImagenConTexto = (foto) => foto?.grafico === true || foto?.esPlaca === true || /^(gr[aá]fico|imagen|flyer|placa|infograf[ií]a)\s*:/i.test(String(foto?.credito ?? '').trim());
+
 /** Una foto del contrato (ya bajada: `datos` data URI, `ancho`, `alto`) para el kit: se guarda como `fotos/<clave>.<ext>` y la plantilla la lee de `datos.*.foto`. */
 function fotoParaElKit(foto, fotos) {
   if (!foto?.datos || !(foto.ancho > 0) || !(foto.alto > 0)) return null;
   let f = fotos.find((x) => x.datos === foto.datos);
   if (!f) {
     const ext = /^data:image\/png/.test(foto.datos) ? 'png' : 'jpg';
-    f = { clave: `f${fotos.length}`, ext, datos: foto.datos, ancho: foto.ancho, alto: foto.alto, credito: foto.credito ?? '' };
+    f = { clave: `f${fotos.length}`, ext, datos: foto.datos, ancho: foto.ancho, alto: foto.alto, credito: foto.credito ?? '', ...(esImagenConTexto(foto) ? { grafico: true } : {}) };
     fotos.push(f);
   }
   // Toda foto va ENTERA (nunca recortada) sobre un fondo que es la misma foto desenfocada: la plantilla la acomoda (kit/kit.js, `foto`).

@@ -126,6 +126,10 @@ export function propiasConReel(notas, { ahora }) {
  * Las que pidieron video (reel o historia) pero con una voz que la máquina NO genera: la voz de Hernán ('mia', su audio hay que ponerlo a mano con publicar-reel-a-mano.mjs) o un valor inválido.
  * Esas NO salen solas (nunca con la locutora ni sin audio: Hernán, 21/11/2026); el plan las cuenta como pendientes y se avisa por Telegram una vez por nota. Ver voz-de-nota.mjs.
  */
+/** La nota pidió su lista de redes y en ella NO está «historia» (['posteo', 'reel'], como la carga una nota a mano): el reel sale sólo como reel, sin historia (Hernán, 25/11/2026: la nota de la
+ * charla de diabetes pidió reel y posteo, y salió también como historia). */
+export const sinHistoriaPedida = (redes) => Array.isArray(redes?.lista) && redes.lista.includes('posteo') && redes.lista.includes('reel') && !redes.lista.includes('historia'); // el «reel» solo (panel) sigue siendo reel e historia
+
 export function propiasConVozAjena(notas, { ahora }) {
   return pidenVideo(notas, { ahora }).filter((n) => !sePuedeArmarSola(n.redes));
 }
@@ -154,7 +158,7 @@ export async function proximaNotaConReel(env, { ahora, simulado }) {
     const pieza = `reel-nota-${n.id}`;
     if (await dbp.piezaYaSalio(env, pieza, simulado)) yaSalieron += 1;
     if (!(await dbp.piezaYaSalio(env, pieza, simulado)) && (await dbp.intentosFallidosDe(env, pieza, simulado)) < 3) {
-      return { pieza, esperanVoz, nota: { ...notaParaElCarrusel(n), bajada: n.bajada, cuerpo: n.cuerpo, fotos: fotosDelReel(n), ...(vozDeLaNota(n.redes) === 'locutor' ? { voz: 'locutor' } : {}), ...(n.grafico ? { grafico: n.grafico } : {}), ...(destinosPedidos(n.redes).length ? { destinos: destinosPedidos(n.redes) } : {}) } };
+      return { pieza, esperanVoz, nota: { ...notaParaElCarrusel(n), bajada: n.bajada, cuerpo: n.cuerpo, fotos: fotosDelReel(n), ...(vozDeLaNota(n.redes) === 'locutor' ? { voz: 'locutor' } : {}), ...(n.grafico ? { grafico: n.grafico } : {}), ...(destinosPedidos(n.redes).length ? { destinos: destinosPedidos(n.redes) } : {}), ...(sinHistoriaPedida(n.redes) ? { sinHistoria: true } : {}) } };
     }
   }
   // Sin nota: se cuenta en qué filtro se cayeron, para que el plan lo diga (10/11: el primer reel no salió y no había forma de saber por qué).

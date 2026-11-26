@@ -495,3 +495,22 @@ test('plan: el reel de una nota propia tal como la guarda el bot (origen en nota
   assert.deepEqual(p.piezas.filter((x) => x.id.endsWith('-bot0001')).map((x) => x.id).sort(), ['reel-nota-bot0001']); // sin carrusel desde el 11/11
   assert.equal(p.piezas.find((x) => x.id === 'reel-nota-bot0001').datos.nota.fotos.length, 3);
 });
+
+test('nota que pidió reel pero no historia (25/11/2026): sólo el reel, sin historias', async () => {
+  const { sinHistoriaPedida } = await import('./piezas-carruseles.mjs');
+  assert.equal(sinHistoriaPedida({ lista: ['posteo', 'reel'] }), true);
+  assert.equal(sinHistoriaPedida({ lista: ['posteo', 'historia'] }), false);
+  assert.equal(sinHistoriaPedida({ eleccion: 'todo' }), false);
+  assert.equal(sinHistoriaPedida({ lista: ['reel'] }), false, 'el reel pedido desde el panel sigue con historia');
+  const a = accionesDe({ formato: 'reel', datos: { nota: { sinHistoria: true } } });
+  assert.deepEqual(a.map((x) => x.tipo), ['REELS', 'REELS']);
+  assert.equal(accionesDe({ formato: 'reel', datos: { nota: {} } }).length, 4);
+});
+
+test('placas y flyers marcados en la nota van ENTEROS en el reel (25/11/2026)', async () => {
+  const { esImagenConTexto } = await import('./kit3/desde-pieza.mjs');
+  assert.equal(esImagenConTexto({ credito: 'Gráfico: Radar Balcarce' }), true);
+  assert.equal(esImagenConTexto({ credito: 'Imagen: EEPA N.º 701' }), true);
+  assert.equal(esImagenConTexto({ esPlaca: true, credito: 'Foto: x' }), true);
+  assert.equal(esImagenConTexto({ credito: 'Foto: Municipio' }), false);
+});

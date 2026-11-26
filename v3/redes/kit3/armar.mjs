@@ -96,7 +96,9 @@ export function escribirProyecto(pieza, dir, { fondoMp4 = null, tapaFondoJpg = n
     if (!m) throw new Error(`la foto ${f.clave} no viene como data URI`);
     const bytes = Buffer.from(m[1], 'base64');
     fs.writeFileSync(path.join(dir, 'fotos', `${f.clave}.${f.ext}`), bytes);
-    rellenos[`fotos/${f.clave}.${f.ext}`] = rellenoDeFoto(bytes, ffmpegDelRepo()); // color liso de los bordes: rellena el espacio cuando la foto va entera
+    const relleno = rellenoDeFoto(bytes, ffmpegDelRepo()); // color liso de los bordes: rellena el espacio cuando la foto va entera
+    // una placa o un flyer marcado en la nota (desde-pieza.mjs, esImagenConTexto) va entero aunque el detector de colores no lo haya reconocido
+    rellenos[`fotos/${f.clave}.${f.ext}`] = f.grafico ? { lados: '#14161A', arriba: '#14161A', ...(relleno ?? {}), grafico: true } : relleno;
   }
   pieza = { ...pieza, datos: conRellenos(pieza.datos, rellenos) };
   if (Array.isArray(pieza.avisos)) pieza.avisos.push(...decisionesDeFotos(pieza.fotos, rellenos, pieza.plantilla === 'efemeride' ? 880 : 980)); // el mismo arreglo que ve el informe de la pieza
