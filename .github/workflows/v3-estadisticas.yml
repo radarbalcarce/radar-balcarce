@@ -9,7 +9,7 @@ on:
       telegram:
         description: '¿Mandar el resumen por Telegram?'
         type: choice
-        options: [si, no]
+        options: ['si', 'no']
         default: si
 
 permissions:
