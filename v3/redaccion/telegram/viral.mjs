@@ -1,0 +1,155 @@
+// El reel viral desde el bot («Radar sin Claude», etapa 2, 27/11/2026): «viral <link> [tramo]», o un video adjunto (hasta 20 MB, lo que Telegram deja bajar), lanza el workflow
+// «Radar 3.0: viral desde link». Cuando el video está listo, el workflow avisa por POST /viral-aviso y el bot manda el mensaje con los botones:
+//   Publicar · Otro corte · Recortar logo · Con locutora · Sin nota · Descartar
+// La lógica común con el panel (pedir, derivar, publicar, descartar) está en v3/redes/viral/pedidos.mjs. Reglas: REGLAS.md de esta carpeta, «El reel viral».
+// Nunca usa IA acá: la IA (tramos y nota) y la voz las usa el workflow. Nada sale a redes sin el botón «Publicar».
+import {
+  pedirViral, derivarViral, publicarViral, descartarViral, sinNotaViral, leerPedido, leerResumen, leerNotaDelPedido, leerPedidoEscrito, MAX_BYTES_TELEGRAM, nuevoIdDeViral, ESTADOS, ID_DE_PEDIDO,
+} from '../../redes/viral/pedidos.mjs';
+
+export const POR = 'Hernán (Telegram)';
+const CLAVE_ESPERA = 'viral:espera';
+const TTL_ESPERA = 30 * 60;
+
+/** ¿Este mensaje es un pedido de viral? «viral <link>» o «/viral …», o un video (o un archivo de video). */
+export function esPedidoViral(m) {
+  if (!m) return false;
+  if (m.video || (m.document && /^video\//.test(m.document.mime_type ?? ''))) return true;
+  return /^\/?viral\b/i.test(String(m.text ?? '').trim());
+}
+
+/** ¿Hay una pregunta del viral esperando respuesta (el tramo, el guion o la nota)? */
+export async function hayEsperaViral(kv) {
+  return Boolean(await kv.get(CLAVE_ESPERA));
+}
+
+/** Los botones del mensaje «Viral listo». `recorte`: el que ya tiene (sin «Recortar logo» si ya está recortado); `conNota`: si hay una nota para sacar. */
+export function botonesDelViral(id, { recorte = 'no', conNota = true } = {}) {
+  const b = (text, accion) => ({ text, callback_data: `vr:${accion}:${id}` });
+  return [
+    [b('✅ Publicar', 'pub'), b('✂️ Otro corte', 'corte')],
+    [...(recorte === 'no' ? [b('🔲 Recortar logo', 'rec')] : []), b('🎙️ Con locutora', 'loc')],
+    [...(conNota ? [b('Sin nota', 'sn')] : []), b('🗑️ Descartar', 'des')],
+  ];
+}
+
+const botonesDeOpciones = (id, accion, opciones) => [opciones.map((o) => ({ text: `Opción ${o.n}`, callback_data: `vr:${accion}:${id}:${o.n}` }))];
+
+/** El mensaje y los botones del aviso del workflow (POST /viral-aviso). */
+export async function mensajeDelAviso(dep, { id, estado, texto }) {
+  if (estado !== 'listo') return { texto, botones: null };
+  const resumen = await leerResumen(dep.render, id);
+  const p = await leerPedido(dep.db, id);
+  const conNota = Boolean(p && !p.sinNota && !p.notaId && (await leerNotaDelPedido(dep.render, dep.db, p)));
+  return { texto: `${texto}\n\nPedido ${id}.`, botones: botonesDelViral(id, { recorte: resumen?.recorte ?? 'no', conNota }) };
+}
+
+const ctxDe = (dep) => ({ db: dep.db, render: dep.render, fotos: dep.fotos, token: dep.githubToken, fetchFn: dep.fetch, ahora: dep.ahora(), origen: 'bot', por: POR });
+
+export async function procesarViral(dep, actualizacion) {
+  try {
+    if (actualizacion?.callback_query) return await alApretar(dep, actualizacion.callback_query);
+    const m = actualizacion?.message;
+    if (m) return await alLlegar(dep, m);
+  } catch (e) {
+    console.error(`viral: ${String(e?.message ?? e).slice(0, 300)}`);
+    await dep.enviar(`Tuve un problema con el viral (${String(e?.message ?? e).slice(0, 200)}). Probá de nuevo.`);
+  }
+}
+
+const respuestaDePedido = (r) => (r.error ? r.error : `Pedido el viral (${r.id}). Tarda entre 5 y 15 minutos: te aviso acá con el video y los botones. No se publica nada sin tu OK.`);
+
+async function alLlegar(dep, m) {
+  if (!dep.render) return dep.enviar('Al bot le falta el depósito de videos (RENDER) para el viral: hay que desplegarlo de nuevo.');
+  const texto = String(m.text ?? m.caption ?? '').trim();
+
+  // 1. Un video adjunto: a R2 (subidos/<id>.mp4) y el workflow con archivo_r2.
+  const video = m.video ?? (m.document && /^video\//.test(m.document.mime_type ?? '') ? m.document : null);
+  if (video) {
+    if ((video.file_size ?? 0) > MAX_BYTES_TELEGRAM) return dep.enviar('Ese video pesa más de 20 MB y Telegram no me deja bajarlo. Subilo desde el panel (Reel viral, hasta 80 MB) o mandame el link.');
+    const escrito = leerPedidoEscrito(texto);
+    const id = nuevoIdDeViral(dep.ahora());
+    const { bytes } = await dep.descargar(video.file_id);
+    const clave = `subidos/${id}.mp4`;
+    await dep.render.put(clave, bytes, { httpMetadata: { contentType: 'video/mp4' } });
+    const r = await pedirViral(ctxDe(dep), { id, archivoR2: clave, tramo: escrito.tramo, hacerNota: escrito.hacerNota, recorte: escrito.recorte });
+    return dep.enviar(respuestaDePedido(r));
+  }
+
+  // 2. La respuesta a una pregunta en curso (tramo, guion o nota).
+  const espera = await dep.kv.get(CLAVE_ESPERA, 'json');
+  if (espera && !/^\/?viral\b/i.test(texto)) {
+    await dep.kv.delete(CLAVE_ESPERA);
+    if (/^\/?(cancelar|no|nada)\b/i.test(texto)) return dep.enviar('Listo, no hago nada.');
+    if (espera.que === 'tramo') return dep.enviar(respuestaDePedido(await derivarViral(ctxDe(dep), espera.id, { que: 'corte', tramo: texto })));
+    if (espera.que === 'guion') {
+      const locutor = /^locutor\s*:/i.test(texto);
+      const guion = texto.replace(/^locutor[a]?\s*:\s*/i, '').trim();
+      return dep.enviar(respuestaDePedido(await derivarViral(ctxDe(dep), espera.id, { que: 'locutora', n: espera.n, voz: locutor ? 'locutor' : 'locutora', guion })));
+    }
+    if (espera.que === 'nota') {
+      const r = await sinNotaViral(ctxDe(dep), espera.id, texto);
+      return dep.enviar(r.error ?? r.texto, r.ok ? { botones: [[{ text: '✅ Publicar', callback_data: `vr:pub:${espera.id}` }]] } : {});
+    }
+  }
+
+  // 3. «viral <link> [tramo] [sin nota] [recortar]».
+  const escrito = leerPedidoEscrito(texto);
+  if (!escrito.link) return dep.enviar('Para un reel viral mandame «viral» y el link, por ejemplo: viral https://x.com/… 1:10-1:40 (el tramo es opcional; «sin nota» si la noticia ya tiene nota; «recortar» para sacar un logo). También podés mandarme el video (hasta 20 MB).');
+  return dep.enviar(respuestaDePedido(await pedirViral(ctxDe(dep), { link: escrito.link, tramo: escrito.tramo, hacerNota: escrito.hacerNota, recorte: escrito.recorte, forzar: escrito.forzar })));
+}
+
+async function alApretar(dep, cb) {
+  await dep.responderBoton(cb.id);
+  const [, accion, id, nCrudo] = String(cb.data ?? '').split(':');
+  if (!ID_DE_PEDIDO.test(id ?? '')) return null;
+  const n = nCrudo ? Number(nCrudo) : null;
+  const ctx = ctxDe(dep);
+  const p = await leerPedido(dep.db, id);
+  if (!p) return dep.enviar('No encuentro ese pedido de viral.');
+  const resumen = await leerResumen(dep.render, id);
+  const opciones = resumen?.opciones ?? [];
+  const necesitaOpcion = !n && opciones.length > 1;
+
+  if (accion === 'pub') {
+    if (necesitaOpcion) return dep.enviar('¿Cuál de las opciones se publica?', { botones: botonesDeOpciones(id, 'pub', opciones) });
+    const k = n ?? 1;
+    const borrador = !p.notaId && !p.sinNota ? await leerNotaDelPedido(dep.render, dep.db, p) : null;
+    if (borrador) {
+      return dep.enviar(`Opción ${k}. La nota «${borrador.titulo}»: ¿sale ya con el reel o queda en borrador para revisarla en el panel?`, {
+        botones: [[{ text: '📰 Nota y reel ahora', callback_data: `vr:np:${id}:${k}` }], [{ text: '📝 Nota en borrador', callback_data: `vr:nb:${id}:${k}` }, { text: 'Cancelar', callback_data: `vr:no:${id}` }]],
+      });
+    }
+    const r = await publicarViral(ctx, id, { n: k, modo: 'nota-publicada' });
+    return dep.enviar(r.error ?? r.texto);
+  }
+  if (accion === 'np' || accion === 'nb') {
+    if (cb.message?.message_id) await dep.quitarBotones(cb.message.message_id);
+    const r = await publicarViral(ctx, id, { n: n ?? 1, modo: accion === 'np' ? 'nota-publicada' : 'nota-borrador' });
+    return dep.enviar(r.error ?? r.texto);
+  }
+  if (accion === 'corte') {
+    await dep.kv.put(CLAVE_ESPERA, JSON.stringify({ que: 'tramo', id }), { expirationTtl: TTL_ESPERA });
+    return dep.enviar('¿Qué tramo? Escribilo así: 1:10-1:40 (minuto y segundo del video original). «cancelar» para dejarlo.');
+  }
+  if (accion === 'rec') {
+    if (necesitaOpcion) return dep.enviar('¿Qué opción recorto?', { botones: botonesDeOpciones(id, 'rec', opciones) });
+    return dep.enviar(respuestaDePedido(await derivarViral(ctx, id, { que: 'recorte', n: n ?? 1, recorte: 'centro' })));
+  }
+  if (accion === 'loc') {
+    if (necesitaOpcion) return dep.enviar('¿Sobre qué opción va la locutora?', { botones: botonesDeOpciones(id, 'loc', opciones) });
+    await dep.kv.put(CLAVE_ESPERA, JSON.stringify({ que: 'guion', id, n: n ?? 1 }), { expirationTtl: TTL_ESPERA });
+    return dep.enviar('Mandame el guion que lee la locutora (de 5 palabras a 600 letras; el sonido del video queda de fondo). Para el locutor, empezá con «locutor:». Pide 1 audio a la voz (pedido tuyo: no le saca cupo a las piezas automáticas). «cancelar» para dejarlo.');
+  }
+  if (accion === 'sn') {
+    await dep.kv.put(CLAVE_ESPERA, JSON.stringify({ que: 'nota', id }), { expirationTtl: TTL_ESPERA });
+    return dep.enviar('Sin nota nueva: ¿a qué nota ya publicada enlaza el reel? Mandame el enlace o el código del final. «cancelar» para dejarlo.');
+  }
+  if (accion === 'des') {
+    const r = await descartarViral(ctx, id);
+    if (r.ok && cb.message?.message_id) await dep.quitarBotones(cb.message.message_id);
+    return dep.enviar(r.error ?? r.texto);
+  }
+  if (accion === 'no') return dep.enviar('Cancelado: no se publicó nada.');
+  return dep.enviar(`Ese botón no lo conozco (pedido «${ESTADOS[p.estado] ?? p.estado}»).`);
+}

@@ -27,6 +27,11 @@ Lo ya publicado
 • /menciones <enlace o id> @a @b: las cuentas que se nombran en las redes de esa nota (sin enlace, la última nota propia; «ninguna» las saca). Sumo @radarbalcarce.
 • /corregir <enlace o id>: cambiar el título, la bajada o una frase del cuerpo. Te muestro el antes y el después y espero tu «sí».
 
+Reel viral
+• viral <link> [tramo]: armo el reel con nuestro marco, el sonido del video y subtítulos (y la nota en borrador). Por ejemplo: viral https://x.com/… 1:10-1:40. Sumá «sin nota» si la noticia ya tiene nota, o «recortar» para sacar un logo.
+• También podés mandarme el video (hasta 20 MB; con el tramo en el pie si querés).
+• Cuando está listo te lo mando con botones: Publicar, Otro corte, Recortar logo, Con locutora, Sin nota y Descartar. Nada sale sin tu «Publicar».
+
 Otros
 • /panel: te mando el enlace para entrar al panel web (radarbalcarce.com/panel), donde se ve y se cambia todo esto desde el navegador.
 • /estado: si el bot está conectado.

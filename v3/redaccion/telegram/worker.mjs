@@ -18,11 +18,16 @@
 // cabecera x-radar-contrasena (herramientas.mjs la calcula y nunca la imprime):
 //   POST /decir     {textos:[…]} manda mensajes al dueño, en orden.
 //   GET  /entrada   lo que el dueño escribió (texto, audio, foto) desde cierta fecha; los audios van como file_id y se transcriben afuera.
+//   POST /viral-aviso {id, estado, texto}: el workflow del viral (o el del reel a mano) avisa; el bot anota el pedido y manda el mensaje con los botones (viral.mjs).
+//
+// El reel viral (viral.mjs, 27/11/2026) usa además: RENDER (R2 radar-render, los videos) y GITHUB_TOKEN_ACCIONES (secreto: lanzar los workflows; el mismo token del reloj de las redes).
 
 import { crearGemini } from '../../nucleo/redactar/gemini.mjs';
 import { anotarUso } from '../../nucleo/db/db.mjs';
 import { procesar, vencerPreguntaDeRedes, TOPE_PEDIDOS_IA, itemDe } from './nota-propia.mjs';
 import { procesarAdmin, hayAccionEnCurso, hayFotoEnCurso, COMANDOS as COMANDOS_ADMIN } from './administrar.mjs';
+import { procesarViral, esPedidoViral, hayEsperaViral, mensajeDelAviso } from './viral.mjs';
+import { anotarAviso } from '../../redes/viral/pedidos.mjs';
 
 const API = 'https://api.telegram.org';
 
@@ -38,6 +43,7 @@ export function crearWorker(textos = {}) {
     if (url.pathname === '/salud') return salud(env);
     if (pedido.method === 'POST' && url.pathname === '/decir') return decir(pedido, env);
     if (pedido.method === 'GET' && url.pathname === '/entrada') return entrada(pedido, env, url);
+    if (pedido.method === 'POST' && url.pathname === '/viral-aviso') return avisoViral(pedido, env, textos);
     return new Response('Radar Balcarce · bot de Telegram', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
   },
 
@@ -71,6 +77,8 @@ async function recibir(pedido, env, ctx, textos) {
   if (accion === 'nota' && typeof t === 'string' && !/^\/nota\b/i.test(t.trim()) && (await hayAccionEnCurso(env.ESTADO))) accion = 'admin';
   // Una foto mientras hay un /foto esperándolas es de ese /foto (administrar.mjs), no material de una nota propia. Sin /foto en curso, sigue yendo a la nota propia como siempre.
   if (accion === 'nota' && actualizacion?.message && typeof t !== 'string' && itemDe(actualizacion.message).tipo === 'foto' && (await hayFotoEnCurso(env.ESTADO))) accion = 'admin';
+  // La respuesta a una pregunta del viral (el tramo, el guion de la locutora o la nota a la que enlaza) le toca a viral.mjs.
+  if (accion === 'nota' && typeof t === 'string' && !t.trim().startsWith('/') && (await hayEsperaViral(env.ESTADO))) accion = 'viral';
   if (nuevoDueno) ctx.waitUntil(env.ESTADO.put('dueno', JSON.stringify(nuevoDueno)));
   // Lo que escribió el dueño queda guardado para que Claude lo lea; si el KV falla, igual se le contesta.
   if (lo) {
@@ -81,6 +89,7 @@ async function recibir(pedido, env, ctx, textos) {
   // La respuesta va al chat que dio la orden (decidido.chat); con un solo dueño es el mismo de siempre.
   if (accion === 'nota') ctx.waitUntil(procesar(depDe(env, decidido.chat ?? dueno.chat, textos), actualizacion));
   if (accion === 'admin') ctx.waitUntil(procesarAdmin(depDe(env, decidido.chat ?? dueno.chat, textos), actualizacion));
+  if (accion === 'viral') ctx.waitUntil(procesarViral(depDe(env, decidido.chat ?? dueno.chat, textos), actualizacion));
   // A Telegram siempre se le contesta 200 enseguida: si no, reintenta el mismo mensaje una y otra vez.
   return new Response('ok');
 }
@@ -101,7 +110,8 @@ export function decidir(actualizacion, dueno, ahora = new Date(), permitidos = [
   const cb = actualizacion?.callback_query;
   if (cb) {
     const chatCb = cb.message?.chat?.id;
-    return chatCb !== undefined && esPermitido(chatCb) ? { accion: 'nota', chat: chatCb } : {};
+    if (chatCb === undefined || !esPermitido(chatCb)) return {};
+    return { accion: String(cb.data ?? '').startsWith('vr:') ? 'viral' : 'nota', chat: chatCb };
   }
 
   const m = actualizacion?.message;
@@ -131,6 +141,9 @@ export function decidir(actualizacion, dueno, ahora = new Date(), permitidos = [
     r = `Hola, ${nombre.split(' ')[0]}. Conectado y escuchando. Para una nota: mandame el material y decí «armala».`;
   } else if (comando === '/estado') {
     r = `Conectado. Dueño: ${dueno.nombre}${dueno.usuario ? ` (@${dueno.usuario})` : ''}, desde el ${fechaCorta(dueno.desde)}. Armo notas propias: mandame texto, audios, fotos o un enlace y decí «armala» (o /nota). /cancelar descarta. /ayuda muestra todo lo que sé hacer.`;
+  } else if (esPedidoViral(m)) {
+    // «viral <link>», «/viral …» o un video: el reel viral (viral.mjs).
+    return { accion: 'viral', chat, entrada: entradaDe(m, ahora) };
   } else if (comando === '/nota' || comando === '/cancelar') {
     return { accion: 'nota', chat, entrada: entradaDe(m, ahora) };
   } else if (COMANDOS_ADMIN.includes(comando)) {
@@ -239,6 +252,26 @@ async function decir(pedido, env) {
     }
   }
   return json({ enviados });
+}
+
+/** POST /viral-aviso {id, estado, texto}: anota el pedido (o lo crea, si se pidió a mano desde GitHub) y le manda al dueño el texto, con los botones si el video está listo. */
+async function avisoViral(pedido, env, textos) {
+  const no = await autorizado(pedido, env);
+  if (no) return no;
+  let cuerpo;
+  try { cuerpo = await pedido.json(); } catch { return json({ error: 'JSON inválido' }, 400); }
+  const texto = typeof cuerpo?.texto === 'string' ? cuerpo.texto.trim() : '';
+  if (!texto) return json({ error: 'sin texto' }, 400);
+  const dueno = await env.ESTADO.get('dueno', 'json');
+  if (!dueno?.chat) return new Response('sin dueño', { status: 404 });
+  const dep = depDe(env, dueno.chat, textos);
+  let mensaje = { texto, botones: null };
+  if (env.DB) {
+    const p = await anotarAviso(env.DB, { id: cuerpo.id, estado: cuerpo.estado }).catch((e) => { console.error(`viral-aviso: ${e.message}`); return null; });
+    if (p && env.RENDER) mensaje = await mensajeDelAviso(dep, { id: p.id, estado: cuerpo.estado, texto }).catch(() => mensaje);
+  }
+  await dep.enviar(mensaje.texto, mensaje.botones ? { botones: mensaje.botones, sinVistaPrevia: true } : {});
+  return json({ ok: true });
 }
 
 /** GET /entrada?desde=<ISO>: lo que escribió el dueño desde esa fecha (sin `desde`, los últimos 7 días), en orden. Nunca el token ni el chat. */
@@ -350,6 +383,8 @@ export function depDe(env, chat, textos = {}, ahora = () => new Date()) {
     kv: env.ESTADO,
     db: env.DB,
     fotos: env.FOTOS ?? null,
+    render: env.RENDER ?? null,
+    githubToken: env.GITHUB_TOKEN_ACCIONES ?? null,
     gemini,
     fetch: (...a) => fetch(...a),
     ahora,

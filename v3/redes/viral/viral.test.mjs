@@ -188,7 +188,8 @@ test('corrida completa: baja, transcribe, la IA elige, arma con audio original y
   assert.ok(fs.existsSync(path.join(carpeta, 'opcion-1', 'grupos.json')));
   // R2: los dos videos, sus tapas, la transcripción y el resumen.
   const claves = [...r2.guardados.keys()].map((k) => k.replace(`viral/${r.id}/`, '')).sort();
-  assert.deepEqual(claves, ['opcion-1-tapa.jpg', 'opcion-1.mp4', 'opcion-2-tapa.jpg', 'opcion-2.mp4', 'resumen.json', 'transcripcion.json']);
+  assert.deepEqual(claves, ['opcion-1-foto.jpg', 'opcion-1-tapa.jpg', 'opcion-1.mp4', 'opcion-2-foto.jpg', 'opcion-2-tapa.jpg', 'opcion-2.mp4', 'original.mp4', 'resumen.json', 'transcripcion.json']);
+  assert.equal(r.original, `viral/${r.id}/original.mp4`, 'el original queda para otro corte, el recorte o la locutora');
   assert.equal(r.enR2, true);
   assert.equal(r.avisado, true);
   // El aviso lleva los enlaces firmados; el resumen (que queda en el registro público de GitHub) no.
@@ -260,8 +261,50 @@ test('el mensaje a Hernán nombra cada opción con su tramo y la nota en borrado
 
 test('el workflow no publica: no recibe claves de redes y no tiene paso de publicar', () => {
   const yml = fs.readFileSync(path.join(AQUI, '..', '..', '..', '.github', 'workflows', 'v3-viral-desde-link.yml'), 'utf8');
-  for (const clave of ['META_TOKEN', 'BUFFER_API_KEY', 'YOUTUBE_', 'THREADS_TOKEN', 'BLUESKY_APP_PASSWORD', 'GEMINI_API_KEY_REDES']) assert.ok(!yml.includes(clave), `el workflow no debe tener ${clave}`);
+  for (const clave of ['META_TOKEN', 'BUFFER_API_KEY', 'YOUTUBE_', 'THREADS_TOKEN', 'BLUESKY_APP_PASSWORD']) assert.ok(!yml.includes(clave), `el workflow no debe tener ${clave}`);
+  // La clave de VOZ entra sólo con locutora (27/11/2026) y nunca una de redes.
+  const conVoz = yml.split(/\r?\n/).filter((l) => l.includes('GEMINI_API_KEY_REDES') && !l.trim().startsWith('#'));
+  assert.deepEqual(conVoz.map((l) => l.trim()), ["GEMINI_API_KEY_REDES: ${{ inputs.voz != 'no' && secrets.GEMINI_API_KEY_REDES || '' }}"]);
   assert.match(yml, /node v3\/redes\/viral\/viral-desde-link\.mjs/);
   assert.match(yml, /workflow_dispatch/);
-  for (const entrada of ['link:', 'tramo:', 'hacer_nota:']) assert.ok(yml.includes(entrada), `falta la entrada ${entrada}`);
+  for (const entrada of ['link:', 'tramo:', 'hacer_nota:', 'pedido:', 'recorte:', 'voz:', 'guion:']) assert.ok(yml.includes(entrada), `falta la entrada ${entrada}`);
+});
+
+test('recortar logo: el recorte va a armar-viral.py y a la foto limpia; si lo subió un medio, el aviso sugiere «Recortar logo»', async () => {
+  const carpeta = carpetaNueva();
+  const { correr, llamadas } = programasDeMentira({ info: { ...INFO_FRESCA, uploader: 'Infobae' } });
+  const avisos = [];
+  const r = await armarViral({ link: 'https://x.com/infobae/status/1', tramo: '0:10-0:40', recorte: 'centro' }, { correr, ahora: AHORA, carpeta, cierre: 'c.mov', avisar: async (t) => avisos.push(...t) });
+  assert.equal(r.estado, 'listo', JSON.stringify(r));
+  assert.equal(r.recorte, 'centro');
+  const viral = llamadas.find((l) => l.cmd === 'python' && /armar-viral/.test(l.args[1]));
+  assert.match(viral.op.env.RECORTE, /^crop=w='if\(gte\(iw,ih\)/);
+  assert.ok(llamadas.some((l) => l.cmd === 'ffmpeg' && l.args.join(' ').includes('crop=')), 'la foto limpia de la nota también va recortada');
+  // sin recorte y subido por un medio: se sugiere el botón
+  const s = await armarViral({ link: 'https://x.com/infobae/status/1', tramo: '0:10-0:40' }, { correr: programasDeMentira({ info: { ...INFO_FRESCA, uploader: 'Infobae' } }).correr, ahora: AHORA, carpeta: carpetaNueva(), cierre: 'c.mov', avisar: async (t) => avisos.push(...t) });
+  assert.equal(s.sugerirRecorte, true);
+  assert.match(avisos.at(-1), /Recortar logo/);
+  assert.match(mensajeDeAviso({ id: 'x', datos: {}, opciones: [], avisos: [], enlaces: {}, sugerirRecorte: true }), /Recortar logo/);
+  assert.doesNotMatch(mensajeDeAviso({ id: 'x', datos: {}, opciones: [], avisos: [], enlaces: {}, sugerirRecorte: true, recorte: 'centro' }), /tocá «Recortar logo»/);
+  assert.match((await armarViral({ link: 'https://x.com/a/status/1', recorte: 'arriba' }, { correr, ahora: AHORA, carpeta: carpetaNueva(), cierre: 'c.mov' })).error, /centro/);
+});
+
+test('con locutora: un solo audio (voz de mentira), una sola opción, mezcla con el sonido original de fondo; sin clave de voz no arma nada', async () => {
+  const carpeta = carpetaNueva();
+  const { correr, llamadas } = programasDeMentira({ info: INFO_FRESCA });
+  const pedidosDeVoz = [];
+  const decir = async (texto, op) => { pedidosDeVoz.push({ texto, op }); fs.writeFileSync(op.destino, 'MP3'); return { archivo: op.destino, duracion: 8, palabras: [{ palabra: 'Boca', desde: 0, hasta: 0.4 }, { palabra: 'campeón', desde: 0.4, hasta: 1 }] }; };
+  const guion = 'Boca salió campeón y lo festejó con su gente en la Bombonera.';
+  const r = await armarViral({ link: 'https://x.com/a/status/1', tramo: '0:10-0:40', voz: 'locutora', guion }, { correr, ahora: AHORA, carpeta, cierre: 'c.mov', decir });
+  assert.equal(r.estado, 'listo', JSON.stringify(r));
+  assert.equal(pedidosDeVoz.length, 1, 'un solo audio');
+  assert.equal(pedidosDeVoz[0].op.voz, 'locutora');
+  assert.equal(r.opciones.length, 1);
+  assert.equal(r.voz, 'locutora');
+  assert.equal(r.guion, guion);
+  assert.ok(llamadas.some((l) => l.cmd === 'ffmpeg' && l.args.join(' ').includes('amix')), 'la voz se mezcla con el audio original bajito');
+  assert.match((await armarViral({ link: 'https://x.com/a/status/1', voz: 'locutora', guion }, { correr, ahora: AHORA, carpeta: carpetaNueva(), cierre: 'c.mov' })).error, /GEMINI_API_KEY_REDES/);
+  assert.match((await armarViral({ link: 'https://x.com/a/status/1', voz: 'locutora', guion: 'corto' }, { correr, ahora: AHORA, carpeta: carpetaNueva(), cierre: 'c.mov', decir })).error, /guion/);
+  const caida = await armarViral({ link: 'https://x.com/a/status/1', voz: 'locutora', guion }, { correr: programasDeMentira({ info: INFO_FRESCA }).correr, ahora: AHORA, carpeta: carpetaNueva(), cierre: 'c.mov', decir: async () => { throw new Error('cupo'); } });
+  assert.match(caida.error, /Nunca sale con otra voz/);
 });

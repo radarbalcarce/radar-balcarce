@@ -11,6 +11,7 @@ import { notasParaRedes } from './db.mjs';
 import * as dbp from './piezas-db.mjs';
 import { SEMANA, NOTA_PROPIA } from './piezas/variables.mjs';
 import { sePuedeArmarSola, vozDeLaNota } from './voz-de-nota.mjs';
+import { SITIO } from './texto.mjs';
 
 /** Cuántas fotos pide un carrusel de nota propia y cuánto tiempo después de publicada todavía sale. */
 export const CARRUSEL_DE_NOTA = Object.freeze({ fotosMin: 3, fotosMax: 10, horasDespuesDePublicada: 72 });
@@ -18,16 +19,18 @@ export const CARRUSEL_DE_NOTA = Object.freeze({ fotosMin: 3, fotosMax: 10, horas
 // Las marcas `esPlaca` y `grafico` viajan con la foto (27/11/2026: acá se perdían y el flyer de una nota propia salía recortado en el reel; ver kit3/desde-pieza.mjs, esImagenConTexto).
 const aFoto = (f, i) => ({ url: String(f.url ?? f.copia ?? ''), credito: f.credito ?? '', epigrafe: f.epigrafe ?? f.leyenda ?? f.alt ?? '', ancho: f.ancho ?? null, alto: f.alto ?? null, orden: i, ...(f.esPlaca === true ? { esPlaca: true } : {}), ...(f.grafico === true ? { grafico: true } : {}) });
 const esHttps = (u) => /^https:\/\//i.test(String(u ?? ''));
+/** «/fotos-notas/x.jpg» (dirección propia sin https, notas viejas) → https://radarbalcarce.com/fotos-notas/x.jpg (27/11/2026: antes el reel la salteaba sin avisar). Lo demás, igual. */
+export const direccionEntera = (u) => (/^\/fotos-notas\/[A-Za-z0-9._-]+$/.test(String(u ?? '')) ? `${SITIO}${u}` : u);
 
 /** Las fotos de una nota propia con dirección pública (https), sin repetir, en orden. Las que están sólo en el depósito del sitio, sin dirección (`r2`), no entran. */
 export function fotosDeLaNota(nota) {
   const vistas = new Set();
   const salida = [];
   for (const f of nota?.fotos ?? []) {
-    const url = f?.url ?? f?.copia;
+    const url = direccionEntera(f?.url ?? f?.copia);
     if (!esHttps(url) || vistas.has(url)) continue;
     vistas.add(url);
-    salida.push(aFoto(f, salida.length));
+    salida.push(aFoto({ ...f, url }, salida.length));
   }
   return salida.slice(0, CARRUSEL_DE_NOTA.fotosMax);
 }
@@ -46,7 +49,7 @@ export function fotosDelReel(n) {
   for (const i of pedidas) {
     if (!Number.isInteger(i) || i < 0) continue;
     const cruda = (n.fotosDelPanel ?? [])[i];
-    const url = String(cruda?.url ?? cruda?.copia ?? '');
+    const url = String(direccionEntera(cruda?.url ?? cruda?.copia ?? ''));
     const foto = todas.find((f) => f.url === url);
     if (foto && !elegidas.includes(foto)) elegidas.push(foto);
     if (elegidas.length >= NOTA_PROPIA.fotosMax) break;

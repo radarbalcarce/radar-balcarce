@@ -296,6 +296,9 @@ function graficoDeLaNota({ primera, P, pieza, color }) {
   } catch (e) { return { datos: null, avisos: [`el gráfico falló (${String(e?.message ?? e).slice(0, 80)}): sale sin gráfico`] }; }
 }
 
+/** El espacio de arriba que se deja libre sobre un flyer o una placa en la nota (el del rótulo, como en la efeméride). */
+export const MARGEN_DEL_FLYER = 170;
+
 function adaptarNota(pieza, P, ctx) {
   const placas = pieza.escenas.filter((e) => e.tipo === 'placa-nota');
   const primera = placas[0].datos;
@@ -308,8 +311,12 @@ function adaptarNota(pieza, P, ctx) {
     return { titular: e.datos.titulo, foto: f };
   });
   const grafico = ctx.graficos ? graficoDeLaNota({ primera, P, pieza, color: colorSeccion }) : null;
+  // Un flyer o una placa (esPlaca, «Es flyer o placa» en el panel o el bot) va ENTERO y sin nada encima (27/11/2026): el rótulo sube a la banda de arriba (fila 91) y la imagen se centra debajo
+  // (margenArriba 170, lo mismo que la efeméride). El titular y los subtítulos ya van debajo de la foto (plantillas/nota.js).
+  const conTexto = fotos.some((f) => f.grafico);
   const datos = {
     ...(grafico?.datos ? { grafico: grafico.datos } : {}),
+    ...(conTexto ? { margenArriba: MARGEN_DEL_FLYER } : {}),
     seccion: primera.seccion, color: colorSeccion, firma: primera.firma ? `Por ${primera.firma}` : '', escenas, t: t.slice(0, escenas.length),
     tapa: { titulo: primera.titulo, foto: escenas[0].foto },
   };
@@ -317,7 +324,7 @@ function adaptarNota(pieza, P, ctx) {
     plantilla: 'nota', datos, fotos, fondo: null, subsTop: SUBS_TOP, avisos: grafico?.avisos ?? [],
     scrim: 'linear-gradient(180deg,rgba(8,10,14,.4) 0%,rgba(8,10,14,0) 16%)',
     hl: { bg: colorSeccion, fg: '#fff' },
-    rotulo: { txt: primera.seccion, bg: colorSeccion },
+    rotulo: { txt: primera.seccion, bg: colorSeccion, ...(conTexto ? { top: 91 } : {}) },
   };
 }
 

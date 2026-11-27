@@ -3,7 +3,8 @@
 // Reglas: REGLAS.md de esta carpeta y v3/redes/kit3/stock/LEEME.md (reglas de los virales).
 //
 //   node v3/redes/viral/viral-desde-link.mjs
-//   Variables: LINK o ARCHIVO_R2 (una de las dos), TRAMO («1:10-1:40», opcional), HACER_NOTA (si/no), FORZAR (si/no: saltea el control de 12 horas), SALIDA (carpeta)
+//   Variables: LINK o ARCHIVO_R2 (una de las dos), TRAMO («1:10-1:40», opcional), HACER_NOTA (si/no), FORZAR (si/no: saltea el control de 12 horas), SALIDA (carpeta),
+//   PEDIDO (el id que puso el bot o el panel), RECORTE (no | centro | ancho:alto:x:y: saca el logo de otro medio), VOZ (no | locutora | locutor) y GUION (lo que dice la voz; 1 audio, pedido por persona: no cuenta en el cupo de las piezas)
 //   Claves (todas opcionales; sin ellas, el paso que las usa se saltea y se avisa): GROQ_API_KEY, GEMINI_API_KEY, MISTRAL_API_KEY, TELEGRAM_TOKEN,
 //   R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, CLOUDFLARE_ACCOUNT_ID (R2_RENDER: el depósito; por defecto radar-render).
 //
@@ -13,7 +14,9 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { linkValido, leerInfo, revisarFuente } from './fuente.mjs';
+import { linkValido, leerInfo, revisarFuente, esDeUnMedio } from './fuente.mjs';
+import { filtroDeRecorte, leerRecorte, recorteEnPalabras } from './recorte.mjs';
+import { ID_DE_PEDIDO, VOCES_DEL_VIRAL, guionValido } from './pedidos.mjs';
 import { frasesDe, tramoAMano, pedidoDeTramos, leerRespuestaDeTramos, tramosValidos, tramosSinIA, palabrasDelTramo, reloj } from './tramos.mjs';
 import { transcribir as transcribirGroq } from './transcribir.mjs';
 import { palabrasDeLaVoz, agruparEnCarteles } from '../kit3/tiempos.mjs';
@@ -116,34 +119,64 @@ export async function elegirTramos({ tramoPedido, frases, duracion, titulo, ia }
   return { tramos: tramosSinIA(frases, duracion), pedidos: 0, como: 'sin-ia', aviso: 'Sin IA: va el comienzo del video, cortado al final de una frase.' };
 }
 
-/** Arma UNA opción: marco + audio original + subtítulos + cierre (armar-viral.py y armar-subtitulos.py del stock del kit) y su tapa. */
-export function armarOpcion(dep, { n, original, tramo, transcripcion, carpeta, cierre }) {
+export const VOLUMEN_DE_FONDO = 0.18; // con la locutora, el sonido del video queda bajito de fondo (regla del LEEME del stock)
+export const ENTRA_LA_VOZ = 0.4; // la voz entra a los 0,4 s
+
+/**
+ * Arma UNA opción: marco + audio original + subtítulos + cierre (armar-viral.py y armar-subtitulos.py del stock del kit) y su tapa.
+ * `recorte`: el filtro crop de recorte.mjs ('' = sin recorte; saca el logo de otro medio). `voz`: { archivo, palabras } de la locutora (o el locutor): el sonido del video baja a fondo,
+ * la voz entra a los 0,4 s y los subtítulos siguen a la VOZ (sus tiempos medidos), no al video.
+ */
+export function armarOpcion(dep, { n, original, tramo, transcripcion, carpeta, cierre, recorte = '', voz = null, conAudio = true }) {
   const dir = path.join(carpeta, `opcion-${n}`);
   fs.mkdirSync(dir, { recursive: true });
   const dur = Number((tramo.hasta - tramo.desde).toFixed(2));
   const total = Number((dur + 1).toFixed(2)); // armar-viral.py estira el video 1 s con su último cuadro para el cierre
   const conMarca = path.join(dir, 'con-marca.mp4');
-  correrOFallar(dep, 'python', ['-I', path.join(STOCK, 'armar-viral.py'), conMarca, cierre, `${original}@${tramo.desde}+${dur}`], { env: { AUDIO: 'original' } });
+  correrOFallar(dep, 'python', ['-I', path.join(STOCK, 'armar-viral.py'), conMarca, cierre, `${original}@${tramo.desde}+${dur}`], { env: { AUDIO: 'original', ...(recorte ? { RECORTE: recorte } : {}) } });
+  let base = conMarca;
+  if (voz) {
+    // La voz encima del sonido del video (que queda al 18 %); sin sonido en el video, sólo la voz.
+    const conVoz = path.join(dir, 'con-voz.mp4');
+    const ms = Math.round(ENTRA_LA_VOZ * 1000);
+    const filtro = conAudio
+      ? `[0:a]volume=${VOLUMEN_DE_FONDO}[f];[1:a]adelay=${ms}|${ms},apad[v];[f][v]amix=inputs=2:duration=first:normalize=0[a]`
+      : `[1:a]adelay=${ms}|${ms},apad[a]`;
+    correrOFallar(dep, 'ffmpeg', ['-y', '-loglevel', 'error', '-i', conMarca, '-i', voz.archivo, '-filter_complex', filtro, '-map', '0:v', '-map', '[a]', '-t', String(total),
+      '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', conVoz]);
+    base = conVoz;
+  }
   const final = path.join(carpeta, `opcion-${n}.mp4`);
-  const palabras = palabrasDelTramo(transcripcion?.palabras, transcripcion?.segmentos, tramo);
+  const palabras = voz
+    ? (voz.palabras ?? []).map((p) => ({ ...p, desde: Number(p.desde) + ENTRA_LA_VOZ, hasta: Number(p.hasta) + ENTRA_LA_VOZ }))
+    : palabrasDelTramo(transcripcion?.palabras, transcripcion?.segmentos, tramo);
   const grupos = agruparEnCarteles(palabrasDeLaVoz(palabras));
   if (grupos.length) {
     fs.writeFileSync(path.join(dir, 'grupos.json'), JSON.stringify(grupos));
     correrOFallar(dep, 'python', ['-I', path.join(STOCK, 'armar-subtitulos.py'), String(total), String(BASE_SUBTITULOS)], { cwd: dir });
-    correrOFallar(dep, 'ffmpeg', ['-y', '-loglevel', 'error', '-i', conMarca, '-framerate', '30', '-i', path.join(dir, 'sf', 's%04d.png'),
+    correrOFallar(dep, 'ffmpeg', ['-y', '-loglevel', 'error', '-i', base, '-framerate', '30', '-i', path.join(dir, 'sf', 's%04d.png'),
       '-filter_complex', '[0:v][1:v]overlay=0:0:eof_action=pass,format=yuv420p[o]', '-map', '[o]', '-map', '0:a?', '-t', String(total),
       '-c:v', 'libx264', '-crf', '20', '-c:a', 'copy', '-movflags', '+faststart', final]);
   } else {
-    fs.copyFileSync(conMarca, final);
+    fs.copyFileSync(base, final);
   }
   const tapa = path.join(carpeta, `opcion-${n}-tapa.jpg`);
   correrOFallar(dep, 'ffmpeg', ['-y', '-loglevel', 'error', '-ss', '0.5', '-i', final, '-frames:v', '1', '-q:v', '3', tapa]);
-  return { n, video: final, tapa, desde: tramo.desde, hasta: tramo.hasta, duracion: total, subtitulos: grupos.length > 0, texto: tramo.texto ?? '', porque: tramo.porque ?? '', ...(tramo.aviso ? { aviso: tramo.aviso } : {}) };
+  // La foto de la nota: un cuadro LIMPIO del video original (sin nuestro marco ni subtítulos), con el mismo recorte (sin el logo de otro medio).
+  const foto = path.join(carpeta, `opcion-${n}-foto.jpg`);
+  correrOFallar(dep, 'ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(Number((tramo.desde + 0.5).toFixed(2))), '-i', original, ...(recorte ? ['-vf', recorte] : []), '-frames:v', '1', '-q:v', '3', foto]);
+  return {
+    n, video: final, tapa, foto, desde: tramo.desde, hasta: tramo.hasta, duracion: total, subtitulos: grupos.length > 0, texto: tramo.texto ?? '', porque: tramo.porque ?? '',
+    ...(voz ? { voz: voz.nombre ?? 'locutora' } : {}), ...(tramo.aviso ? { aviso: tramo.aviso } : {}),
+  };
 }
 
 /** El mensaje para Hernán por Telegram (sin claves; las direcciones firmadas sólo van por acá, nunca al registro público de GitHub). */
-export function mensajeDeAviso({ id, datos, opciones, nota, avisos, enlaces }) {
+export function mensajeDeAviso({ id, datos, opciones, nota, avisos, enlaces, recorte = 'no', voz = null, sugerirRecorte = false }) {
   const l = [`Viral listo para mirar (no se publicó nada): ${datos.titulo || id}`];
+  const como = [recorte && recorte !== 'no' ? recorteEnPalabras(recorte) : '', voz ? `con ${voz === 'locutor' ? 'el locutor' : 'la locutora'} (el sonido del video queda de fondo)` : ''].filter(Boolean);
+  if (como.length) l.push(`Armado ${como.join(' y ')}.`);
+  if (sugerirRecorte && (!recorte || recorte === 'no')) l.push('Lo subió un medio: si se ve su logo, tocá «Recortar logo» (recorta al centro y saca las esquinas). Si el logo sigue, no se usa.');
   for (const o of opciones) l.push(`Opción ${o.n} (${reloj(o.desde)} a ${reloj(o.hasta)}, ${Math.round(o.duracion)} s)${o.porque ? `: ${o.porque}` : ''}${enlaces?.[`opcion-${o.n}.mp4`] ? `\n${enlaces[`opcion-${o.n}.mp4`]}` : ''}`);
   if (nota?.titulo) l.push(`Nota en borrador: «${nota.titulo}»${nota.verificacion?.marcadas?.length ? ` (la verificación sacó ${nota.verificacion.marcadas.length} frase/s: revisala)` : ''}${enlaces?.['nota.json'] ? `\n${enlaces['nota.json']}` : ''}`);
   else if (nota?.noPublicar) l.push(`Nota: la IA no la armó (${nota.noPublicar}).`);
@@ -163,8 +196,18 @@ export async function armarViral(pedido, dep) {
   fs.mkdirSync(carpeta, { recursive: true });
   const link = pedido.link ? linkValido(pedido.link) : null;
   const archivoR2 = String(pedido.archivoR2 ?? '').trim().replace(/^\/+/, '');
-  if (!link && !archivoR2) return guardar(carpeta, { estado: 'error', error: pedido.link ? 'El link no es válido (tiene que empezar con https://).' : 'Falta el link (o el archivo subido).' });
-  const id = idDelViral(link || archivoR2, ahora);
+  const pedidoId = String(pedido.id ?? '').trim();
+  if (pedidoId && !ID_DE_PEDIDO.test(pedidoId)) return guardar(carpeta, { estado: 'error', error: 'El número de pedido no es válido.' });
+  if (!link && !archivoR2) return guardar(carpeta, { estado: 'error', ...(pedidoId ? { id: pedidoId } : {}), error: pedido.link ? 'El link no es válido (tiene que empezar con https://).' : 'Falta el link (o el archivo subido).' });
+  // El id lo pone el bot o el panel (`pedido`, para seguir el pedido en la base); a mano desde GitHub, sale del link y la hora.
+  const id = pedidoId || idDelViral(link || archivoR2, ahora);
+  const rec = leerRecorte(pedido.recorte);
+  if (rec.error) return guardar(carpeta, { estado: 'error', id, error: rec.error });
+  const recorte = rec.recorte;
+  const vozPedida = pedido.voz && pedido.voz !== 'no' ? String(pedido.voz) : null;
+  if (vozPedida && !VOCES_DEL_VIRAL.includes(vozPedida)) return guardar(carpeta, { estado: 'error', id, error: 'La voz tiene que ser «locutora» o «locutor».' });
+  if (vozPedida && !guionValido(pedido.guion)) return guardar(carpeta, { estado: 'error', id, error: 'Con locutora hace falta el guion (lo que dice la voz): de 5 palabras a 600 letras.' });
+  if (vozPedida && !dep.decir) return guardar(carpeta, { estado: 'error', id, error: 'Con locutora hace falta la clave de voz (GEMINI_API_KEY_REDES): no se armó nada.' });
   const original = path.join(carpeta, 'original.mp4');
   const avisos = [];
   let datos = { titulo: '', descripcion: '', autor: '', sitio: '', duracion: null, ancho: null, alto: null, publicado: null, url: link };
@@ -184,7 +227,16 @@ export async function armarViral(pedido, dep) {
     const bytes = await dep.r2.leer(archivoR2);
     if (!bytes) return guardar(carpeta, { estado: 'error', id, error: `No está el archivo ${archivoR2} en R2.` });
     fs.writeFileSync(original, bytes);
-    avisos.push('Video subido a mano: fijate vos que sea de las últimas 12 horas y que no tenga el logo de otro medio.');
+    // Otro corte, recorte o locutora sobre un viral ya armado: el original es el de ese pedido y sus datos (título, quién lo subió, link) salen de su resumen.
+    const previo = /^viral\/(viral-[a-z0-9-]+)\/original\.mp4$/.exec(archivoR2);
+    if (previo) {
+      try {
+        const r = JSON.parse(new TextDecoder().decode(await dep.r2.leer(`${PREFIJO_R2}/${previo[1]}/resumen.json`)));
+        if (r?.datos) datos = { ...datos, ...r.datos };
+      } catch { /* sin resumen: sin título */ }
+    } else {
+      avisos.push('Video subido a mano: fijate vos que sea de las últimas 12 horas y que no tenga el logo de otro medio.');
+    }
   }
   const medido = medirVideo(dep, original);
   datos = { ...datos, duracion: medido.duracion ?? datos.duracion, ancho: medido.ancho ?? datos.ancho, alto: medido.alto ?? datos.alto };
@@ -216,9 +268,28 @@ export async function armarViral(pedido, dep) {
   if (elegidos.aviso) avisos.push(elegidos.aviso);
   if (!elegidos.tramos.length) return guardar(carpeta, { estado: 'error', id, error: 'No hay un tramo de 20 a 40 s que corte en frases enteras: poné el tramo a mano (por ejemplo 0:05-0:35).', avisos, datos });
 
-  // 4. Cada opción: video con marca, audio original y subtítulos, y su tapa.
+  // 4. Cada opción: video con marca, audio original y subtítulos, y su tapa. Con locutora, UNA sola opción (un solo audio): el primer tramo, estirado si la voz es más larga.
   const cierre = dep.cierre;
-  const opciones = elegidos.tramos.map((t, i) => armarOpcion(dep, { n: i + 1, original, tramo: t, transcripcion, carpeta, cierre }));
+  let filtro = '';
+  try { filtro = filtroDeRecorte(recorte); } catch (e) { return guardar(carpeta, { estado: 'error', id, error: e.message, avisos, datos }); }
+  let voz = null;
+  let tramos = elegidos.tramos;
+  if (vozPedida) {
+    try {
+      voz = await dep.decir(String(pedido.guion).trim(), { voz: vozPedida, destino: path.join(carpeta, 'voz.mp3'), pieza: id });
+    } catch (e) {
+      return guardar(carpeta, { estado: 'error', id, error: `No se pudo pedir la voz (${String(e.message).slice(0, 160)}). Nunca sale con otra voz: probá más tarde o pedilo sin locutora.`, avisos, datos });
+    }
+    if (!voz?.archivo || !voz.palabras?.length) return guardar(carpeta, { estado: 'error', id, error: 'La voz no trajo audio con palabras alineadas: no se armó.', avisos, datos });
+    voz.nombre = vozPedida;
+    const t = tramos[0];
+    const necesita = Number(voz.duracion) + ENTRA_LA_VOZ + 0.4;
+    const hasta = Math.max(t.hasta, t.desde + necesita);
+    if (datos.duracion && hasta > datos.duracion + 0.01) return guardar(carpeta, { estado: 'error', id, error: `Lo que dice la voz dura ${Math.round(voz.duracion)} s y el video, desde ese punto, no alcanza: acortá el guion o elegí un tramo que empiece antes.`, avisos, datos });
+    tramos = [{ ...t, hasta: Number(hasta.toFixed(2)), porque: `Con ${vozPedida === 'locutor' ? 'el locutor' : 'la locutora'}.` }];
+    avisos.push(`Voz: ${voz.deLaMemoria ? 'salió de la memoria (no gastó cupo)' : 'pidió 1 audio (pedido por persona: no le saca cupo a las piezas automáticas)'}.`);
+  }
+  const opciones = tramos.map((t, i) => armarOpcion(dep, { n: i + 1, original, tramo: t, transcripcion, carpeta, cierre, recorte: filtro, voz, conAudio: medido.conAudio }));
   for (const o of opciones) if (o.aviso) avisos.push(`Opción ${o.n}: ${o.aviso}`);
 
   // 5. La nota en borrador (si se pidió): redactar + verificar contra la transcripción y el texto de la fuente.
@@ -226,7 +297,7 @@ export async function armarViral(pedido, dep) {
   if (pedido.hacerNota) {
     if (!dep.ia) nota = { error: 'sin-clave-ia' };
     else if (!transcripcion?.texto && !datos.descripcion) nota = { noPublicar: 'sin-material' };
-    else nota = await armarNota({ datos, transcripcion: transcripcion?.texto ?? '', link, ia: dep.ia, textos: dep.textos, ahora });
+    else nota = await armarNota({ datos, transcripcion: transcripcion?.texto ?? '', link: link || datos.url || null, ia: dep.ia, textos: dep.textos, ahora });
     pedidosIA += nota.pedidos ?? 0;
     if (nota.estado === 'borrador') {
       nota.video = { r2: `${PREFIJO_R2}/${id}/opcion-1.mp4` };
@@ -235,10 +306,12 @@ export async function armarViral(pedido, dep) {
   }
 
   // 6. Todo a R2 (la vista previa) y el aviso por Telegram.
-  const archivos = [...opciones.flatMap((o) => [o.video, o.tapa]), ...['transcripcion.json', 'nota.json'].map((a) => path.join(carpeta, a)).filter((a) => fs.existsSync(a))];
+  // El original se guarda una vez (para otro corte, el recorte o la locutora sin volver a bajarlo); si vino de R2, ya está allá.
+  const archivos = [...opciones.flatMap((o) => [o.video, o.tapa, o.foto]), ...(link ? [original] : []), ...['transcripcion.json', 'nota.json'].map((a) => path.join(carpeta, a)).filter((a) => fs.existsSync(a))];
   const resumen = {
     estado: 'listo', id, creado: ahora.toISOString(), link, archivoR2: archivoR2 || null, datos, como: elegidos.como, pedidosIA,
-    opciones: opciones.map(({ video, tapa, ...o }) => ({ ...o, video: path.basename(video), tapa: path.basename(tapa) })),
+    original: link ? `${PREFIJO_R2}/${id}/original.mp4` : archivoR2, recorte, voz: vozPedida, ...(vozPedida ? { guion: String(pedido.guion).trim() } : {}), sugerirRecorte: esDeUnMedio(datos),
+    opciones: opciones.map(({ video, tapa, foto, ...o }) => ({ ...o, video: path.basename(video), tapa: path.basename(tapa), foto: path.basename(foto) })),
     nota: nota ? (nota.estado === 'borrador' ? { titulo: nota.titulo, seccion: nota.seccion, marcadas: nota.verificacion.marcadas.length } : nota) : null,
     avisos, enR2: false, avisado: false,
   };
@@ -263,7 +336,7 @@ export async function armarViral(pedido, dep) {
   }
   if (dep.avisar) {
     try {
-      await dep.avisar([mensajeDeAviso({ id, datos, opciones, nota, avisos, enlaces })]);
+      await dep.avisar([mensajeDeAviso({ id, datos, opciones, nota, avisos, enlaces, recorte, voz: vozPedida, sugerirRecorte: esDeUnMedio(datos) })], { id, estado: 'listo' });
       resumen.avisado = true;
     } catch (e) {
       avisos.push(`No se pudo avisar por Telegram (${String(e.message).slice(0, 120)}).`);
@@ -313,6 +386,15 @@ const correrDeVerdad = (cmd, args, { cwd, env } = {}) => {
   return { status: r.status ?? 1, stdout: r.stdout ?? '', stderr: r.stderr ?? String(r.error?.message ?? '') };
 };
 
+/** La voz de la locutora (o el locutor) con la misma clave y memoria de voces que las piezas; como pedido por persona (PEDIDO_POR_PERSONA=si, regla del 13/11) no cuenta en el cupo de 15 (reels/voz-gemini.mjs, como voz-sola.mjs). */
+async function decirDeVerdad(guion, { voz, destino, pieza }) {
+  const { decirGemini } = await import('../../../reels/voz-gemini.mjs');
+  const { VOCES, INDICACIONES, componerIndicacion } = await import('../../../redes/prompt-redes.mjs');
+  const { paraLeer, conLaDireccionEscrita } = await import('../../../reels/voz.mjs');
+  const r = await decirGemini(paraLeer(guion), destino, { voz: VOCES[voz], indicacion: componerIndicacion(INDICACIONES.tarde), pieza });
+  return { archivo: r?.archivo ?? destino, duracion: r?.duracion, palabras: conLaDireccionEscrita(r?.palabras ?? []), deLaMemoria: r?.deLaMemoria === true };
+}
+
 async function principal() {
   const env = process.env;
   const carpeta = path.resolve(env.SALIDA || 'salida-viral');
@@ -343,8 +425,16 @@ async function principal() {
   let avisar = null;
   if (env.TELEGRAM_TOKEN) {
     const { DIRECCION, contrasenaDelWebhook } = await import('../../redaccion/telegram/worker.mjs');
-    avisar = async (textos) => {
-      const r = await fetch(`${DIRECCION}/decir`, { method: 'POST', headers: { 'x-radar-contrasena': await contrasenaDelWebhook(env.TELEGRAM_TOKEN), 'content-type': 'application/json' }, body: JSON.stringify({ textos }) });
+    // POST /viral-aviso: el bot anota el pedido en la base y manda el mensaje con los botones (Publicar, Otro corte, Recortar logo, Con locutora, Sin nota, Descartar).
+    // Un bot viejo (sin /viral-aviso, 404) recibe el mismo texto por /decir, sin botones.
+    avisar = async (textos, { id = null, estado = null } = {}) => {
+      const headers = { 'x-radar-contrasena': await contrasenaDelWebhook(env.TELEGRAM_TOKEN), 'content-type': 'application/json' };
+      if (id) {
+        const r = await fetch(`${DIRECCION}/viral-aviso`, { method: 'POST', headers, body: JSON.stringify({ id, estado, texto: textos.join('\n\n') }) });
+        if (r.ok) return;
+        if (r.status !== 404) throw new Error(`/viral-aviso contestó ${r.status}`);
+      }
+      const r = await fetch(`${DIRECCION}/decir`, { method: 'POST', headers, body: JSON.stringify({ textos }) });
       if (!r.ok) throw new Error(`/decir contestó ${r.status}`);
     };
   }
@@ -360,17 +450,20 @@ async function principal() {
     redaccion: fs.readFileSync(path.join(AQUI, '..', '..', 'nucleo', 'redactar', 'REDACCION.md'), 'utf8'),
   };
   const r = await armarViral(
-    { link: env.LINK, archivoR2: env.ARCHIVO_R2, tramo: env.TRAMO, hacerNota: si(env.HACER_NOTA), forzar: si(env.FORZAR) },
+    { id: env.PEDIDO, link: env.LINK, archivoR2: env.ARCHIVO_R2, tramo: env.TRAMO, hacerNota: si(env.HACER_NOTA), forzar: si(env.FORZAR), recorte: env.RECORTE, voz: env.VOZ, guion: env.GUION },
     {
       correr: correrDeVerdad, ahora: new Date(), carpeta, cierre, ia, r2, avisar, textos,
       transcribir: env.GROQ_API_KEY ? (bytes) => transcribirGroq(bytes, { clave: env.GROQ_API_KEY }) : null,
+      decir: env.GEMINI_API_KEY_REDES ? decirDeVerdad : null,
     },
   );
   const md = resumenParaGitHub(r);
   console.log(md);
   if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `${md}\n`);
   if (r.estado !== 'listo') {
-    if (avisar && r.estado) { try { await avisar([`Viral desde link: no se armó.\n\n${r.error ?? (r.frenos ?? []).join('\n')}`]); } catch { /* el resumen de GitHub ya lo dice */ } }
+    // El resumen del error también va a R2: el panel muestra por qué no se armó.
+    if (r2 && r.id) { try { await r2.guardar(`${PREFIJO_R2}/${r.id}/resumen.json`, JSON.stringify(r, null, 1), 'application/json'); } catch { /* el resumen de GitHub ya lo dice */ } }
+    if (avisar && r.estado) { try { await avisar([`Viral desde link: no se armó.\n\n${r.error ?? (r.frenos ?? []).join('\n')}`], { id: r.id ?? null, estado: r.estado }); } catch { /* el resumen de GitHub ya lo dice */ } }
     process.exitCode = 1;
   }
 }
@@ -378,7 +471,7 @@ async function principal() {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   principal().catch((e) => {
     let m = String(e?.message ?? e);
-    for (const k of ['GROQ_API_KEY', 'GEMINI_API_KEY', 'MISTRAL_API_KEY', 'TELEGRAM_TOKEN', 'R2_SECRET_ACCESS_KEY']) if (process.env[k]) m = m.split(process.env[k]).join('***');
+    for (const k of ['GROQ_API_KEY', 'GEMINI_API_KEY', 'GEMINI_API_KEY_REDES', 'MISTRAL_API_KEY', 'TELEGRAM_TOKEN', 'R2_SECRET_ACCESS_KEY']) if (process.env[k]) m = m.split(process.env[k]).join('***');
     console.error(m);
     process.exitCode = 1;
   });

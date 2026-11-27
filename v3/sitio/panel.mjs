@@ -10,6 +10,7 @@ import { datosDeRedesDeHoy, datosDeEstado, piezasDeLaNota } from './panel-redes.
 import { configuracionDeAccess, verificarAccess, CABECERA_ACCESS } from './panel-acceso.mjs';
 import { crearBorrador, guardarBorrador, publicarBorrador, descartarBorrador, filaDeBorrador, borradoresRecientes, borradorParaVer, compartirBorrador, dejarDeCompartirBorrador, fotosDelFormulario, fotoParaElPanel, MAX_FOTOS_REEL } from './panel-pedir.mjs';
 import { normalizarVoz, vozDeLaNota } from '../redes/voz-de-nota.mjs';
+import { atenderViral } from './panel-viral.mjs';
 
 export const POR = 'Hernán (panel)';
 export const DIAS_DE_SESION = 30;
@@ -255,6 +256,20 @@ export { MAX_FOTOS_REEL }; // 5 desde el 25/11/2026 (vive en panel-pedir.mjs, qu
 
 /** ¿Esta foto la puede usar un reel? Con dirección https pública o propia del sitio (igual que se muestra en el panel). */
 const fotoConDireccionPublica = (x) => /^https:\/\//i.test(String(x?.url ?? x?.copia ?? '')) || /^\/fotos-notas\/[A-Za-z0-9._-]+$/.test(String(x?.url ?? ''));
+/**
+ * Una foto guardada con dirección propia SIN https («/fotos-notas/…», notas viejas) se pasa a https://radarbalcarce.com/fotos-notas/… (27/11/2026): el reel sólo usa direcciones https
+ * y antes la salteaba sin avisar. Devuelve la lista con las direcciones arregladas y cuántas cambió.
+ */
+export function fotosConDireccionEntera(fotos) {
+  let cambiadas = 0;
+  const lista = fotos.map((x) => {
+    const u = String(x?.url ?? '');
+    if (!/^\/fotos-notas\/[A-Za-z0-9._-]+$/.test(u)) return x;
+    cambiadas += 1;
+    return { ...x, url: `${BASE}${u}` };
+  });
+  return { lista, cambiadas };
+}
 
 // ------------------------------------------------------------------------------------------------------------ fotos
 
@@ -354,7 +369,8 @@ async function pedirReel(env, f, form, ahora) {
   if (form.getAll('destinos').map(String).some((d) => !CLAVES_DE_DESTINO.includes(d))) return { error: 'destino' };
   if (!destinos.length) return { error: 'sin-destinos' };
   // La voz del video (21/11/2026): 'locutora' (por defecto), 'locutor' (voz de hombre) o 'mia' (la de Hernán). Nunca otra y nunca sin audio: con 'mia' la máquina no arma el video (hay que publicarlo a mano con su audio). Ver v3/redes/voz-de-nota.mjs.
-  const voz = normalizarVoz({ voz: form.get('voz'), sinAviso: String(form.get('sin_aviso') ?? '') === 'si' });
+  // (Sin la casilla «Sin el aviso…» desde el 27/11/2026: el aviso de voz con IA no va en ningún texto de redes desde el 22/11, v3/redes/REGLAS.md § 32.)
+  const voz = normalizarVoz({ voz: form.get('voz') });
   if (voz.error) return { error: 'voz' };
   const fotosDeLaNota = listaDeFotos(f.foto);
   const crudas = form.getAll('fotos').map(String);
@@ -366,6 +382,8 @@ async function pedirReel(env, f, form, ahora) {
   }
   if (indices.length < MIN_FOTOS_REEL) return { error: fotosDeLaNota.some(fotoConDireccionPublica) ? 'sin-fotos-elegidas' : 'sin-foto-publica' };
   if (indices.length > MAX_FOTOS_REEL) return { error: 'muchas-fotos-reel' };
+  const arregladas = fotosConDireccionEntera(fotosDeLaNota);
+  if (arregladas.cambiadas) await env.DB.prepare('UPDATE notas SET foto = ? WHERE id = ?').bind(JSON.stringify(arregladas.lista), f.id).run();
   const previa = objeto(analizar(f.redes, {}));
   const previos = Array.isArray(previa.lista) ? previa.lista : [];
   const { redes, pide } = redesNuevas(f.redes, {
@@ -383,8 +401,8 @@ async function pedirReel(env, f, form, ahora) {
     redes.eleccion = nombreDeLaEleccion(redes.lista);
     redes.sinHistoria = true;
   } else if (formato !== 'posteo') delete redes.sinHistoria;
-  // La locutora es la de siempre: no se anota (queda sin la clave); sólo el locutor y la voz de Hernán se guardan, y con ella el aviso sólo se saca si él lo marcó.
-  if (formato !== 'posteo') { if (voz.voz === 'mia' || voz.voz === 'locutor') redes.voz = voz.voz; else delete redes.voz; if (voz.sinAviso) redes.sinAviso = true; else delete redes.sinAviso; }
+  // La locutora es la de siempre: no se anota (queda sin la clave); sólo el locutor y la voz de Hernán se guardan. La marca vieja «sinAviso» se limpia: ya no cambia nada.
+  if (formato !== 'posteo') { if (voz.voz === 'mia' || voz.voz === 'locutor') redes.voz = voz.voz; else delete redes.voz; delete redes.sinAviso; }
   await env.DB.prepare('UPDATE notas SET redes = ? WHERE id = ?').bind(JSON.stringify(redes), f.id).run();
   return { ok: formato !== 'posteo' && voz.voz === 'mia' ? 'reel-pedido-voz-propia' : 'reel-pedido' };
 }
@@ -573,15 +591,15 @@ async function identidadDe(pedido, env, ahora, traer, fuera) {
 }
 
 /** Atiende todo /panel y /panel/…. `cache`: la caché pública (para borrar la página de una nota cambiada); nada del panel se guarda ahí. `traer`: el fetch de las claves de Access (se inyecta en las pruebas). */
-export async function manejarPanel(pedido, env, { ahora = new Date(), cache = null, traer = globalThis.fetch, textos = {}, ia = null, traerIA = null } = {}) {
+export async function manejarPanel(pedido, env, { ahora = new Date(), cache = null, traer = globalThis.fetch, textos = {}, ia = null, traerIA = null, traerGithub = globalThis.fetch } = {}) {
   const fuera = { cookie: null };
-  const r = await atender(pedido, env, { ahora, cache, traer, textos, ia, traerIA }, fuera);
+  const r = await atender(pedido, env, { ahora, cache, traer, textos, ia, traerIA, traerGithub }, fuera);
   // La sesión de Telegram se estira con el uso: si hoy se renovó, la cookie nueva viaja con la respuesta.
   if (fuera.cookie) r.headers.append('set-cookie', fuera.cookie);
   return r;
 }
 
-async function atender(pedido, env, { ahora, cache, traer, textos, ia, traerIA }, fuera) {
+async function atender(pedido, env, { ahora, cache, traer, textos, ia, traerIA, traerGithub }, fuera) {
   const url = new URL(pedido.url);
   const ruta = url.pathname.replace(/\/+$/, '') || '/';
   const metodo = pedido.method === 'HEAD' ? 'GET' : pedido.method;
@@ -640,6 +658,13 @@ async function atender(pedido, env, { ahora, cache, traer, textos, ia, traerIA }
   if (ruta === '/panel/pedir' || ruta === '/panel/crudo' || ruta.startsWith('/panel/borrador/')) {
     const r = await atenderBorradores(env, ruta, metodo, form, { url, csrf, ahora, cache, ctx, textos, ia, traerIA });
     if (r) return r;
+  }
+
+  // «Reel viral» (panel-viral.mjs): pedir, ver la vista previa y publicar o descartar.
+  if (ruta === '/panel/viral' || ruta.startsWith('/panel/viral/')) {
+    const r = await atenderViral(env, ruta, metodo, form, { pedido, url, csrf, rol, por: ctx.por, ahora, html, irA, cabeceras: CABECERAS_DEL_PANEL, traerGithub });
+    if (r) return r;
+    return html(paginaPanelError('No encuentro ese pedido de reel viral.', { csrf, rol }), 404);
   }
 
   const m = /^\/panel\/nota\/([^/]+)(?:\/(texto|estado|redes|fotos|reel))?$/.exec(ruta);

@@ -1,5 +1,6 @@
 # Publica UN reel ya renderizado (mp4 con voz) y su historia de imagen, a mano: Facebook e Instagram (reel con tapa e historia) y TikTok, YouTube Shorts y X por Buffer.
 # No dibuja, no pide voz ni IA: el mp4, la tapa y las imágenes están en v3/redes/piezas/reels-a-mano/<pieza>/ (primer uso: pronto-levain). Programa: v3/redes/piezas/publicar-reel-a-mano.mjs.
+# O, con desde_r2 = viral/<id> (27/11/2026), el viral aprobado en el bot o el panel: video, tapa y pieza.json se bajan de R2 (radar-render). Lo lanza el botón «Publicar» (el OK de Hernán).
 # Dos pasos, siempre en este orden y con el OK de una persona entre uno y otro:
 #   1. publicar = no   ENSAYO: arma y revisa los textos y muestra qué HABRÍA publicado. No usa ninguna clave.
 #   2. publicar = si   PUBLICA DE VERDAD. Pide la nota ya publicada. Lo que ya salió no se repite; si algo falla a medias, el programa lo dice y se reintenta sólo eso con «solo».
@@ -19,6 +20,10 @@ on:
         default: 'pronto-levain'
       solo:
         description: 'Reintentar sólo estas acciones, separadas por coma (facebook:REELS, instagram:REELS, facebook:STORIES, instagram:STORIES, tiktok, youtube, x, threads, bluesky). Vacío = todas. «enlazar» = no publica nada: sólo anota en la nota las direcciones de abajo (con publicar = si)'
+        type: string
+        default: ''
+      desde_r2:
+        description: 'Opcional: la carpeta de un viral aprobado en R2 (viral/viral-…). Vacío = la carpeta del repositorio (pieza)'
         type: string
         default: ''
       enlace_facebook:
@@ -56,6 +61,7 @@ jobs:
         run: node v3/redes/piezas/publicar-reel-a-mano.mjs
         env:
           PIEZA: ${{ inputs.pieza }}
+          DESDE_R2: ${{ inputs.desde_r2 }}
           SOLO: ${{ inputs.solo }}
           PUBLICAR: ${{ inputs.publicar }}
           ENLACE_FACEBOOK: ${{ inputs.enlace_facebook }}
@@ -67,9 +73,10 @@ jobs:
           YOUTUBE_CLIENT_ID: ${{ inputs.publicar == 'si' && secrets.YOUTUBE_CLIENT_ID || '' }}
           YOUTUBE_CLIENT_SECRET: ${{ inputs.publicar == 'si' && secrets.YOUTUBE_CLIENT_SECRET || '' }}
           YOUTUBE_REFRESH_TOKEN: ${{ inputs.publicar == 'si' && secrets.YOUTUBE_REFRESH_TOKEN || '' }}
-          R2_ACCESS_KEY_ID: ${{ inputs.publicar == 'si' && secrets.R2_ACCESS_KEY_ID || '' }}
-          R2_SECRET_ACCESS_KEY: ${{ inputs.publicar == 'si' && secrets.R2_SECRET_ACCESS_KEY || '' }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ inputs.publicar == 'si' && secrets.CLOUDFLARE_ACCOUNT_ID || '' }}
+          # R2 también en el ensayo si la pieza viene de R2 (desde_r2): hay que bajarla.
+          R2_ACCESS_KEY_ID: ${{ (inputs.publicar == 'si' || inputs.desde_r2 != '') && secrets.R2_ACCESS_KEY_ID || '' }}
+          R2_SECRET_ACCESS_KEY: ${{ (inputs.publicar == 'si' || inputs.desde_r2 != '') && secrets.R2_SECRET_ACCESS_KEY || '' }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ (inputs.publicar == 'si' || inputs.desde_r2 != '') && secrets.CLOUDFLARE_ACCOUNT_ID || '' }}
           R2_RENDER: ${{ vars.R2_RENDER }}
           # Threads y Bluesky (el mismo mp4, REGLAS § 26): como en v3-piezas.yml, con sus secretos sólo al publicar. El token vigente de Threads lo pide al Worker con TELEGRAM_TOKEN.
           THREADS_VIDEOS: si

@@ -14,6 +14,8 @@ W, H, FPS = 1080, 1920, 30
 LLENA = os.environ.get('MODO') == 'llena'  # llena = el video ocupa toda la pantalla (recorta los costados de uno horizontal); si no, entero sobre su fondo desenfocado
 AUDIO = os.environ.get('AUDIO') == 'original'  # conserva el audio del video original (si lo tiene)
 CUADRO = os.environ.get('CUADRO')  # relación ancho/alto del recorte central del video antes de ponerlo sobre el fondo (por defecto, sin recorte)
+# RECORTE: un filtro crop de ffmpeg ya armado y revisado por v3/redes/viral/recorte.mjs (para sacar el logo de otro medio, 27/11/2026): «centro» o «ancho:alto:x:y». Vacío = sin recorte.
+RECORTE = os.environ.get('RECORTE', '').strip()
 ROJO, BLANCO = (199, 56, 28, 255), (255, 255, 255, 255)
 NEGRO, CREMA, GRIS = (20, 22, 26, 255), (250, 248, 243, 255), (107, 111, 108, 255)
 
@@ -35,10 +37,11 @@ def marco(ruta):
 def tramo(i, spec, tmp):
     ruta, resto = spec.rsplit('@', 1); ini, dur = resto.split('+')
     salida = os.path.join(tmp, f't{i}.mp4')
+    pre = f',{RECORTE}' if RECORTE.startswith('crop=') else ''  # el recorte va primero: lo que se saca (el logo) no aparece ni en el fondo desenfocado
     if LLENA:
-        filtro = f'[0:v]fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,format=yuv420p'
+        filtro = f'[0:v]fps={FPS}{pre},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,format=yuv420p'
     else:
-        filtro = (f'[0:v]fps={FPS}' + (f',crop=ih*{CUADRO}:ih' if CUADRO else '') + ',split[a][b];'
+        filtro = (f'[0:v]fps={FPS}{pre}' + (f',crop=ih*{CUADRO}:ih' if CUADRO else '') + ',split[a][b];'
                   f'[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=40:6,eq=brightness=-0.12[f];'
                   f'[b]scale={W}:{H}:force_original_aspect_ratio=decrease[v];[f][v]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p')
     sonido = ['-map', '0:a:0?', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-ac', '2'] if AUDIO else ['-an']

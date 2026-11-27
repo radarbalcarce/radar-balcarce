@@ -3,7 +3,9 @@
 # (v3/redes/kit3/stock/), y, si se pide, la nota en borrador (redactar + verificar). Programa: v3/redes/viral/viral-desde-link.mjs. Reglas: v3/redes/viral/REGLAS.md.
 #
 # NO PUBLICA NADA EN REDES: deja la vista previa en R2 (depósito radar-render, carpeta viral/<id>/) y en el adjunto de la corrida, y le manda los enlaces a Hernán por el bot.
-# No gasta voz (usa el audio del video). Gasta como mucho 3 pedidos de texto (1 para los tramos, 2 para la nota) con el mismo freno mensual que el núcleo.
+# No gasta voz (usa el audio del video), SALVO con voz = locutora/locutor y su guion («Con locutora»: 1 audio, como pedido por persona: PEDIDO_POR_PERSONA=si, no cuenta en el cupo de las piezas; la clave de voz entra sólo en ese caso).
+# Gasta como mucho 3 pedidos de texto (1 para los tramos, 2 para la nota) con el mismo freno mensual que el núcleo.
+# Lo lanzan el bot («viral <link>», un video, los botones) y el panel («Reel viral») con `pedido` (el id que sigue el pedido en la base); también se puede correr a mano.
 # Secretos (los pega una persona, nunca en un chat): GROQ_API_KEY, GEMINI_API_KEY_RESPALDO, MISTRAL_API_KEY, TELEGRAM_TOKEN, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, CLOUDFLARE_ACCOUNT_ID.
 # Sin alguno, el paso que lo usa se saltea y el resumen lo dice.
 name: 'Radar 3.0: viral desde link'
@@ -26,6 +28,23 @@ on:
         default: 'si'
       archivo_r2:
         description: 'En vez del link: la clave de un video ya subido a R2 (radar-render), por ejemplo subidos/video.mp4'
+        type: string
+        default: ''
+      pedido:
+        description: 'Lo pone el bot o el panel (viral-…). A mano: vacío'
+        type: string
+        default: ''
+      recorte:
+        description: 'Sacar el logo de otro medio: no, centro (recuadro centrado que saca las esquinas) o a mano ancho:alto:x:y (ej. 580:540:150:0)'
+        type: string
+        default: 'no'
+      voz:
+        description: 'Con locutora (pide 1 audio a la voz): no, locutora o locutor. El sonido del video queda de fondo'
+        type: choice
+        options: ['no', 'locutora', 'locutor']
+        default: 'no'
+      guion:
+        description: 'Con locutora: lo que dice la voz (aprobado por Hernán, de 5 palabras a 600 letras)'
         type: string
         default: ''
       forzar:
@@ -63,6 +82,18 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           python -m pip install --quiet pillow==11.0.0 yt-dlp
           yt-dlp --version
+      # Sólo con locutora: las dependencias de la voz (reels/voz-gemini.mjs) y la memoria de voces, como en «voz sola».
+      - name: Instalar (voz)
+        if: inputs.voz != 'no'
+        run: npm ci --no-audit --no-fund
+      - name: Restaurar la memoria de voces
+        if: inputs.voz != 'no'
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/voz-v3
+          key: voz-v3-${{ github.run_id }}
+          restore-keys: |
+            voz-v3-
       - name: Armar la vista previa
         run: node v3/redes/viral/viral-desde-link.mjs
         env:
@@ -71,6 +102,14 @@ jobs:
           HACER_NOTA: ${{ inputs.hacer_nota }}
           ARCHIVO_R2: ${{ inputs.archivo_r2 }}
           FORZAR: ${{ inputs.forzar }}
+          PEDIDO: ${{ inputs.pedido }}
+          RECORTE: ${{ inputs.recorte }}
+          VOZ: ${{ inputs.voz }}
+          GUION: ${{ inputs.guion }}
+          VOZ_CACHE: ${{ github.workspace }}/.cache/voz-v3
+          PEDIDO_POR_PERSONA: si
+          # La clave de VOZ sólo entra con locutora (nunca es una clave para publicar en redes).
+          GEMINI_API_KEY_REDES: ${{ inputs.voz != 'no' && secrets.GEMINI_API_KEY_REDES || '' }}
           SALIDA: ${{ github.workspace }}/salida-viral
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY_RESPALDO }}
@@ -80,6 +119,12 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           R2_RENDER: ${{ vars.R2_RENDER }}
+      - name: Guardar la memoria de voces
+        if: always() && inputs.voz != 'no' && hashFiles('.cache/voz-v3/*.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/voz-v3
+          key: voz-v3-${{ hashFiles('.cache/voz-v3/*.json') }}
       - name: Dejar la vista previa como adjunto
         if: always() && hashFiles('salida-viral/resumen.json') != ''
         uses: actions/upload-artifact@v4

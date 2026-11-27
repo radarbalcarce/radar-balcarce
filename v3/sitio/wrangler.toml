@@ -24,6 +24,11 @@ fallthrough = true
 binding = "FOTOS"
 bucket_name = "radar-fotos"
 
+# El depósito de los videos (el mismo «radar-render» de v3/redes/wrangler.toml): la pestaña «Reel viral» del panel (panel-viral.mjs) sube ahí el video (subidos/<id>.mp4) y muestra la vista previa (viral/<id>/).
+[[r2_buckets]]
+binding = "RENDER"
+bucket_name = "radar-render"
+
 [vars]
 # "si" desde el corte (radarbalcarce.com apunta a este Worker): se indexa, con canonical https://radarbalcarce.com. Con "no": noindex en todo y robots.txt cerrado.
 INDEXAR = "si"

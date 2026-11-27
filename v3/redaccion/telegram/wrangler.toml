@@ -38,4 +38,9 @@ DUENO_CHAT = "9027560275"
 binding = "FOTOS"
 bucket_name = "radar-fotos"
 
+# El depósito de los videos (el mismo «radar-render» de v3/redes/wrangler.toml): el reel viral (viral.mjs) sube ahí el video que se le manda (subidos/<id>.mp4) y lee la vista previa (viral/<id>/).
+[[r2_buckets]]
+binding = "RENDER"
+bucket_name = "radar-render"
+
 # Secretos TELEGRAM_TOKEN y GEMINI_API_KEY: lo carga el workflow desde GitHub Secrets, o una persona en el panel de Cloudflare. Nunca acá.

@@ -25,3 +25,5 @@ Frescura y calidad de los virales (Hernán, 24/11/2026, caso Boca con la Copa):
 - Qué tema sirve (Hernán, 24/11/2026): sólo cosas argentinas o algo realmente relevante en el mundo. Un goleada de un Sub-17 de otro país, un concierto evacuado afuera o una pelea de un torneo menor «no son para nuestro diario». El buscador de virales filtra por esto antes de proponer.
 
 Sin Claude (27/11/2026): el workflow «Radar 3.0: viral desde link» (`v3/redes/viral/`, ver su `REGLAS.md`) usa estos mismos scripts para armar la vista previa de un viral desde un link: `armar-viral.py` con `AUDIO=original` (conserva el sonido del video, que se apaga en el cierre), los subtítulos con los tiempos medidos por Whisper (Groq) sobre el audio original, y el cierre armado en cada corrida con `armar-cierre.py`. No publica: deja la vista previa en R2 y avisa por Telegram.
+
+Recortar un logo (27/11/2026, caso Infobae): `RECORTE='crop=…' python armar-viral.py ...` recorta el video ANTES del marco (lo arma `v3/redes/viral/recorte.mjs`: `centro` = cuadrado o 4:5 al centro, o a mano `ancho:alto:x:y`). Si el logo sigue, el video no se usa.

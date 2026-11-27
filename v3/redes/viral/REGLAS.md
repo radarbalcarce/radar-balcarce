@@ -26,6 +26,9 @@ Las reglas de los virales en sí (marco, 12 horas, sin logo de otro medio, qué 
 - **Avisos** (no frenan, van en el mensaje): video horizontal (queda chico; mejor el reel vertical oficial), subido por un medio (mirar que no tenga su logo), sin hora conocida, y siempre: «mirá el video entero
   antes de dar el OK: sin logo de otro medio, sin una persona privada que se pueda reconocer, sin menores ni víctimas».
 - El link tiene que ser `http(s)` y sin espacios. Si `yt-dlp` no puede leerlo (Instagram y otros piden iniciar sesión), se dice que se baje a mano y se suba como archivo.
+- **Logo de otro medio** (27/11, caso Infobae): entrada `recorte` (`recorte.mjs`): `no` (por defecto); `centro` = recuadro centrado (cuadrado si el video es horizontal, 4:5 si es vertical) que saca
+  las esquinas; o a mano `ancho:alto:x:y` de ffmpeg (mínimo 120 px de lado, sólo números). Va a `armar-viral.py` como `RECORTE=crop=…` (antes del marco) y también a la foto limpia de la nota.
+  Si `fuente.mjs` ve que lo subió un medio (`esDeUnMedio`), el aviso sugiere el botón «Recortar logo». Si el logo sigue después del recorte, **no se usa**.
 
 ## 3. Los tramos (`tramos.mjs`, puro)
 
@@ -45,8 +48,9 @@ Las reglas de los virales en sí (marco, 12 horas, sin logo de otro medio, qué 
   en `/salud` de `radar-nucleo`; si llegó al freno **o no se puede leer**, va sólo Mistral (`MISTRAL_API_KEY`, gratis). Sin ninguna de las dos, no hay IA (tramo sin IA y sin nota).
   **Como mucho 3 pedidos por corrida** (1 de tramos + 2 de la nota). *Pendiente:* estos pedidos no se anotan en la tabla `uso_ia` del núcleo (el workflow no tiene acceso a la base); son pocos y se ven en el resumen de la corrida.
 - R2: `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `CLOUDFLARE_ACCOUNT_ID` (variable `R2_RENDER`: el depósito). Sin ellas, la vista previa queda sólo en el adjunto de la corrida.
-- Telegram: `TELEGRAM_TOKEN`; el aviso sale por `POST /decir` del Worker `radar-telegram` (el mismo de los avisos de Claude). Las direcciones firmadas **sólo van por Telegram**: nunca al registro de
+- Telegram: `TELEGRAM_TOKEN`; el aviso sale por `POST /viral-aviso` del Worker `radar-telegram` (con los botones; si el bot todavía no tiene esa ruta, por `POST /decir`, sin botones). Las direcciones firmadas **sólo van por Telegram**: nunca al registro de
   GitHub ni a `resumen.json` (el repositorio es público).
+- Voz (sólo «Con locutora»): `GEMINI_API_KEY_REDES`, que el workflow pasa únicamente si `voz` no es `no`.
 - Los programas de afuera (`yt-dlp`, `ffmpeg`, `python`) **no reciben ninguna clave** (sólo `PATH`). Ningún error imprime una clave.
 
 ## 5. La nota en borrador
@@ -55,13 +59,25 @@ Las reglas de los virales en sí (marco, 12 horas, sin logo de otro medio, qué 
   y lo que publicó la fuente con el video (título, descripción, quién y cuándo). Reglas de la nota propia genéricas con firma **«Radar Balcarce»**, sección elegida por la IA, más dos reglas propias:
   la transcripción puede tener palabras mal entendidas (si no se entiende, no se usa; citas sólo claras) y no describir imágenes que no estén en el material.
 - Lo que la verificación marca se saca del texto y queda anotado. Si la IA frena (menor, víctima, poco material) o falla, **no se crea nada** y el mensaje lo dice.
-- El borrador queda como `nota.json` en la carpeta de la vista previa (con la fuente: quién subió el video y el link). **Todavía no entra a la base del sitio**: lo va a importar el panel o el bot
-  (etapa siguiente). Si la noticia ya tiene nota publicada, se pide con `hacer_nota = no` (regla del LEEME: sólo reel, enlazado a esa nota).
+- El borrador queda como `nota.json` en la carpeta de la vista previa (con la fuente: quién subió el video y el link). Entra a la base del sitio recién con «Publicar» (§ 6). Si la noticia ya
+  tiene nota publicada, se pide con `hacer_nota = no` (regla del LEEME: sólo reel, enlazado a esa nota).
 
-## 6. Qué falta (etapas siguientes del plan)
+## 6. Pedidos, botones y publicación (`pedidos.mjs`, 27/11/2026)
 
-- Pedirlo desde el **bot** (mandar un link) y desde el **panel**, con la vista previa adentro y el botón de OK.
-- Pasar el `nota.json` a borrador del sitio y, con el OK, publicar el reel elegido (por el camino del reel a mano).
+- **Quién pide:** el bot (`viral <link> [tramo] [sin nota] [recortar]`, o un video de hasta 20 MB) y el panel (solapa «Reel viral»: link o video de hasta 80 MB). Los dos usan `pedidos.mjs`:
+  anotan el pedido en la tabla `virales` de D1 (id `viral-AAAAMMDD-HHMM-xxxxxx`) y lanzan el workflow con `GITHUB_TOKEN_ACCIONES` (el mismo `RELOJ_GITHUB_TOKEN` del reloj; lo carga el
+  despliegue). Sin token no lanzan ni anotan nada, y lo dicen. Un video subido va a R2 `subidos/<id>.mp4` y entra como `archivo_r2`.
+- **El aviso:** al terminar, el workflow hace `POST /viral-aviso` al bot (con la contraseña del webhook); el bot anota el estado y manda el mensaje con los botones.
+- **Botones** (bot y panel, los mismos): **Publicar**, **Otro corte**, **Recortar logo** (no aparece si ya está recortado), **Con locutora**, **Sin nota**, **Descartar**.
+  Otro corte, recorte y locutora son **pedidos hijos** (`padre`) que salen del mismo `original.mp4` en R2 (no se vuelve a bajar) y heredan lo elegido (recorte, sin nota, nota enlazada).
+- **Con locutora:** UNA opción, la voz (`locutora` o `locutor`, con el guion de 5 palabras a 600 letras) sobre el sonido original al 18 % que entra 0,4 s antes; el tramo se estira si la voz es más
+  larga, y si el video no alcanza, error. Subtítulos con los tiempos de la voz. Pide 1 audio con `PEDIDO_POR_PERSONA=si` (no le saca cupo a las piezas automáticas, regla del 13/11). Si la voz
+  falla, **no sale**: nunca con otra voz. Sin `GEMINI_API_KEY_REDES` no se arma nada.
+- **Publicar:** con nota nueva, se pregunta «nota y reel ahora» o «nota en borrador». La nota entra por `insertarNotaPropia` (firma «Radar Balcarce», foto = cuadro limpio del video copiado a
+  `fotos-notas/viral-<id>.jpg`, crédito «Captura del video de <quién lo subió>»). Si la verificación sacó frases, o se eligió borrador, la nota queda **en borrador** y el reel espera
+  (estado «espera-nota»): se publica la nota en el panel y se vuelve a tocar «Publicar». Con «Sin nota», el reel se enlaza a una nota **ya publicada** (enlace o código). Una nota con
+  `no_publicar` nunca sale. Después escribe `viral/<id>/pieza.json` (origen `viral`, sin historia ni posteo, Facebook, Instagram, TikTok, YouTube y X) y lanza «reel a mano» con
+  `desde_r2 = viral/<id>`. Al terminar, el reel a mano avisa al bot (`publicado` o `error-publicando`).
 
 ## 7. Archivos y pruebas
 
@@ -71,5 +87,7 @@ Las reglas de los virales en sí (marco, 12 horas, sin logo de otro medio, qué 
 | `fuente.mjs` | Link válido, datos de `yt-dlp`, 12 horas, avisos |
 | `tramos.mjs` | Leer el tramo a mano, frases, ajustar y validar tramos, pedido a la IA, palabras del tramo para los subtítulos |
 | `transcribir.mjs` | Whisper por Groq con tiempos de palabras y frases |
-| `viral.test.mjs` | Las pruebas, sin red, sin `ffmpeg` y sin IA: `node --test v3/redes/viral/viral.test.mjs` |
+| `recorte.mjs` | El recorte del logo: leer `no` / `centro` / `ancho:alto:x:y` y armar el filtro de ffmpeg |
+| `pedidos.mjs` | Lo común del bot y el panel: pedir, derivar (otro corte, recorte, locutora), publicar, sin nota, descartar, la ficha del reel (`pieza.json`) |
+| `viral.test.mjs`, `pedidos.test.mjs` | Las pruebas, sin red, sin `ffmpeg`, sin IA ni voz (`ayuda-pruebas.mjs`: base, R2 y GitHub de mentira): `node --test v3/redes/viral/` |
 | `../kit3/stock/armar-viral.py` | El marco (con `AUDIO=original` conserva el sonido del video) |

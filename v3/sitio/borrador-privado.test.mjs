@@ -154,7 +154,7 @@ test('el panel: una nota cargada con redes y la voz de Hernán las conserva al p
   const pagina = await (await t.ir('/panel/borrador/hpronto', { cookie: s.cookie })).text();
   assert.match(pagina, /Qué sale a las redes al publicar/);
   assert.match(pagina, /la voz de Hernán \(clonada\)/);
-  assert.match(pagina, /Sin el aviso de voz con IA/);
+  assert.doesNotMatch(pagina, /Sin el aviso de voz con IA/, 'desde el 22/11 el aviso no va nunca: la vista previa no lo nombra');
   assert.match(pagina, /posteo, reel/);
   await t.post('/panel/borrador/hpronto/publicar', s);
   const redes = JSON.parse(t.fila('hpronto').redes);
@@ -191,7 +191,7 @@ test('el panel: crear el enlace de un borrador hecho ahí, usarlo, apagarlo (dej
   assert.doesNotMatch((await t.ir(`/panel/borrador/${id}/compartir`, { metodo: 'POST', cuerpo: new FormData() })).headers.get('location') ?? '', /enlace-/);
 });
 
-test('el panel: pedir el reel eligiendo la voz de Hernán la guarda (con el aviso opcional), la locutora no deja rastro y una voz rara se rechaza', async () => {
+test('el panel: pedir el reel eligiendo la voz de Hernán la guarda (sin la casilla del aviso, que ya no existe), la locutora no deja rastro y una voz rara se rechaza', async () => {
   const t = montar();
   cargar(t, nota({ id: 'pubnota', estado: 'publicada', foto: [{ url: 'https://radarbalcarce.com/fotos-notas/a.jpg', credito: 'Foto', pendiente: false }] }));
   const s = await t.sesion();
@@ -200,14 +200,15 @@ test('el panel: pedir el reel eligiendo la voz de Hernán la guarda (con el avis
   assert.match(r.headers.get('location'), /ok=reel-pedido-voz-propia/);
   let redes = JSON.parse(t.fila('pubnota').redes);
   assert.equal(redes.voz, 'mia');
-  assert.equal(redes.sinAviso, true);
+  assert.equal(redes.sinAviso, undefined, 'la casilla «Sin el aviso…» ya no existe (27/11/2026): no se guarda nada');
   const pantalla = await (await t.ir('/panel/nota/pubnota/reel', { cookie: s.cookie })).text();
   assert.match(pantalla, /name="voz" value="mia" checked/);
+  assert.doesNotMatch(pantalla, /name="sin_aviso"/, 'la pantalla del reel no ofrece la casilla del aviso');
   r = await t.post('/panel/nota/pubnota/reel', s, { ...base, voz: 'locutora', sin_aviso: 'si' });
   assert.match(r.headers.get('location'), /ok=reel-pedido$/);
   redes = JSON.parse(t.fila('pubnota').redes);
   assert.equal(redes.voz, undefined);
-  assert.equal(redes.sinAviso, undefined, 'con la locutora el aviso es obligatorio: el tilde no vale');
+  assert.equal(redes.sinAviso, undefined);
   r = await t.post('/panel/nota/pubnota/reel', s, { ...base, voz: 'otra' });
   assert.match(r.headers.get('location') ?? (await r.text()), /error=voz|No entendí la voz/);
   // sin elegir nada: la locutora de siempre

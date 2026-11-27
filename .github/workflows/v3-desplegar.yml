@@ -96,8 +96,11 @@ jobs:
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY_RESPALDO }}
+          # El reel viral (viral.mjs) lanza los workflows con el MISMO token del reloj de las redes (RELOJ_GITHUB_TOKEN → GITHUB_TOKEN_ACCIONES, «Actions: lectura y escritura»).
+          GITHUB_TOKEN_ACCIONES: ${{ secrets.RELOJ_GITHUB_TOKEN }}
         run: |
-          node -e 'const o={};for(const k of ["TELEGRAM_TOKEN","GEMINI_API_KEY"]) if(process.env[k]) o[k]=process.env[k]; process.stdout.write(JSON.stringify(o))' | npx --yes wrangler@4.139.0 secret bulk --config wrangler.generado.toml
+          [ -n "$GITHUB_TOKEN_ACCIONES" ] || echo "RELOJ_GITHUB_TOKEN no está en GitHub Secrets: el bot no puede lanzar el reel viral."
+          node -e 'const o={};for(const k of ["TELEGRAM_TOKEN","GEMINI_API_KEY","GITHUB_TOKEN_ACCIONES"]) if(process.env[k]) o[k]=process.env[k]; process.stdout.write(JSON.stringify(o))' | npx --yes wrangler@4.139.0 secret bulk --config wrangler.generado.toml
       # ------------------------------------------------------------------ nucleo
       - name: Buscar (o crear) la base D1 del núcleo
         if: env.QUE == 'nucleo'
@@ -216,9 +219,12 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY_RESPALDO }}
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          # La pestaña «Reel viral» del panel lanza los workflows con el MISMO token del reloj de las redes (RELOJ_GITHUB_TOKEN → GITHUB_TOKEN_ACCIONES).
+          GITHUB_TOKEN_ACCIONES: ${{ secrets.RELOJ_GITHUB_TOKEN }}
         run: |
           [ -n "$GEMINI_API_KEY" ] || echo "GEMINI_API_KEY_RESPALDO no está en GitHub Secrets: el panel no puede armar notas con IA."
-          node -e 'const s={};for(const k of ["GEMINI_API_KEY","MISTRAL_API_KEY"])if(process.env[k])s[k]=process.env[k];if(!Object.keys(s).length)process.exit(3);process.stdout.write(JSON.stringify(s))' | npx --yes wrangler@4.139.0 secret bulk --config wrangler.generado.toml || echo "Ningún secreto para cargar."
+          [ -n "$GITHUB_TOKEN_ACCIONES" ] || echo "RELOJ_GITHUB_TOKEN no está en GitHub Secrets: el panel no puede lanzar el reel viral."
+          node -e 'const s={};for(const k of ["GEMINI_API_KEY","MISTRAL_API_KEY","GITHUB_TOKEN_ACCIONES"])if(process.env[k])s[k]=process.env[k];if(!Object.keys(s).length)process.exit(3);process.stdout.write(JSON.stringify(s))' | npx --yes wrangler@4.139.0 secret bulk --config wrangler.generado.toml || echo "Ningún secreto para cargar."
 
       # Los .sql son INSERT OR IGNORE en tandas de 100 notas: se puede correr cuantas veces haga falta, no pisa lo que ya está.
       - name: Generar y correr la migración del archivo viejo

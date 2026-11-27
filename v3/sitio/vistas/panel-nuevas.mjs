@@ -7,7 +7,7 @@ import { REGLAS_PIEZAS } from '../../redes/piezas-plan.mjs';
 import { graficoHtml } from './grafico-nota.mjs';
 import { valoresDeGrafico, enlaceDeBorrador } from '../panel-pedir.mjs';
 import { BASE } from '../util.mjs';
-import { vozDeLaNota, sinAvisoDeLaNota, NOMBRE_DE_VOZ } from '../../redes/voz-de-nota.mjs';
+import { vozDeLaNota, NOMBRE_DE_VOZ } from '../../redes/voz-de-nota.mjs';
 
 const hora = (iso) => { const d = new Date(Date.parse(iso) - 3 * 3600 * 1000); return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(11, 16); };
 const FECHA_LARGA = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -169,7 +169,7 @@ ${b.fotos.length > 1 ? `<p class="nota-chica">Más fotos: ${b.fotos.length - 1}.
   const lista = Array.isArray(b.redes?.lista) ? b.redes.lista : [];
   const voz = vozDeLaNota(b.redes);
   const salidaARedes = lista.length
-    ? `<section class="caja"><h2>Qué sale a las redes al publicar</h2><p>${esc(lista.join(', '))}${lista.some((c) => c === 'historia' || c === 'reel') ? `. Voz: <strong>${esc(voz ? NOMBRE_DE_VOZ[voz] : 'ninguna válida (no sale video)')}</strong>${voz === 'mia' ? ' (la máquina no arma ese video: hay que publicarlo a mano con tu audio)' : ''}${sinAvisoDeLaNota(b.redes) ? '. Sin el aviso de voz con IA' : ''}.` : ''}</p></section>`
+    ? `<section class="caja"><h2>Qué sale a las redes al publicar</h2><p>${esc(lista.join(', '))}${lista.some((c) => c === 'historia' || c === 'reel') ? `. Voz: <strong>${esc(voz ? NOMBRE_DE_VOZ[voz] : 'ninguna válida (no sale video)')}</strong>${voz === 'mia' ? ' (la máquina no arma ese video: hay que publicarlo a mano con tu audio)' : ''}.` : ''}</p></section>`
     : '';
   const confirmacion = `¿Publicar la nota? Se va a ver en el sitio.${lista.length ? ' Y sale a las redes: ' + lista.join(', ') + (lista.some((c) => c === 'historia' || c === 'reel') ? ' (voz: ' + (voz ? NOMBRE_DE_VOZ[voz] : 'inválida') + ')' : '') : ''}`;
   const marcadas = b.crudo?.verificacion?.marcadas ?? [];

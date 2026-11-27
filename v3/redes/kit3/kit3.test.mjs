@@ -280,7 +280,9 @@ test('tapas: la foto empieza en la fila 240 sin recorte por arriba y el rótulo 
   assert.ok(cuerpo.includes('top: off, width: t.iw'), 'la foto arranca en la fila off (240), pegada arriba, recortando sólo por abajo');
   for (const f of ['repaso.js', 'nota.js', 'efemeride.js', 'numero.js', 'participa.js', 'opinion.js', 'aniversario.js']) {
     const fuente = fs.readFileSync(path.join(AQUI, 'plantillas', f), 'utf8');
-    assert.match(fuente, /K\.div\(T, '', 'position:absolute;left:60px;top:315px;height:58px/, `${f}: el rótulo de la tapa va en la fila 315, visible en la grilla`);
+    // nota.js: con un flyer o una placa (D.margenArriba) el rótulo sube a la banda lisa (fila 160) para no quedar encima de la imagen con texto; si no, la 315 de siempre.
+    if (f === 'nota.js') assert.match(fuente, /K\.div\(T, '', 'position:absolute;left:60px;top:' \+ \(D\.margenArriba \? 160 : 315\) \+ 'px;height:58px/, `${f}: el rótulo de la tapa va en la fila 315 (160 con un flyer)`);
+    else assert.match(fuente, /K\.div\(T, '', 'position:absolute;left:60px;top:315px;height:58px/, `${f}: el rótulo de la tapa va en la fila 315, visible en la grilla`);
     assert.doesNotMatch(fuente, /K\.div\(T, '', 'position:absolute;left:60px;top:91px/, `${f}: el rótulo de la tapa ya no va en la fila 91 (la grilla lo corta)`);
     assert.doesNotMatch(fuente, /height:420px;background:linear-gradient/, `${f}: sin velo oscuro sobre la parte alta de la foto`);
     if (['repaso.js', 'nota.js', 'efemeride.js'].includes(f)) assert.match(fuente, /off: 240/, f);

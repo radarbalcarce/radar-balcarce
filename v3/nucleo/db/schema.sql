@@ -99,3 +99,28 @@ INSERT OR IGNORE INTO sehace_usadas (slug, estado, motivo, cuando) VALUES ('2026
 INSERT OR IGNORE INTO sehace_usadas (slug, estado, motivo, cuando) VALUES ('2026-11-12-gemini-4-hydrogen', 'sembrada', 'publicada a mano', '2026-11-12T00:00:00.000Z');
 INSERT OR IGNORE INTO sehace_usadas (slug, estado, motivo, cuando) VALUES ('a-fondo-01-esta-voz-no-la-grabe-yo', 'sembrada', 'publicada a mano', '2026-11-17T00:00:00.000Z');
 INSERT OR IGNORE INTO sehace_usadas (slug, estado, motivo, cuando) VALUES ('a-fondo-02-gpu-gratis-en-la-nube', 'sembrada', 'publicada a mano', '2026-11-18T00:00:00.000Z');
+
+-- Los pedidos de reel viral desde el bot y el panel (v3/redes/viral/pedidos.mjs, REGLAS § 6 a 9 de esa carpeta; 27/11/2026). Los videos están en R2 (radar-render, viral/<id>/); acá, el estado.
+-- estado: armando | listo | frenado | error | espera-nota | publicando | publicado | error-publicando | descartado. padre: el pedido del que sale (otro corte, recorte, locutora).
+CREATE TABLE IF NOT EXISTS virales (
+  id TEXT PRIMARY KEY,
+  creado TEXT NOT NULL,
+  actualizado TEXT,
+  origen TEXT,
+  por TEXT,
+  link TEXT,
+  archivo_r2 TEXT,
+  tramo TEXT,
+  hacer_nota INTEGER NOT NULL DEFAULT 1,
+  recorte TEXT,
+  voz TEXT,
+  guion TEXT,
+  padre TEXT,
+  estado TEXT NOT NULL,
+  opcion INTEGER,
+  nota_id TEXT,
+  nota_existente TEXT,
+  sin_nota INTEGER NOT NULL DEFAULT 0,
+  error TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_virales_creado ON virales (creado);

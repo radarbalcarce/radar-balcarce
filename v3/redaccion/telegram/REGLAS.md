@@ -135,3 +135,12 @@ más que «privado»; `nota-propia.test.mjs` cubre juntar mensajes, «armala» c
 - Una foto con el pie «flyer», «placa» o «afiche» (la palabra sola) o con #flyer, #placa o #afiche se guarda con `esPlaca: true`: va entera, sin recortar, en el sitio y en el reel (`marcaDePlaca` en
   `nota-propia.mjs`; vale en la nota nueva y en `/foto`). La marca no se manda a la IA ni queda como crédito. La vista previa dice qué fotos van como flyer.
 - En la pregunta de redes, «Reel» marcado y «Historia» no guarda `redes.sinHistoria: true`: sale el reel solo, sin historia. El reel usa de 1 a 5 fotos.
+
+## El reel viral (27/11/2026, «Radar sin Claude»)
+
+- `viral <link> [tramo] [sin nota] [recortar | recorte ancho:alto:x:y]` (también `/viral`), o un video adjunto (hasta 20 MB, lo que Telegram deja bajar; el texto del mensaje vale igual):
+  el video va a R2 (`subidos/<id>.mp4`, binding `RENDER`) y se lanza el workflow «viral desde link» con `GITHUB_TOKEN_ACCIONES` (el `RELOJ_GITHUB_TOKEN` que carga el despliegue). Sin token, lo dice.
+- Cuando está listo, el workflow llama a `POST /viral-aviso` (contraseña del webhook) y el bot manda el mensaje con los botones (`vr:<acción>:<id>[:<opción>]`, `viral.mjs`): Publicar · Otro corte ·
+  Recortar logo · Con locutora · Sin nota · Descartar. Otro corte, Con locutora y Sin nota preguntan algo y esperan la respuesta 30 minutos (KV `viral:espera`; «cancelar» la deja).
+- La lógica es la misma del panel (`v3/redes/viral/pedidos.mjs`, su `REGLAS.md` § 6). Nada sale a redes sin el botón «Publicar». El bot no usa IA ni voz: las usa el workflow.
+- Pruebas: `viral.test.mjs` (qué va al viral, los botones, el video adjunto, los botones que piden hijos y descartar), sin red.

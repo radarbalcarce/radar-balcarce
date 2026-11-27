@@ -8,6 +8,9 @@ export const MAX_DURACION_ORIGINAL = 20 * 60; // más largo no se baja: el audio
 // (Sin palabras comunes como «américa» o «perfil»: «Copa América» no es un medio.)
 const MEDIOS = /\b(tn|todo noticias|c5n|a24|ln\+|la naci[oó]n|clar[ií]n|infobae|cr[oó]nica tv|am[eé]rica tv|telefe|el trece|eltrece|canal 26|tv p[uú]blica|tyc sports|espn|fox sports|diario ol[eé]|p[aá]gina ?12|minuto uno|0223)\b/i;
 
+/** ¿Lo subió un medio (canal o cuenta de noticias)? Sus videos suelen traer el logo pegado: el aviso sugiere «Recortar logo». */
+export const esDeUnMedio = (datos) => MEDIOS.test(`${datos?.autor ?? ''} ${datos?.titulo ?? ''}`);
+
 /** Un link que se puede bajar: http(s) y nada más. Devuelve el link limpio o null. */
 export function linkValido(texto) {
   const t = String(texto ?? '').trim();
@@ -56,7 +59,7 @@ export function revisarFuente(datos, { ahora = new Date(), forzar = false } = {}
     avisos.push('No se sabe a qué hora se publicó el video: fijate que sea de las últimas 12 horas.');
   }
   if (datos.ancho && datos.alto && datos.ancho > datos.alto) avisos.push('El video es horizontal: va entero sobre su fondo desenfocado y queda más chico. Mejor buscar el reel vertical oficial si lo hay.');
-  if (MEDIOS.test(`${datos.autor} ${datos.titulo}`)) avisos.push(`Lo subió «${datos.autor || 'un medio'}»: mirá que no tenga el logo de otro medio pegado (si lo tiene, no se usa). Mejor la cuenta oficial del protagonista.`);
+  if (esDeUnMedio(datos)) avisos.push(`Lo subió «${datos.autor || 'un medio'}»: mirá que no tenga el logo de otro medio pegado. Si lo tiene, tocá «Recortar logo» (recorta al centro y saca las esquinas) o pedilo con el recorte a mano; si el logo no se puede sacar, no se usa. Mejor la cuenta oficial del protagonista.`);
   avisos.push('Mirá el video entero antes de dar el OK: sin logo de otro medio, sin una persona privada que se pueda reconocer, sin menores ni víctimas.');
   return { frenos, avisos };
 }

@@ -146,3 +146,17 @@ test('las plantillas de datos respetan la zona segura: nada debajo de la fila 14
   assert.ok(372 + 864 <= 1255, 'la hoja termina antes de los subtítulos (1264)');
   assert.ok(60 + 860 <= 940, 'el contenido termina antes de los 140 px de la derecha');
 });
+
+test('un flyer o una placa (esPlaca) va ENTERO y sin texto encima: margen arriba de 170, el rótulo sube a la banda (fila 91) y el titular de la tapa queda abajo; una foto común no cambia', () => {
+  const flyer = conFotos(armarNotaReel(nota(2, { foto: { url: 'https://x/flyer.jpg', credito: 'Municipalidad', esPlaca: true } }), { hora: 13 }));
+  const k = desdePieza(flyer, { colorDeSeccion: color });
+  assert.equal(k.datos.margenArriba, 170);
+  assert.equal(k.rotulo.top, 91);
+  assert.ok(k.fotos.some((f) => f.grafico), 'la imagen con texto va entera (contain), no recortada');
+  const plantilla = fs.readFileSync(new URL('./plantillas/nota.js', import.meta.url), 'utf8');
+  assert.match(plantilla, /D\.margenArriba \? 160 : 315/, 'el rótulo de la tapa sube a la banda lisa con un flyer');
+  assert.match(plantilla, /margenArriba: M/, 'cada escena centra el flyer debajo del margen');
+  const comun = desdePieza(conFotos(armarNotaReel(nota(2), { hora: 13 })), { colorDeSeccion: color });
+  assert.equal(comun.datos.margenArriba, undefined);
+  assert.equal(comun.rotulo.top, undefined);
+});

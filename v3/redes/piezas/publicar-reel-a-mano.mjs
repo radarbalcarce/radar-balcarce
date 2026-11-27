@@ -131,6 +131,67 @@ export function textosDeLaPieza(def) {
   };
 }
 
+// ------------------------------------------------------------------ la pieza desde R2 (el viral aprobado, 27/11/2026)
+
+/** `viral/<id>`: la carpeta de un viral en el depósito del render (radar-render). Sólo esa forma (nada de rutas sueltas). */
+export const CARPETA_R2_VALIDA = /^viral\/(viral-[a-z0-9-]{4,60})$/;
+
+/**
+ * Reglas de los virales (v3/redes/kit3/stock/LEEME.md) sobre una pieza que viene de R2: es un viral (`origen: viral`, id = la carpeta), sin historias de imagen, sin historia de video
+ * (el reel solo) y enlazado a una nota publicada (eso lo controla leerPieza y, al publicar, el pedido a la nota). Tira con un mensaje claro si algo no cumple.
+ */
+export function revisarViral(def, id) {
+  const malos = [];
+  if (def.origen !== 'viral') malos.push('origen (tiene que ser «viral»)');
+  if (def.id !== id) malos.push(`id (tiene que ser ${id}, el de la carpeta)`);
+  if (Array.isArray(def.historias) && def.historias.length) malos.push('historias (un viral sale sin historia)');
+  if (def.historiaDeVideo) malos.push('historiaDeVideo (un viral sale sin historia)');
+  if (malos.length) throw new Error(`la pieza del viral no cumple las reglas de los virales: ${malos.join('; ')}`);
+  return def;
+}
+
+/**
+ * Baja de R2 `<prefijo>/pieza.json` y los archivos que nombra (el video y la tapa de la opción elegida) a `destino`, y devuelve esa carpeta, lista para leerPieza.
+ * `r2`: { leer(clave) → bytes | null } (infra/compartido/r2-s3.mjs). Los nombres de archivo no pueden traer rutas.
+ */
+export async function bajarPiezaDeR2({ prefijo, r2, destino }) {
+  const m = CARPETA_R2_VALIDA.exec(String(prefijo ?? '').trim());
+  if (!m) throw new Error(`DESDE_R2 «${prefijo}» no es una carpeta de viral (viral/viral-…)`);
+  if (!r2) throw new Error('DESDE_R2 necesita las claves de R2 (R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, CLOUDFLARE_ACCOUNT_ID)');
+  const crudo = await r2.leer(`${prefijo}/pieza.json`);
+  if (!crudo) throw new Error(`no está ${prefijo}/pieza.json en R2 (la arma el botón «Publicar» del bot o del panel)`);
+  const def = revisarViral(JSON.parse(Buffer.from(crudo).toString('utf8')), m[1]);
+  fs.mkdirSync(destino, { recursive: true });
+  for (const a of [def.video, def.tapa].map((x) => String(x ?? ''))) {
+    if (!a || a !== path.basename(a) || !/^opcion-[1-3](\.mp4|-tapa\.jpg)$/.test(a)) throw new Error(`archivo no permitido en la pieza del viral: «${a}»`);
+    const bytes = await r2.leer(`${prefijo}/${a}`);
+    if (!bytes) throw new Error(`no está ${prefijo}/${a} en R2 (¿vencieron los 7 días?)`);
+    fs.writeFileSync(path.join(destino, a), Buffer.from(bytes));
+  }
+  fs.writeFileSync(path.join(destino, 'pieza.json'), JSON.stringify(def, null, 2));
+  return destino;
+}
+
+/** Le avisa al bot cómo terminó la publicación del viral (POST /viral-aviso: anota el pedido y se lo cuenta a Hernán). Nunca tira. */
+export async function avisarAlBot({ id, salida, env = process.env, fetchFn = fetch }) {
+  if (!env.TELEGRAM_TOKEN) return { ok: false, error: 'sin TELEGRAM_TOKEN' };
+  try {
+    const { DIRECCION, contrasenaDelWebhook: contrasenaDelBot } = await import('../../redaccion/telegram/worker.mjs');
+    const malas = salida.acciones.filter((a) => a.estado === 'error');
+    const buenas = salida.acciones.filter((a) => a.estado === 'ok' || a.estado === 'ya-publicada').map((a) => a.clave);
+    const texto = malas.length
+      ? `El viral «${salida.nombre}» salió a medias. Salió en: ${buenas.join(', ') || 'ninguna'}. Falló: ${malas.map((a) => a.clave).join(', ')}. Se reintenta desde GitHub («reel a mano» con solo = ${malas.map((a) => a.clave).join(',')} y desde_r2 = viral/${id}).`
+      : `Publicado el viral «${salida.nombre}» en ${buenas.join(', ')}.`;
+    const r = await fetchFn(`${DIRECCION}/viral-aviso`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-radar-contrasena': await contrasenaDelBot(env.TELEGRAM_TOKEN) },
+      body: JSON.stringify({ id, estado: malas.length ? 'error-publicando' : 'publicado', texto }),
+    });
+    return { ok: r.ok, estado: r.status };
+  } catch (e) {
+    return { ok: false, error: String(e?.message ?? e).slice(0, 160) };
+  }
+}
+
 // ------------------------------------------------------------------ las acciones
 
 /** Todas las acciones de la pieza, con su clave (la que se pasa en SOLO=): `facebook:REELS`, `instagram:STORIES`, `youtube`… */
@@ -373,8 +434,19 @@ if (esElPrograma) {
   try {
     const nombre = String(env.PIEZA || 'pronto-levain').trim();
     if (!NOMBRE_SEGURO.test(nombre)) throw new Error(`PIEZA «${nombre}» no es un nombre de carpeta válido`);
-    const carpeta = path.join(CARPETA_DE_REELS, nombre);
     const publicar = /^s[ií]$/i.test(String(env.PUBLICAR ?? '').trim());
+    // DESDE_R2=viral/<id> (27/11/2026): el viral aprobado en el bot o el panel; el video, la tapa y pieza.json se bajan del depósito del render en vez de leerse del repositorio.
+    const desdeR2 = String(env.DESDE_R2 ?? '').trim();
+    let carpeta = path.join(CARPETA_DE_REELS, nombre);
+    if (desdeR2) {
+      let r2 = null;
+      if (env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY && env.CLOUDFLARE_ACCOUNT_ID) {
+        const { clienteR2 } = await import('../../../infra/compartido/r2-s3.mjs');
+        r2 = clienteR2({ cuenta: env.CLOUDFLARE_ACCOUNT_ID, bucket: env.R2_RENDER || 'radar-render', accessKey: env.R2_ACCESS_KEY_ID, secretKey: env.R2_SECRET_ACCESS_KEY });
+      }
+      carpeta = await bajarPiezaDeR2({ prefijo: desdeR2, r2, destino: path.resolve(env.SALIDA_PIEZAS || path.join(RAIZ, 'salida-reel-a-mano'), 'pieza-r2') });
+      console.log(`pieza del viral bajada de R2 (${desdeR2})`);
+    }
     if (String(env.SOLO ?? '').trim() === 'enlazar') {
       // Sólo anotar en la nota los enlaces de un reel ya publicado: no toca ninguna red, no pide META_TOKEN ni exige el mp4.
       const reels = reelsParaEnlazar(env);
@@ -407,6 +479,10 @@ if (esElPrograma) {
     fs.writeFileSync(path.join(destino, 'resultado.json'), JSON.stringify(salida, null, 2));
     console.log(`${publicar ? 'PUBLICADO' : 'ENSAYO (no se publicó nada)'}: ${salida.acciones.map((a) => `${a.clave}=${a.estado}`).join(' · ')}`);
     if (!publicar) console.log(JSON.stringify(salida.textos, null, 2));
+    if (desdeR2 && publicar) {
+      const a = await avisarAlBot({ id: def.id, salida, env });
+      if (!a.ok) console.log(`AVISO: no se le pudo contar al bot cómo terminó (${a.error ?? a.estado}).`);
+    }
     const malas = salida.acciones.filter((a) => a.estado === 'error');
     if (malas.length) {
       const buenas = salida.acciones.filter((a) => a.estado === 'ok' || a.estado === 'ya-publicada').map((a) => a.clave);

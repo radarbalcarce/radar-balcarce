@@ -120,3 +120,10 @@ Si una pieza ya publicada salió mal (por ejemplo la efeméride con una foto equ
 4. En la base, la fila anterior de esa pieza pasa a estado `rehecha` (el resumen del día y el panel no la cuentan) y la nueva es una fila más con su propio resultado. Un audio ya gastado sigue contando en el cupo; la memoria de voces evita pagarlo de nuevo si el guion es el mismo.
 5. Tope: 3 rehechos por pieza y por día (`tope-de-rehechos`). Un id que no existe, una pieza de una nota (`reel-nota-…`) o las redes apagadas se rechazan con un error. Si esa pieza está armándose (reserva en curso, hasta 45 minutos), tampoco se pisa (`rehacer-en-curso`).
 6. Con las redes apagadas no se usa: para ensayar siguen `solo` y `ahora`. Código: `rehacer` en `planear` (`piezas-plan.mjs`), `REHACER` en `piezas/correr.mjs`, `rehacer` en `v3-piezas.yml`. Para que valga hay que subir el workflow (push) y desplegar `redes`.
+
+## 8. El reel a mano desde R2: el viral aprobado (27/11/2026)
+
+- «Reel a mano» acepta `desde_r2 = viral/<pedido>`: baja de R2 `radar-render` sólo `pieza.json`, `opcion-N.mp4` y `opcion-N-tapa.jpg` (`bajarPiezaDeR2`; otra carpeta u otro nombre, error) y
+  publica como siempre. La ficha la escribe «Publicar» del bot o del panel (`v3/redes/viral/pedidos.mjs`).
+- Reglas de los virales (`revisarViral`, LEEME de `kit3/stock`): `origen: 'viral'`, el id de la ficha igual al de la carpeta, **sin historia** y sin historia de video. Con la nota ya publicada.
+- Al terminar avisa al bot (`POST /viral-aviso`, estado `publicado` o `error-publicando`).

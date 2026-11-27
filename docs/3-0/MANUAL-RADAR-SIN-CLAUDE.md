@@ -32,8 +32,26 @@ apretando un botón en **GitHub** (los «workflows»). Nada de esto publica en r
 **Qué hace:** le pasás el link de un video (X, YouTube, TikTok, Facebook…) y el sistema arma, solo, el reel con nuestro marco (línea roja, cápsula radarbalcarce.com, cierre de la marca),
 **con el sonido original del video y subtítulos** que siguen lo que se dice. Si querés, también arma **la nota** que lo acompaña. **No publica nada:** te manda la vista previa por el bot para que la mires.
 
-**Estado:** el armado está hecho (workflow «Radar 3.0: viral desde link»). **FALTA:** pedirlo desde el bot y desde el panel, y el botón de «OK, publicalo». Hasta que esté, se pide desde GitHub y
-la publicación del viral elegido todavía necesita a alguien que lo cargue en el reel a mano (§ 4).
+**Estado:** completo. Se pide desde el **bot** o desde el **panel** (y, si hace falta, desde GitHub, § 1.2), y se publica con el botón **«Publicar»**. Para que el bot y el panel puedan
+lanzar el armado hay que **desplegar `telegram` y `sitio`** una vez (usan el mismo permiso de GitHub que ya tiene el reloj de las redes: no hay que cargar ningún secreto nuevo).
+
+### 1.0 Cómo se pide (bot o panel)
+
+- **Bot:** escribí `viral <link>` y, si querés, el tramo: `viral https://x.com/… 1:10-1:40`. Se puede sumar `sin nota` (la noticia ya tiene nota) y `recortar` (sacar un logo).
+  Recorte a mano: `recorte 580:540:150:0`. También podés **mandarle el video** (hasta 20 MB; con el texto del mensaje como arriba).
+- **Panel:** solapa **«Reel viral»**: link (o el video, hasta 80 MB), tramo opcional, casilla «Hacer la nota», «Recortar logo» y, si querés, «Con locutora» con el guion.
+- Cuando está listo (5 a 15 minutos), el bot manda el video con estos botones (en el panel, los mismos, abajo del video):
+
+| Botón | Qué hace |
+|---|---|
+| ✅ Publicar | Si hay varias opciones, pregunta cuál. Si hay nota nueva, pregunta: **nota y reel ahora** o **nota en borrador** (el reel espera a que la publiques en el panel y vuelvas a tocar «Publicar»). Si la verificación sacó frases, la nota queda siempre en borrador. Publica en Facebook, Instagram, TikTok, YouTube y X, sin historia ni posteo |
+| ✂️ Otro corte | Pide el tramo (`1:10-1:40`) y lo arma de nuevo desde el mismo video, sin volver a bajarlo |
+| 🔲 Recortar logo | Recorta al centro (cuadrado si el video es horizontal, 4:5 si es vertical) y saca las esquinas, donde suelen ir los logos. En el panel se puede poner el recorte a mano `ancho:alto:x:y`. **Si el logo sigue, no se usa** |
+| 🎙️ Con locutora | Pide el guion (para el locutor, empezar con `locutor:`). Sale UNA opción con la voz y el sonido del video bajito de fondo. Pide 1 audio (pedido por persona: no le saca cupo a las piezas automáticas). Si la voz falla, no sale: nunca con otra voz |
+| Sin nota | Pide el enlace (o el código) de una nota **ya publicada**: el reel se enlaza a esa |
+| 🗑️ Descartar | No publica nada |
+
+Si lo subió un medio (Infobae, TN, Clarín…), el aviso sugiere **«Recortar logo»**.
 
 ### 1.1 Antes de pedirlo (reglas de los virales, del 22 y 24/11)
 
@@ -43,7 +61,7 @@ la publicación del viral elegido todavía necesita a alguien que lo cargue en e
 - **Qué temas sirven:** cosas argentinas o algo realmente importante en el mundo. No un partido de un Sub-17 de otro país ni la pelea de un torneo menor.
 - **Si la noticia ya tiene nota publicada,** pedí sólo el reel (`hacer_nota = no`).
 
-### 1.2 Cómo se pide (hoy, por GitHub)
+### 1.2 Cómo se pide por GitHub (si el bot y el panel no andan)
 
 Workflow **«Radar 3.0: viral desde link»** → Run workflow. Las casillas:
 
@@ -52,8 +70,13 @@ Workflow **«Radar 3.0: viral desde link»** → Run workflow. Las casillas:
 | `link` | El link del video, entero (empieza con `https://`) |
 | `tramo` | **Opcional.** Qué parte usar, por ejemplo `1:10-1:40` (también vale `70-100` en segundos o `0:10 a 0:40`). Vacío = el sistema propone **hasta 3 opciones** de 20 a 40 segundos |
 | `hacer_nota` | `si` = arma también la nota en borrador; `no` = sólo el reel |
-| `archivo_r2` | Sólo si el link no se puede bajar (Instagram suele pedir iniciar sesión): el nombre de un video ya subido al depósito de videos. **FALTA** una forma fácil de subirlo (vendrá con el bot y el panel) |
+| `archivo_r2` | Sólo si el link no se puede bajar (Instagram suele pedir iniciar sesión): el nombre de un video ya subido al depósito de videos (lo más fácil: mandárselo al bot o subirlo en el panel, que lo hacen solos) |
 | `forzar` | `no`. Sólo `si` si Hernán decidió usar un video de más de 12 horas |
+| `recorte` | `no`; `centro` para sacar un logo de una esquina; o a mano `ancho:alto:x:y` (por ejemplo `580:540:150:0`) |
+| `voz`, `guion` | `no` (sonido original). `locutora` o `locutor` con el guion (5 palabras a 600 letras): pide 1 audio |
+| `pedido` | Vacío (lo llenan el bot y el panel para seguir el pedido) |
+
+Pedido por GitHub, el aviso llega al bot con los botones igual.
 
 Tarda entre 5 y 15 minutos, según el largo.
 
@@ -84,12 +107,12 @@ Los enlaces **valen 7 días**. Si el bot no está, el video también queda en la
 
 ### 1.5 Si no te gusta
 
-- Otro tramo: volvé a correrlo con `tramo` puesto a mano (mirá en el video original el minuto y segundo).
+- Otro tramo: botón «Otro corte» (mirá en el video original el minuto y segundo). Un logo en una esquina: «Recortar logo».
 - La IA no armó la nota («sin-material», un freno legal, o «falló»): la nota se puede hacer con «Nota con IA» del panel (§ 3) pegando lo que se dice en el video.
 
 ### 1.6 Cuánto gasta
 
-No gasta voz (usa el sonido del video). Usa como mucho **3 pedidos de IA de texto** (1 para elegir los tramos y 2 para la nota) con la misma clave y el **mismo freno mensual de US$ 7** que el resto
+No gasta voz (usa el sonido del video), salvo «Con locutora»: 1 audio, que no le saca cupo a las piezas automáticas. Usa como mucho **3 pedidos de IA de texto** (1 para elegir los tramos y 2 para la nota) con la misma clave y el **mismo freno mensual de US$ 7** que el resto
 del sistema: si el freno ya cortó, usa la IA gratis de respaldo (Mistral). La transcripción es gratis (Groq).
 
 ---
@@ -151,7 +174,8 @@ fotos con crédito y un **gráfico propio** opcional (de 3 a 8 filas «etiqueta:
 Workflow **«Radar 3.0: reel a mano (ensayo y publicación)»**. Publica un mp4 ya armado en Facebook, Instagram, TikTok, YouTube, X, Threads y Bluesky.
 - Primero **`publicar = no`** (ensayo: muestra qué publicaría, no usa claves). Después, con la nota ya publicada y el OK, **`publicar = si`**.
 - `pieza` = el nombre de la carpeta del reel. **Limitación hoy:** el video, la tapa y su ficha (`pieza.json`) tienen que estar en el repositorio, en `v3/redes/piezas/reels-a-mano/<pieza>/`.
-  Ponerlos ahí todavía lo hace Claude o alguien desde la PC. **FALTA:** que el viral aprobado (§ 1) pase solo a este paso.
+  Ponerlos ahí todavía lo hace Claude o alguien desde la PC. El viral aprobado (§ 1) no necesita esto: «Publicar» deja su ficha en el depósito de videos (`viral/<pedido>/`) y lanza este
+  workflow con `desde_r2`.
 - Si algo falla a medias, se reintenta sólo eso con `solo` (por ejemplo `instagram:REELS`). Lo que ya salió no se repite.
 
 **Voz para un reel armado a mano:** workflow «Radar 3.0: voz sola (reel a mano)» (`pieza`, `guion` aprobado, `voz` locutora o locutor, `bloque` mañana, tarde o noche). Gasta 1 audio del cupo de 15 por día.
@@ -201,7 +225,7 @@ El «sí» que pide el bot vive **10 minutos**. Las correcciones quedan anotadas
    y desplegar el bot. **Eso lo hace una persona que sepa lo que hace; el token nunca se pega en un chat.**
 3. **Un workflow quedó rojo:** tocar la corrida y leer el resumen de abajo. Los mensajes están escritos para personas («El video se publicó hace 30 horas…», «No se pudo bajar el video…»).
    Si es un error pasajero (Meta, Buffer, una red), volver a correrlo; en el reel a mano, con `solo` puesto en lo que faltó.
-4. **El viral desde link no baja el video:** probar con otro link del mismo video (la cuenta oficial en X o YouTube suele andar; Instagram suele pedir sesión). Si no, esperar a que esté la subida por el bot o el panel.
+4. **El viral desde link no baja el video:** probar con otro link del mismo video (la cuenta oficial en X o YouTube suele andar; Instagram suele pedir sesión). Si no, bajarlo en el celular y mandárselo al bot (hasta 20 MB) o subirlo en el panel (hasta 80 MB).
 5. **La IA no arma nada en ningún lado:** puede ser el freno mensual de US$ 7 (lo dice el informe y `/salud` del núcleo). Las notas automáticas pasan solas al respaldo gratis; si tampoco anda, se espera al mes que viene o decide Hernán.
 6. **Una nota salió mal:** retirarla u ocultarla ya (§ 5) y después corregir con calma.
 7. **Algo salió mal en Facebook o Instagram:** workflow «Radar 3.0: borrar publicaciones» con los ids (sólo Facebook e Instagram; lo de TikTok, YouTube y X se borra en cada red).
@@ -213,8 +237,8 @@ El «sí» que pide el bot vive **10 minutos**. Las correcciones quedan anotadas
 
 | Qué | Estado |
 |---|---|
-| Pedir el viral desde el bot (mandar un link) y desde el panel | **FALTA** (próxima etapa) |
-| Aprobar el viral y que se publique solo (pasar la opción elegida al reel a mano y la nota a borrador del sitio) | **FALTA** |
-| Subir un video propio para el viral sin GitHub | **FALTA** |
+| Pedir el viral desde el bot (mandar un link) y desde el panel | Hecho (27/11): falta desplegar `telegram` y `sitio` |
+| Aprobar el viral y que se publique solo (la opción elegida al reel a mano y la nota al sitio) | Hecho (27/11): botón «Publicar» |
+| Subir un video propio para el viral sin GitHub | Hecho (27/11): mandarlo al bot (20 MB) o subirlo en el panel (80 MB) |
 | Armar un reel con diseño nuevo, voz con guion y fotos elegidas a mano | Hoy lo arma Claude (workflows de reels a mano) |
 | Cambios de diseño, reglas, fuentes, horarios | Siempre con quien programa |

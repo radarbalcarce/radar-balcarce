@@ -93,3 +93,8 @@ Ver `v3/redes/musica/LICENCIAS.md`: un tema propio (ACE-Step, uso comercial perm
 
 `desde-pieza.test.mjs`, `fotos-completas.test.mjs`, `efemeride-hechos.test.mjs`, `kit3.test.mjs` (también fija que los subtítulos no se adelanten ni crucen oraciones, que terminen antes de la fila 1480, que las fotos midan lo mismo y que el repaso no repita la lista al final), `fondos/bajar.test.mjs` (sin red, sin Chrome). Lo que **no** cubren las pruebas: el dibujo real (se mira con el ensayo) y la sincronía con una voz verdadera
 (se verifica con el primer audio real, no se gasta voz para probar).
+
+## Flyer o placa en el reel de una nota (27/11/2026)
+
+- Una foto marcada `esPlaca` (o con texto: `esImagenConTexto`) va **entera y sin nada encima**: `adaptarNota` pone `margenArriba: 170` (`MARGEN_DEL_FLYER`, lo mismo que la efeméride), la imagen
+  se centra debajo, el rótulo de la sección sube a la fila 91 y el de la tapa a la 160 (`plantillas/nota.js`); el titular y los subtítulos ya van debajo de la foto. Prueba en `datos.test.mjs`.
