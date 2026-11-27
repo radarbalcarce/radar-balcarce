@@ -238,9 +238,10 @@ test('farmacia caída: el cuadro manda al Colegio de Farmacéuticos, no inventa'
   assert.ok(!/Farmacia Norte/.test(h));
 });
 
-test('el turno cambia a las 8:30: antes de esa hora todavía es la farmacia de ayer', () => {
+test('el turno cambia a las 9:00 (como dice el Colegio): antes de esa hora todavía es la farmacia de ayer', () => {
   assert.equal(fechaDeTurno(new Date('2026-11-03T11:00:00.000Z')), '2026-11-02'); // martes 8:00 en Balcarce
-  assert.equal(fechaDeTurno(new Date('2026-11-03T11:30:00.000Z')), '2026-11-03'); // martes 8:30
+  assert.equal(fechaDeTurno(new Date('2026-11-03T11:45:00.000Z')), '2026-11-02'); // martes 8:45: todavía la de ayer
+  assert.equal(fechaDeTurno(new Date('2026-11-03T12:00:00.000Z')), '2026-11-03'); // martes 9:00
   const texto = 'Farmacias de turno NOVIEMBRE 2026 LUNES 2 NORTE MARTES 3 SANTA INES - DEL PATIO Recordamos que';
   const t = turnoDeHoy(texto, 'Farmacias de Balcarce Norte Calle 15 esquina 8 42-4656 Santa Inés Calle 17 N° 537 42-4301', new Date('2026-11-03T15:00:00.000Z'));
   assert.deepEqual(t.farmacias.map((f) => f.nombre), ['Santa Inés', 'Del Patio']);
@@ -395,7 +396,7 @@ test('/clima, /farmacias y /dolar las arma este sitio (no el viejo): título, ca
   assert.match(f, /Calle 15 esquina 8/);
   assert.match(f, /<a class="boton boton-llamar" href="tel:\+542266424656">[^]*Llamar al 42-4656<\/a>/);
   assert.match(f, /https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=Calle%2015%20esquina%208%2C%20Balcarce%2C%20Buenos%20Aires/);
-  assert.match(f, /hasta las 8:30 del martes 3 de noviembre/);
+  assert.match(f, /hasta las 9:00 del martes 3 de noviembre/);
 
   const d = await (await ir(sitio, env, '/dolar')).text();
   assert.match(d, /<link rel="canonical" href="https:\/\/radarbalcarce\.com\/dolar">/);

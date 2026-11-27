@@ -269,7 +269,7 @@ function adaptarFarmacia(pieza, P, ctx) {
   }
   const datos = {
     modo: n, nombres: lista.map((f) => f.nombre), dir: lista.map((f) => renglonesDeLaDireccion(f.direccion)), tel: lista.map((f) => f.telefono || ''),
-    marcas, hasta: String(e.hasta ?? 'De turno hasta mañana a las 8:30.').replace(/\.$/, '').replace(/^De turno hasta/i, 'Turno hasta'),
+    marcas, hasta: String(e.hasta ?? 'De turno hasta mañana a las 9:00.').replace(/\.$/, '').replace(/^De turno hasta/i, 'Turno hasta'),
   };
   return {
     plantilla: 'farmacias', datos, fotos: [], fondo: null, subsTop: SUBS_TOP,

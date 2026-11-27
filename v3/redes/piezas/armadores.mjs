@@ -525,7 +525,7 @@ export function direccionParaDecir(d = '') {
  * La farmacia de turno (14 s): **la escena de hoy** (la cruz verde que late y una ficha por farmacia con su dirección, sin «N°», y su teléfono; la franja de abajo con
  * el hasta cuándo). `farmacias`: `[{ nombre, direccion, telefono }]` (como en `portada.json`, `farmacias.proximos[].detalle`); hasta 3. `fecha`: AAAA-MM-DD.
  */
-export function armarFarmacia(farmacias, { fecha = null, hasta = 'De turno hasta mañana a las 8:30.', ...opciones } = {}) {
+export function armarFarmacia(farmacias, { fecha = null, hasta = 'De turno hasta mañana a las 9:00.', ...opciones } = {}) {
   const conNombre = (farmacias ?? []).filter((f) => f?.nombre);
   // De 1 a 3 por día (Hernán, 17/11). Más de 3 no se corta en silencio (saldrían unas farmacias de turno y otras no): la pieza falla con este motivo y el resumen del día lo cuenta.
   if (conNombre.length > FARMACIA.fichasMaximo) throw new Error(`farmacia: el cronograma trae ${conNombre.length} farmacias de turno y son de 1 a ${FARMACIA.fichasMaximo} por día: revisar el cronograma del Colegio de Farmacéuticos antes de publicar`);

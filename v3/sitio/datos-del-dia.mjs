@@ -142,8 +142,8 @@ const DIRECTORIO_URL = 'https://www.colbalcarce.com/farmacias-de-balcarce';
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DIAS_RE = 'LUNES|MARTES|MI[EÉ]RCOLES|JUEVES|VIERNES|S[AÁ]BADO|DOMINGO';
 const NEXOS = new Set(['de', 'del', 'la', 'las', 'los', 'el', 'y']);
-// El turno cambia a las 8:30 (el del día anterior dura hasta ahí).
-const HORA_DE_CAMBIO = 8 * 60 + 30;
+// El turno cambia a las 9:00, como dice el Colegio de Farmacéuticos («de 9:00 a 9:00 del día siguiente»; 27/11/2026, antes 8:30).
+const HORA_DE_CAMBIO = 9 * 60;
 
 const ENTIDADES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', Ntilde: 'Ñ', uuml: 'ü' };
 export function sinEtiquetas(s = '') {
@@ -205,7 +205,7 @@ export function parsearCronograma(texto = '') {
 
 const titulo = (s) => String(s).toLowerCase().replace(/(^|\s)(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
 
-/** La fecha (AAAA-MM-DD) del turno que corre ahora: antes de las 8:30 todavía es el de ayer. */
+/** La fecha (AAAA-MM-DD) del turno que corre ahora: antes de las 9:00 todavía es el de ayer. */
 export function fechaDeTurno(ahora = new Date()) {
   const p = partesEnBalcarce(ahora);
   const d = new Date(Date.UTC(p.anio, p.mes - 1, p.dia));

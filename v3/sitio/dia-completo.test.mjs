@@ -105,7 +105,7 @@ test('/farmacias: hoy destacado con cruz, botón de llamar y de mapa, y los día
   assert.match(h, /<h2>Santa Inés<\/h2>/);
   assert.match(h, /href="tel:\+542266424301">[^]*Llamar al 42-4301/);
   assert.match(h, /Cómo llegar/);
-  assert.match(h, /hasta las 8:30 del miércoles 4 de noviembre/);
+  assert.match(h, /hasta las 9:00 del miércoles 4 de noviembre/);
   assert.match(h, /<h2>Cómo sigue la semana<\/h2>/);
   assert.match(h, /<small>Mañana<\/small><b>4<\/b>/);
   assert.match(h, /Freitas<\/strong><span>Av\. Kelly N° 840/);

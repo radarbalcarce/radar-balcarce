@@ -220,10 +220,10 @@ export function paginaFarmacias({ indexar, contexto = {} } = {}) {
     cuerpo = `<h1>Farmacias de turno en Balcarce</h1>
 <p class="bajada">${f.farmacias.length > 1 ? 'Las farmacias de turno' : 'La farmacia de turno'} del ${esc(desde.semana)} ${desde.dia} de ${desde.mes}.</p>
 ${f.farmacias.map(fichaHoy).join('')}
-<p class="turno-hasta">El turno rige hasta las 8:30 del ${esc(hasta.semana)} ${hasta.dia} de ${hasta.mes}: a esa hora cambia. Si llamás antes de ir, mejor.</p>
+<p class="turno-hasta">El turno rige hasta las 9:00 del ${esc(hasta.semana)} ${hasta.dia} de ${hasta.mes}: a esa hora cambia. Si llamás antes de ir, mejor.</p>
 <h2>Cómo sigue la semana</h2>
 ${dias ? `<ol class="far-semana">${dias}</ol>` : '<p class="nota-chica">El Colegio todavía no publicó los días que siguen. Cuando lo haga, aparecen acá.</p>'}
-<p class="nota-chica">Los turnos cambian todos los días a las 8:30. Fuente: cronograma del mes del Colegio de Farmacéuticos de Balcarce. Si te toca ir fuera de horario, llamá antes para confirmar.</p>`;
+<p class="nota-chica">Los turnos cambian todos los días a las 9:00. Fuente: cronograma del mes del Colegio de Farmacéuticos de Balcarce. Si te toca ir fuera de horario, llamá antes para confirmar.</p>`;
   }
   return pagina({
     titulo: 'Farmacia de turno en Balcarce hoy',

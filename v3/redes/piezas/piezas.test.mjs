@@ -393,7 +393,7 @@ test('farmacia: 14 s, la escena de hoy, sin «N°», con el nombre y la direcci�
   assert.throws(() => armarFarmacia([], { fecha: HOY }), /farmacia/);
   assert.throws(() => armarFarmacia(FARMACIAS, {}), /fecha/);
   const svg = escenaDeVideo(p).cuadro(6, 14);
-  assert.match(svg, /Santa Inés/); assert.match(svg, /Calle 17, 537/); assert.match(svg, /42-4301/); assert.match(svg, /De turno hasta mañana a las 8:30/);
+  assert.match(svg, /Santa Inés/); assert.match(svg, /Calle 17, 537/); assert.match(svg, /42-4301/); assert.match(svg, /De turno hasta mañana a las 9:00/);
 });
 
 test('Participá: 18 s, la escena de hoy, seis variantes (las tres aprobadas el 20/11, «Sumá tu marca» en pausa, y reclamo y encuesta del viejo): las nuevas cierran con la voz común (sin leer el número); las viejas dicen el WhatsApp dígito por dígito', () => {
