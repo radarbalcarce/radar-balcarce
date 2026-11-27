@@ -138,7 +138,7 @@ export function crearClienteBluesky({ handle = HANDLE_BLUESKY, password, fetchFn
       if (!video?.bytes?.length) throw new ErrorSocial('falta el video', { red: 'bluesky' });
       if (video.bytes.length > MAXIMO_VIDEO_BLUESKY_BYTES) throw new ErrorSocial(`el video pesa ${video.bytes.length} bytes (tope prudente ${MAXIMO_VIDEO_BLUESKY_BYTES})`, { red: 'bluesky' });
       if (duracion != null && duracion > MAXIMO_VIDEO_BLUESKY_SEG) throw new ErrorSocial(`el video dura ${Math.round(duracion)} s (tope ${MAXIMO_VIDEO_BLUESKY_SEG})`, { red: 'bluesky' });
-      // El DID del PDS sale del documento DID de la sesión; si no viene, o el servicio no lo acepta, se prueba con el host del servicio (bsky.social).
+      // El DID del PDS sale del documento DID de la sesión; si no viene, del directorio público de did:plc.
       let hostDelPds = (() => { try { const s = (sesion.didDoc?.service ?? []).find((x) => x.type === 'AtprotoPersonalDataServer' || String(x.id).endsWith('#atproto_pds')); return s ? new URL(s.serviceEndpoint).host : null; } catch { return null; } })();
       // Sin documento DID en la sesión (pasó el 21/11/2026: «should be the user's PDS DID did:web:auriporia…»), se lee del directorio público de did:plc.
       if (!hostDelPds && /^did:plc:[a-z0-9]+$/.test(String(sesion.did ?? ''))) {
@@ -148,28 +148,27 @@ export function crearClienteBluesky({ handle = HANDLE_BLUESKY, password, fetchFn
           if (s?.serviceEndpoint) hostDelPds = new URL(s.serviceEndpoint).host;
         } catch { /* se sigue con el host del servicio */ }
       }
-      const candidatos = [...new Set([hostDelPds, new URL(servicio).host].filter(Boolean))];
-      // Un token por cada candidato (el DID del PDS y bsky.social). El servicio de video contesta 401 si el token es para otro DID: se prueba con el siguiente (21/11/2026: salió 401 en el reel de Pronto/Levain).
-      const tokens = [];
-      const diag = [`candidatos=${candidatos.join('|')}`, `plc=${hostDelPds ?? 'no'}`];
+      // El token de servicio va SIEMPRE para el DID del PDS de la cuenta (did:web:<host del PDS>): el servicio de video rechaza cualquier otro con 401 «invalid token
+      // audience did:web:bsky.social, should be the user's PDS DID» (27/11/2026). Antes, si bsky.social no daba el token para el PDS, se pedía uno para
+      // did:web:bsky.social, que nunca sirve. Ahora se le pide al PDS mismo (como hace la app oficial) y, si no contesta, a bsky.social; siempre con el mismo aud.
+      // Sólo si no se pudo saber el PDS se usa el host del servicio (una cuenta alojada en su propio PDS, con `servicio` apuntando ahí).
+      const hostAud = hostDelPds ?? new URL(servicio).host;
+      const emisores = [...new Set([hostDelPds ? `https://${hostDelPds}` : null, servicio].filter(Boolean))];
+      const diag = [`aud=did:web:${hostAud}`, `pds=${hostDelPds ?? 'no'}`];
+      let autorizacion = null;
       let ultimo = null;
-      for (const host of candidatos) {
+      for (const emisor of emisores) {
         try {
           const exp = Math.floor(ahora().getTime() / 1000) + 30 * 60;
-          const token = (await consultar(servicio, 'com.atproto.server.getServiceAuth', { aud: `did:web:${host}`, lxm: 'com.atproto.repo.uploadBlob', exp: String(exp) }))?.token;
-          if (token) tokens.push(token);
-        } catch (e) { ultimo = e; diag.push(`${host}: ${String(e?.message ?? e).slice(0, 80)}`); }
+          autorizacion = (await consultar(emisor, 'com.atproto.server.getServiceAuth', { aud: `did:web:${hostAud}`, lxm: 'com.atproto.repo.uploadBlob', exp: String(exp) }))?.token ?? null;
+          if (autorizacion) break;
+        } catch (e) { ultimo = e; diag.push(`${new URL(emisor).host}: ${String(e?.message ?? e).slice(0, 80)}`); }
       }
-      if (!tokens.length) throw ultimo ?? new ErrorSocial('Bluesky no dio el token de servicio para subir el video', { red: 'bluesky' });
+      if (!autorizacion) throw ultimo ?? new ErrorSocial('Bluesky no dio el token de servicio para subir el video', { red: 'bluesky' });
       const nombre = String(video.nombre || 'video.mp4').replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 80);
-      let rs = null;
-      for (const autorizacion of tokens) {
-        rs = await fetchFn(`${servicioDeVideo}/xrpc/app.bsky.video.uploadVideo?${new URLSearchParams({ did: sesion.did, name: nombre })}`, {
-          method: 'POST', headers: { authorization: `Bearer ${autorizacion}`, 'content-type': 'video/mp4' }, body: video.bytes, signal: AbortSignal.timeout(Math.max(espera, 120_000)),
-        });
-        if (rs.status !== 401) break;
-        try { const j = await rs.clone().json(); diag.push(`401: ${j?.jobStatus?.error ?? j?.error ?? ''} ${String(j?.jobStatus?.message ?? j?.message ?? '').slice(0, 90)}`); } catch { diag.push('401 sin cuerpo'); }
-      }
+      const rs = await fetchFn(`${servicioDeVideo}/xrpc/app.bsky.video.uploadVideo?${new URLSearchParams({ did: sesion.did, name: nombre })}`, {
+        method: 'POST', headers: { authorization: `Bearer ${autorizacion}`, 'content-type': 'video/mp4' }, body: video.bytes, signal: AbortSignal.timeout(Math.max(espera, 120_000)),
+      });
       let subida = null;
       try { subida = await rs.json(); } catch { /* sin cuerpo */ }
       // 409 «already_exists»: el mismo video ya se subió (reintento): trae el jobId del trabajo que ya está andando.

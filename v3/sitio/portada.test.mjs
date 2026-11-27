@@ -264,6 +264,29 @@ test('cronograma: los días que vuelven para atrás son del mes siguiente; sin e
   assert.deepEqual(Object.keys(parsearDirectorio('Farmacias de Balcarce Del Patio Av. 39 N° 793 42-2200')).sort(), ['del patio', 'patio']);
 });
 
+test('cronograma con paréntesis, feriados, asteriscos, guiones, barras, «Y», tildes y doble espacio (23/11: «MARIOLI (FERIADO)» dejó el día sin farmacia)', () => {
+  const texto = 'Farmacias de turno NOVIEMBRE 2026 '
+    + 'DOMINGO 22 NORTE LUNES 23 MARIOLI (FERIADO) MARTES 24 (FERIADO NACIONAL) GALINDO MIÉRCOLES 25 SANTA INÉS  Y  DEL PATIO '
+    + 'JUEVES 26 FREITAS / DEL CERRO VIERNES 27 * BENITES * SABADO 28 - SAN JOSE PLAZA DOMINGO 29: NORTE FERIADO '
+    + 'LUNES 30 DEL CERRO - GALINDO (24 HS) Recordamos que el turno termina a las 8:30';
+  const t = parsearCronograma(texto);
+  const por = Object.fromEntries(t.map((x) => [x.dia, x.farmacias]));
+  assert.deepEqual(t.map((x) => x.dia), [22, 23, 24, 25, 26, 27, 28, 29, 30]);
+  assert.deepEqual(por[23], ['MARIOLI']);
+  assert.deepEqual(por[24], ['GALINDO']);
+  assert.deepEqual(por[25], ['SANTA INÉS', 'DEL PATIO']);
+  assert.deepEqual(por[26], ['FREITAS', 'DEL CERRO']);
+  assert.deepEqual(por[27], ['BENITES']);
+  assert.deepEqual(por[28], ['SAN JOSE PLAZA']);
+  assert.deepEqual(por[29], ['NORTE']);
+  assert.deepEqual(por[30], ['DEL CERRO', 'GALINDO']);
+  // El caso real: el lunes 23 a la tarde hay farmacia, con su dirección.
+  const hoy = turnoDeHoy('Farmacias de turno NOVIEMBRE 2026 DOMINGO 22 NORTE LUNES 23 MARIOLI (FERIADO) MARTES 24 GALINDO Recordamos que',
+    'Farmacias de Balcarce Marioli Calle 14 N° 650 42-3333', new Date('2026-11-23T18:00:00.000Z'));
+  assert.equal(hoy.fecha, '2026-11-23');
+  assert.deepEqual(hoy.farmacias.map((f) => [f.nombre, f.direccion]), [['Marioli', 'Calle 14 N° 650']]);
+});
+
 test('leerFarmacia: en caché una hora por turno y, si el Colegio no responde, null', async () => {
   const cache = cacheDePrueba();
   const traer = traerFalso();

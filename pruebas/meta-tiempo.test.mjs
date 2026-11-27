@@ -37,7 +37,7 @@ test('la subida de un video que no termina se corta, con su propio tiempo (más 
     if (u.endsWith('/IG/media')) return { ok: true, status: 200, json: async () => ({ id: 'C1', uri: 'https://subida.example/video' }) };
     return colgado(url, init); // la subida en sí
   };
-  const c = crearCliente({ token: 'TOKEN-SECRETO', paginaId: '1', fetchFn, espera: 5000, esperaSubida: 30 });
+  const c = crearCliente({ token: 'TOKEN-SECRETO', paginaId: '1', fetchFn, espera: 5000, esperaSubida: 30, esperar: async () => {} });
   await assert.rejects(
     () => c.publicarVideoEnInstagram({ video: Buffer.from('mp4'), tipo: 'REELS', pie: 'x' }),
     /No se pudo subir el video/,

@@ -125,7 +125,7 @@ test('Threads: un video en ERROR no se publica; uno que no termina a tiempo tamp
 
 // ------------------------------------------------------------------ Bluesky
 
-function blueskyDeMentira({ estados = ['JOB_STATE_ENCODING', 'JOB_STATE_COMPLETED'], tokenDeServicio = true, rechazarPrimerAud = false, subida = null } = {}) {
+function blueskyDeMentira({ estados = ['JOB_STATE_ENCODING', 'JOB_STATE_COMPLETED'], tokenDeServicio = true, pdsCaido = false, sinDidDoc = false, subida = null } = {}) {
   const pedidos = [];
   let consultas = 0;
   const BLOB = { $type: 'blob', ref: { $link: 'bafyvideo' }, mimeType: 'video/mp4', size: 12345 };
@@ -133,9 +133,10 @@ function blueskyDeMentira({ estados = ['JOB_STATE_ENCODING', 'JOB_STATE_COMPLETE
     const u = new URL(String(url));
     pedidos.push({ metodo: init.method, host: u.host, camino: u.pathname, params: Object.fromEntries(u.searchParams), auth: init.headers?.authorization, tipo: init.headers?.['content-type'], cuerpo: init.body });
     const ok = (c, status = 200) => ({ ok: status < 300, status, json: async () => c });
-    if (u.pathname.endsWith('createSession')) return ok({ accessJwt: 'JWT-ACCESO', refreshJwt: 'JWT-REFRESCO', did: 'did:plc:abc', didDoc: { service: [{ id: '#atproto_pds', type: 'AtprotoPersonalDataServer', serviceEndpoint: 'https://boletus.us-west.host.bsky.network' }] } });
+    if (u.pathname.endsWith('createSession')) return ok({ accessJwt: 'JWT-ACCESO', refreshJwt: 'JWT-REFRESCO', did: 'did:plc:abc', ...(sinDidDoc ? {} : { didDoc: { service: [{ id: '#atproto_pds', type: 'AtprotoPersonalDataServer', serviceEndpoint: 'https://boletus.us-west.host.bsky.network' }] } }) });
+    if (u.host === 'plc.directory') return ok({ id: 'did:plc:abc', service: [{ id: '#atproto_pds', type: 'AtprotoPersonalDataServer', serviceEndpoint: 'https://auriporia.us-west.host.bsky.network' }] });
     if (u.pathname.endsWith('getServiceAuth')) {
-      if (rechazarPrimerAud && u.searchParams.get('aud') !== 'did:web:bsky.social') return ok({ error: 'InvalidRequest', message: 'aud' }, 400);
+      if (pdsCaido && u.host !== 'bsky.social') return ok({ error: 'InternalServerError', message: 'caído' }, 502);
       return tokenDeServicio ? ok({ token: 'TOKEN-DE-SERVICIO' }) : ok({}, 500);
     }
     if (u.pathname.endsWith('uploadVideo')) return subida ?? ok({ jobStatus: { jobId: 'job1', did: 'did:plc:abc', state: 'JOB_STATE_CREATED' } });
@@ -173,10 +174,25 @@ test('Bluesky: token de servicio (aud = DID del PDS de la cuenta, uploadBlob), s
   assert.deepEqual(rec.langs, ['es']);
 });
 
-test('Bluesky: si el servicio no acepta el DID del PDS, prueba con el host de bsky.social; sin token de servicio, error claro', async () => {
-  const b = blueskyDeMentira({ rechazarPrimerAud: true });
+test('Bluesky (27/11, 401 «invalid token audience did:web:bsky.social»): el token de servicio se le pide al PDS y SIEMPRE con aud = DID del PDS, nunca did:web:bsky.social', async () => {
+  const b = blueskyDeMentira();
   await clienteBs(b).publicarVideo({ texto: 'x', video: VIDEO });
-  assert.deepEqual(b.pedidos.filter((p) => p.camino.endsWith('getServiceAuth')).map((p) => p.params.aud), ['did:web:boletus.us-west.host.bsky.network', 'did:web:bsky.social']);
+  const pedidosDeToken = b.pedidos.filter((p) => p.camino.endsWith('getServiceAuth'));
+  assert.deepEqual(pedidosDeToken.map((p) => [p.host, p.params.aud]), [['boletus.us-west.host.bsky.network', 'did:web:boletus.us-west.host.bsky.network']]);
+  assert.equal(pedidosDeToken[0].auth, 'Bearer JWT-ACCESO');
+  assert.equal(b.pedidos.filter((p) => p.camino.endsWith('uploadVideo')).length, 1);
+  // El PDS no contesta: se le pide a bsky.social, pero con el mismo aud (el del PDS).
+  const caido = blueskyDeMentira({ pdsCaido: true });
+  await clienteBs(caido).publicarVideo({ texto: 'x', video: VIDEO });
+  assert.deepEqual(caido.pedidos.filter((p) => p.camino.endsWith('getServiceAuth')).map((p) => [p.host, p.params.aud]),
+    [['boletus.us-west.host.bsky.network', 'did:web:boletus.us-west.host.bsky.network'], ['bsky.social', 'did:web:boletus.us-west.host.bsky.network']]);
+  // La sesión sin documento DID: el PDS sale del directorio de did:plc (el caso real: auriporia).
+  const sinDoc = blueskyDeMentira({ sinDidDoc: true });
+  await clienteBs(sinDoc).publicarVideo({ texto: 'x', video: VIDEO });
+  const aud = sinDoc.pedidos.filter((p) => p.camino.endsWith('getServiceAuth')).map((p) => p.params.aud);
+  assert.ok(aud.length && aud.every((a) => a === 'did:web:auriporia.us-west.host.bsky.network'), aud.join(','));
+  assert.ok(![...b.pedidos, ...caido.pedidos, ...sinDoc.pedidos].some((p) => p.params?.aud === 'did:web:bsky.social'));
+  // Sin token de servicio, error claro.
   await assert.rejects(clienteBs(blueskyDeMentira({ tokenDeServicio: false })).publicarVideo({ texto: 'x', video: VIDEO }), /getServiceAuth: HTTP 500/);
 });
 

@@ -179,15 +179,21 @@ export function parsearDirectorio(texto = '') {
 
 /** Los turnos del cronograma: [{ dia, farmacias: ['NORTE'], fecha: 'AAAA-MM-DD' }]. Los días que vuelven para atrás son del mes siguiente. */
 export function parsearCronograma(texto = '') {
+  // Lo que no es nombre se saca antes de leer: cualquier «(…)» («MARIOLI (FERIADO)», 23/11: el día se salteaba y salió «no hay farmacia de turno»), los
+  // asteriscos y la palabra FERIADO suelta. Así «LUNES 23 MARIOLI (FERIADO NACIONAL)» o «LUNES 23 * MARIOLI *» se leen como «LUNES 23 MARIOLI».
+  texto = String(texto).replace(/\([^()]*\)/g, ' ').replace(/[()*]/g, ' ')
+    .replace(/\bFERIADOS?(?:\s+NACIONAL(?:ES)?)?\b\s*:?/gi, ' ').replace(/\s+/g, ' ');
   const cab = texto.match(new RegExp(`(${MESES.join('|')})\\s*,?\\s*(20\\d\\d)`, 'i'));
   let mes = cab ? MESES.indexOf(cab[1].toLowerCase()) + 1 : null;
   let anio = cab ? Number(cab[2]) : null;
-  const re = new RegExp(`(${DIAS_RE})\\s+(\\d{1,2})(?:\\s*/\\s*\\d{1,2})?\\s+([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ0-9'’.\\- ]*?)(?=\\s+(?:${DIAS_RE})\\s+\\d|\\s+(?:${MESES.join('|')})\\s*,?\\s*20|\\s+Recordamos|\\s+Turnos|\\s*$)`, 'gi');
+  // Entre el día y el nombre puede haber un guion, dos puntos o un punto («LUNES 23 - MARIOLI», «LUNES 23: MARIOLI»).
+  const re = new RegExp(`(${DIAS_RE})\\s+(\\d{1,2})(?:\\s*/\\s*\\d{1,2})?\\s*[-–—:.]?\\s+([A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ0-9'’.\\-–/,+ ]*?)(?=\\s+(?:${DIAS_RE})\\s+\\d|\\s+(?:${MESES.join('|')})\\s*,?\\s*20|\\s+Recordamos|\\s+Turnos|\\s*$)`, 'gi');
   const turnos = [];
   let anterior = 0;
   let m;
   while ((m = re.exec(texto)) !== null) {
-    const farmacias = m[3].trim().split(/\s*-\s+|\s+-\s*/).map((s) => s.trim()).filter((s) => s.length > 2);
+    // Dos o tres farmacias: separadas por guion (con espacio de algún lado), barra, coma, «+» o la palabra Y («NORTE Y GALINDO»).
+    const farmacias = m[3].trim().split(/\s*[-–—]\s+|\s+[-–—]\s*|\s*[\/,+]\s*|\s+Y\s+/i).map((s) => s.replace(/^[.\-–—\s]+|[.\-–—\s]+$/g, '').trim()).filter((s) => s.length > 2);
     if (!farmacias.length || !mes) continue;
     const dia = Number(m[2]);
     if (dia < anterior) { if (mes === 12) { mes = 1; anio += 1; } else mes += 1; }

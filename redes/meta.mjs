@@ -41,6 +41,23 @@ export function sinToken(texto, token) {
 
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Esperas entre intentos de subir un video a Instagram (3 intentos en total). */
+export const ESPERAS_REINTENTO_VIDEO = [5_000, 15_000];
+
+/**
+ * Si un error de Meta vale otro intento: fallas de red (sin respuesta), 5xx, y 400 sin código o con los códigos «error desconocido» (1) y «servicio no disponible»
+ * (2), como el «(400) Request processing failed» de la subida. Nunca token, permiso o límites (190, 10, 200 a 299, 4, 17, 32, 613) ni un rechazo de formato
+ * (cualquier otro código, por ejemplo 100 o 36003).
+ */
+export function esErrorPasajeroDeMeta(e) {
+  if (!(e instanceof ErrorMeta)) return false;
+  const c = e.codigo;
+  if (c === 190 || c === 10 || (c >= 200 && c <= 299)) return false;
+  if (c !== null && c !== 1 && c !== 2) return false;
+  if (e.http === null || e.http === undefined) return true;
+  return e.http >= 500 || e.http === 400;
+}
+
 // Cuánto se espera a Meta. Sin tiempo máximo, un pedido que Meta deja colgado
 // dejaba el reloj de Redes esperando hasta que GitHub lo mataba (auditoría del
 // 25/09). Un pedido común contesta en uno o dos segundos. La subida de un
@@ -267,16 +284,8 @@ export function crearCliente({
    * @param {'STORIES'|'REELS'} o.tipo
    * @param {string} [o.pie]   el texto del reel (las historias no llevan)
    */
-  async function publicarVideoEnInstagram({ video, tipo, pie = '', tapaMs = null }) {
-    const p = await pagina();
-    if (!p.instagramId) throw new ErrorMeta('La página no tiene un Instagram vinculado.');
-    if (tipo !== 'STORIES' && tipo !== 'REELS') throw new ErrorMeta(`Tipo de video desconocido: ${tipo}`);
-
-    const params = { media_type: tipo, upload_type: 'resumable' };
-    if (pie && tipo === 'REELS') params.caption = pie;
-    // La tapa del reel en la grilla: el cuadro de ese momento (en milisegundos).
-    if (tipo === 'REELS' && Number.isFinite(tapaMs)) params.thumb_offset = String(tapaMs);
-
+  /** Crea el contenedor del video en Instagram y le sube el archivo. Devuelve el contenedor (con su id). */
+  async function crearYSubirVideoDeInstagram(p, params, video) {
     const contenedor = await pedir(`${p.instagramId}/media`, { metodo: 'POST', conToken: p.tokenPagina, params });
     if (!contenedor.uri) throw new ErrorMeta('Instagram no indicó dónde subir el video.');
 
@@ -296,7 +305,35 @@ export function crearCliente({
     try { cuerpo = await r.json(); } catch { /* sin cuerpo */ }
     if (!r.ok || cuerpo?.success === false) {
       const detalle = cuerpo?.debug_info?.message ?? cuerpo?.error?.message ?? cuerpo?.message ?? '';
-      throw new ErrorMeta(sinToken(sinToken(`La subida del video falló (${r.status}) ${detalle}`.trim(), token), p.tokenPagina), { http: r.status });
+      const codigo = cuerpo?.error?.code ?? cuerpo?.debug_info?.code ?? null;
+      throw new ErrorMeta(sinToken(sinToken(`La subida del video falló (${r.status}) ${detalle}`.trim(), token), p.tokenPagina), {
+        http: r.status, codigo: Number.isFinite(Number(codigo)) && codigo !== null ? Number(codigo) : null,
+      });
+    }
+    return contenedor;
+  }
+
+  async function publicarVideoEnInstagram({ video, tipo, pie = '', tapaMs = null }) {
+    const p = await pagina();
+    if (!p.instagramId) throw new ErrorMeta('La página no tiene un Instagram vinculado.');
+    if (tipo !== 'STORIES' && tipo !== 'REELS') throw new ErrorMeta(`Tipo de video desconocido: ${tipo}`);
+
+    const params = { media_type: tipo, upload_type: 'resumable' };
+    if (pie && tipo === 'REELS') params.caption = pie;
+    // La tapa del reel en la grilla: el cuadro de ese momento (en milisegundos).
+    if (tipo === 'REELS' && Number.isFinite(tapaMs)) params.thumb_offset = String(tapaMs);
+
+    // Pasos 1 y 2 (crear el contenedor y subir el archivo), con reintento: Meta a veces contesta «(400) Request processing failed» y el mismo archivo pasa en
+    // otro intento (27/11). Hasta 3 intentos, cada uno con un contenedor nuevo, esperando 5 s y 15 s. Token, permiso o formato no se reintentan (esErrorPasajeroDeMeta).
+    let contenedor;
+    for (let intento = 1; ; intento += 1) {
+      try {
+        contenedor = await crearYSubirVideoDeInstagram(p, params, video);
+        break;
+      } catch (e) {
+        if (intento >= ESPERAS_REINTENTO_VIDEO.length + 1 || !esErrorPasajeroDeMeta(e)) throw e;
+        await esperar(ESPERAS_REINTENTO_VIDEO[intento - 1]);
+      }
     }
 
     // Instagram procesa el video: unos segundos, a veces un minuto o más.
