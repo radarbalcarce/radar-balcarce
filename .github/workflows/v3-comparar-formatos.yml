@@ -53,9 +53,11 @@ jobs:
           # Sólo lectura: las piezas publicadas de verdad desde 8 días antes del corte.
           npx --yes wrangler@4.139.0 d1 execute radar-nucleo --remote --config wrangler.generado.toml --json --command="SELECT pieza, dia, estado, simulado, creada, actualizada, duracion, archivos, acciones FROM piezas WHERE simulado = 0 AND estado = 'publicada' AND dia >= date('$DESDE', '-8 days') ORDER BY id;" > piezas.json
           test -s piezas.json || { echo "La base no devolvió piezas"; exit 1; }
+          # Lo medido de cada historia antes de que venciera (Meta da sus números sólo 24 h; lo guarda el workflow de estadísticas). Si la tabla todavía no existe, se sigue sin eso.
+          npx --yes wrangler@4.139.0 d1 execute radar-nucleo --remote --config wrangler.generado.toml --json --command="SELECT red, id, metricas FROM metricas_publicaciones WHERE formato = 'historia' AND dia >= date('$DESDE', '-8 days');" > guardadas.json || echo '[]' > guardadas.json
 
       - name: Comparar
-        run: node v3/redes/comparar-formatos.mjs --piezas=piezas.json --desde="$DESDE" --salida=comparacion-formatos
+        run: node v3/redes/comparar-formatos.mjs --piezas=piezas.json --guardadas=guardadas.json --desde="$DESDE" --salida=comparacion-formatos
 
       - name: Guardar el informe
         if: always()

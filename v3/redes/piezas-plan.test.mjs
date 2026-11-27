@@ -64,6 +64,9 @@ test('bloques y acciones: mañana 5 a 11, tarde 12 a 18, noche 19 a 4; el reel v
   assert.deepEqual(reel, ['instagram/REELS', 'facebook/REELS', 'instagram/STORIES', 'facebook/STORIES']);
   const clima = accionesDe(PIEZAS_DEL_DIA.find((p) => p.id === 'clima-manana')).map((a) => `${a.red}/${a.tipo}`);
   assert.deepEqual(clima, ['instagram/REELS', 'facebook/REELS', 'instagram/STORIES', 'facebook/STORIES']);
+  // El repaso de la noche no va a Facebook (Hernán, 27/11/2026), ni desde la fila de la tabla ni desde el ítem del plan (que trae sólo el id).
+  assert.deepEqual(accionesDe(PIEZAS_DEL_DIA.find((p) => p.id === 'podcast')).map((a) => `${a.red}/${a.tipo}`), ['instagram/REELS', 'instagram/STORIES']);
+  assert.deepEqual(accionesDe({ id: 'podcast', formato: 'repaso', datos: {} }).map((a) => a.red), ['instagram', 'instagram']);
   assert.equal(minutoDe('07:30'), 450);
 });
 

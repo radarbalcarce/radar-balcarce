@@ -1,6 +1,6 @@
 # Tablero de piezas de redes (generado)
 
-*Generado el 2026-11-23 por `node v3/redes/tablero-de-piezas.mjs` desde `v3/redes/piezas-del-dia.mjs` y `PIEZAS_DEL_KIT` (`v3/redes/kit3/variables.mjs`). No se edita a mano: se regenera cuando cambie la tabla o la lista del kit. La prueba `tablero-de-piezas.test.mjs` falla si una pieza activa de video no tiene kit ni excepción.*
+*Generado el 2026-11-27 por `node v3/redes/tablero-de-piezas.mjs` desde `v3/redes/piezas-del-dia.mjs` y `PIEZAS_DEL_KIT` (`v3/redes/kit3/variables.mjs`). No se edita a mano: se regenera cuando cambie la tabla o la lista del kit. La prueba `tablero-de-piezas.test.mjs` falla si una pieza activa de video no tiene kit ni excepción.*
 
 Marcas: ✅ lo dibuja el kit 3.0 · ❌ sale con el diseño anterior sin excepción aprobada (o es excepción de video) · ⚠️ en obra, mixto o dudoso · ➖ pausada o no aplica. Horas de Balcarce (UTC−3); cada pieza sale en la primera vuelta (a los :07) dentro de su ventana. Reel e historia son el mismo video; el mismo mp4 sigue a las demás redes.
 
@@ -29,7 +29,7 @@ Marcas: ✅ lo dibuja el kit 3.0 · ❌ sale con el diseño anterior sin excepci
 | 18:00 | El finde en Balcarce (`carrusel-finde`) | carrusel 4:5 |  |  |  | pausa |  |  |  | ➖ | pausada: carrusel 4:5 (imágenes) |
 | 18:00 | Farmacia de turno (`farmacia`) | reel + historia con voz | x | x | x | x | x | x | x | ✅ | kit3 `farmacia` |
 | 20:00 | El clima de la noche (`clima-noche`) | reel + historia con voz | x | x | x | x | x | x | x | ✅ | kit3 `clima` |
-| 22:00 | El repaso del día (`podcast`) | repaso (reel con voz, 3 notas) | x | x | x | x | x | x | x | ✅ | kit3 `repaso-noche` |
+| 22:00 | El repaso del día (`podcast`) | repaso (reel con voz, 3 notas) · sin Facebook | x | x | x | x | x | x | x | ✅ | kit3 `repaso-noche` |
 | 07:00 a 23:00 | Posteo de una nota (placa 4:5; uno por vuelta, hasta 10 por día) | posteo (imagen) | x | x | x | x | x | x | x | ⚠️ | Facebook, Instagram (espejo), X; placa de marca con resvg (`piezas/posteos.mjs`); el kit sólo hace video |
 | cada hora :07 | Enlace de una nota (imagen 1,91:1 o placa + enlace) | imagen de enlace | x | x | x | x | x | x | x | ⚠️ | Bluesky, Threads, X; `armarEnlace` con resvg; el kit sólo hace video |
 | 21:07 / 22:05 | Estadísticas y resumen por Telegram | interno (no es pieza de redes) | x | x | x | x | x | x | x | ➖ | Telegram; no aplica |

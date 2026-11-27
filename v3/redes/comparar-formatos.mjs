@@ -8,7 +8,7 @@
 //   3. Se agrupa por tipo de pieza + red, nunca mezclando tipos, y se compara el promedio nuevo contra el viejo (los 7 días anteriores al corte).
 // Sin dependencias. Todo lo de red se inyecta (`cliente` de meta.mjs) para probar sin red. NUNCA cambia nada solo: sólo recomienda.
 //
-//   node v3/redes/comparar-formatos.mjs --piezas=piezas.json [--desde=2026-11-20] [--edad=24] [--salida=carpeta]     (necesita META_TOKEN)
+//   node v3/redes/comparar-formatos.mjs --piezas=piezas.json [--desde=2026-11-20] [--edad=24] [--salida=carpeta] [--guardadas=metricas.json]     (necesita META_TOKEN)
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,8 +39,13 @@ export const CONOCIDAS_CON_KIT = new Set(['17953783629057303', '1405368464859882
 // ------------------------------------------------------------------------------------------------ métricas de Meta
 
 /**
- * Qué se pide a Meta. Cada métrica lleva nombres alternativos (se prueba el primero y, si falla, el siguiente): Meta los renombra seguido. `ms: true` = viene en milisegundos (se pasa a segundos).
- * NO VERIFICADO contra una llamada real (hace falta META_TOKEN): si alguno falla, el informe lo dice en «Métricas que Meta no dio».
+ * Qué se pide a Meta, por red y formato (reel, historia, posteo). Cada métrica lleva nombres alternativos (se prueba el primero y, si falla, el siguiente): Meta los renombra seguido. `ms: true` = viene en
+ * milisegundos (se pasa a segundos). Revisado el 27/11/2026 contra la documentación vigente de Meta (Instagram Media Insights; Video Insights de Facebook; Page Insights y su lista de métricas dadas de baja):
+ *   · Facebook dio de baja `post_impressions_unique` y `post_video_impressions_unique` (15/6/2025: «invalid insights metric»); el alcance de un posteo es `post_total_media_view_unique` y sus vistas `post_media_view`.
+ *     `post_video_views` no es una métrica de video_insights (daba «An unknown error»): las vistas de 3 s de un video son `total_video_views`.
+ *   · Las historias de Instagram dan números SÓLO 24 h (después Meta contesta «nonexisting field (insights)»): las mide `medir-publicaciones.mjs` cada día a las 21:07 y quedan en la base.
+ *   · Las historias de Facebook no tienen métricas documentadas por Meta: se prueban las de video (`total_video_views`…) y, si no las da, el informe lo dice.
+ * Este catálogo es el ÚNICO lugar con los nombres: lo usan comparar-formatos.mjs y medir-publicaciones.mjs.
  */
 export const METRICAS_META = {
   instagram: {
@@ -54,7 +59,11 @@ export const METRICAS_META = {
         comentarios: { nombres: ['comments'] },
         compartidos: { nombres: ['shares'] },
         guardados: { nombres: ['saved'] },
+        interacciones: { nombres: ['total_interactions'] },
+        reposteos: { nombres: ['reposts'] },
         tiempo_prom: { nombres: ['ig_reels_avg_watch_time'], ms: true },
+        tiempo_total: { nombres: ['ig_reels_video_view_total_time'], ms: true },
+        salteos_pct: { nombres: ['reels_skip_rate'] },
       },
     },
     historia: {
@@ -65,6 +74,26 @@ export const METRICAS_META = {
         alcance: { nombres: ['reach'] },
         compartidos: { nombres: ['shares'] },
         respuestas: { nombres: ['replies'] },
+        interacciones: { nombres: ['total_interactions'] },
+        seguidores_ganados: { nombres: ['follows'] },
+        visitas_al_perfil: { nombres: ['profile_visits'] },
+        toques_de_enlace: { nombres: ['link_clicks'] },
+        navegacion: { nombres: ['navigation'] },
+      },
+    },
+    posteo: {
+      camino: (id) => `${id}/insights`,
+      params: {},
+      pedir: {
+        reproducciones: { nombres: ['views'] },
+        alcance: { nombres: ['reach'] },
+        me_gusta: { nombres: ['likes'] },
+        comentarios: { nombres: ['comments'] },
+        compartidos: { nombres: ['shares'] },
+        guardados: { nombres: ['saved'] },
+        interacciones: { nombres: ['total_interactions'] },
+        seguidores_ganados: { nombres: ['follows'] },
+        visitas_al_perfil: { nombres: ['profile_visits'] },
       },
     },
   },
@@ -73,27 +102,43 @@ export const METRICAS_META = {
       camino: (id) => `${id}/video_insights`,
       params: { period: 'lifetime' },
       pedir: {
-        reproducciones: { nombres: ['blue_reels_play_count', 'fb_reels_total_plays', 'post_video_views'] },
-        alcance: { nombres: ['post_impressions_unique', 'post_video_impressions_unique'] },
-        reacciones: { nombres: ['post_video_likes_by_reaction_type'] },
+        reproducciones: { nombres: ['blue_reels_play_count', 'fb_reels_total_plays', 'total_video_views'] },
+        reproducciones_con_repeticion: { nombres: ['fb_reels_total_plays'] },
+        repeticiones: { nombres: ['fb_reels_replay_count'] },
+        alcance: { nombres: ['post_total_media_view_unique', 'total_video_impressions_unique'] },
+        reacciones: { nombres: ['post_video_likes_by_reaction_type', 'total_video_reactions_by_type_total'] },
+        comentarios_y_compartidos: { nombres: ['post_video_social_actions'] },
+        seguidores_ganados: { nombres: ['post_video_followers'] },
         tiempo_prom: { nombres: ['post_video_avg_time_watched'], ms: true },
-        vistas_3s: { nombres: ['post_video_views'] },
-        vistas_1min: { nombres: ['post_video_views_60s_excludes_shorter', 'post_video_complete_views_30s'] },
+        tiempo_total: { nombres: ['post_video_view_time'], ms: true },
+        vistas_3s: { nombres: ['total_video_views'] },
       },
     },
     historia: {
       camino: (id) => `${id}/video_insights`,
       params: { period: 'lifetime' },
       pedir: {
-        reproducciones: { nombres: ['post_video_views', 'blue_reels_play_count'] },
-        alcance: { nombres: ['post_impressions_unique'] },
+        reproducciones: { nombres: ['total_video_views', 'blue_reels_play_count', 'fb_reels_total_plays'] },
+        alcance: { nombres: ['total_video_impressions_unique', 'total_video_views_unique'] },
+        tiempo_total: { nombres: ['total_video_view_total_time'], ms: true },
+      },
+    },
+    posteo: {
+      camino: (id) => `${id}/insights`,
+      params: {},
+      pedir: {
+        reproducciones: { nombres: ['post_media_view'] },
+        alcance: { nombres: ['post_total_media_view_unique'] },
+        clics: { nombres: ['post_clicks'] },
+        reacciones: { nombres: ['post_reactions_by_type_total'] },
       },
     },
   },
 };
 
 /** Las métricas que aparecen primero en el .json y en el detalle. */
-export const ORDEN_DE_METRICAS = ['reproducciones', 'alcance', 'tiempo_prom', 'retencion', 'vistas_3s', 'vistas_1min', 'me_gusta', 'reacciones', 'comentarios', 'compartidos', 'guardados', 'respuestas'];
+export const ORDEN_DE_METRICAS = ['reproducciones', 'alcance', 'tiempo_prom', 'retencion', 'vistas_3s', 'reproducciones_con_repeticion', 'repeticiones', 'tiempo_total', 'salteos_pct', 'me_gusta', 'reacciones',
+  'comentarios', 'compartidos', 'comentarios_y_compartidos', 'guardados', 'reposteos', 'interacciones', 'respuestas', 'seguidores_ganados', 'visitas_al_perfil', 'toques_de_enlace', 'navegacion', 'clics'];
 
 // ------------------------------------------------------------------------------------------------ tipos, franjas y piezas
 
@@ -178,7 +223,8 @@ export function valorDeInsight(j) {
   if (!d) return null;
   const v = Array.isArray(d.values) && d.values.length ? d.values[d.values.length - 1].value : d.total_value?.value;
   if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (v && typeof v === 'object') { const xs = Object.values(v).filter((x) => typeof x === 'number'); return xs.length ? xs.reduce((a, b) => a + b, 0) : null; }
+  // Un objeto (reacciones por tipo, comentarios y compartidos) se suma; vacío es cero (Meta no manda las claves en cero).
+  if (v && typeof v === 'object') { const xs = Object.values(v).filter((x) => typeof x === 'number'); return xs.reduce((a, b) => a + b, 0); }
   return null;
 }
 
@@ -210,11 +256,18 @@ export async function insightsDeUna(cliente, pub, { tokenPagina = null } = {}) {
 }
 
 /** Mide todas las publicaciones con edad suficiente. Devuelve { medidas: [pub + metricas], sinEdad: [pub], fallas: [texto sin repetir] }. */
-export async function medirPublicaciones(cliente, pubs, { edadMinHoras = EDAD_MIN_HORAS, tokenPagina = null, simultaneas = 4 } = {}) {
+export async function medirPublicaciones(cliente, pubs, { edadMinHoras = EDAD_MIN_HORAS, tokenPagina = null, simultaneas = 4, guardadas = null } = {}) {
   const medidas = [];
   const sinEdad = pubs.filter((p) => p.edadHoras < edadMinHoras);
-  const aMedir = pubs.filter((p) => p.edadHoras >= edadMinHoras);
   const fallas = new Set();
+  // Las historias de Instagram dan números sólo 24 h: pasado eso se usa lo que guardó medir-publicaciones.mjs (tabla metricas_publicaciones) y no se le pregunta a Meta (contestaría «nonexisting field»).
+  const aMedir = [];
+  for (const p of pubs.filter((x) => x.edadHoras >= edadMinHoras)) {
+    const guardada = guardadas?.get?.(`${p.red}:${p.id}`);
+    if (p.formato === 'historia' && guardada && Object.keys(guardada).length) medidas.push({ ...p, metricas: { ...guardada }, guardada: true });
+    else if (p.red === 'instagram' && p.formato === 'historia') fallas.add('instagram/historia: más de 24 h y sin medición guardada (Meta ya no da sus números)');
+    else aMedir.push(p);
+  }
   for (let i = 0; i < aMedir.length; i += simultaneas) {
     const tanda = await Promise.all(aMedir.slice(i, i + simultaneas).map(async (p) => ({ p, r: await insightsDeUna(cliente, p, { tokenPagina }) })));
     for (const { p, r } of tanda) {
@@ -385,13 +438,22 @@ export function textoParaTelegram(inf) {
 // ------------------------------------------------------------------------------------------------ todo junto y línea de comandos
 
 /** Todo el camino con lo inyectable: filas de la base → publicaciones → insights de Meta → informe. `cliente` es el de meta.mjs. */
-export async function compararFormatos({ filas, cliente, desde = CORTE_POR_DEFECTO, ahora = new Date(), edadMinHoras = EDAD_MIN_HORAS }) {
+export async function compararFormatos({ filas, cliente, desde = CORTE_POR_DEFECTO, ahora = new Date(), edadMinHoras = EDAD_MIN_HORAS, guardadas = null }) {
   const pubs = publicacionesDeLasFilas(filas, { desde, ahora });
   let tokenPagina = null;
   const fallas = [];
   try { tokenPagina = (await cliente.pagina())?.tokenPagina ?? null; } catch (e) { fallas.push(`token de la página: ${String(e?.message ?? e).slice(0, 120)}`); }
-  const r = await medirPublicaciones(cliente, pubs, { edadMinHoras, tokenPagina });
+  const r = await medirPublicaciones(cliente, pubs, { edadMinHoras, tokenPagina, guardadas });
   return armarInforme({ medidas: r.medidas, sinEdad: r.sinEdad, fallas: [...fallas, ...r.fallas], desde, ahora, edadMinHoras });
+}
+
+/** Las filas de metricas_publicaciones (JSON de wrangler: [{results:[{red,id,metricas}]}] o lista plana) como Map `red:id` → { métrica: número }. */
+export function metricasGuardadas(json) {
+  const j = typeof json === 'string' ? JSON.parse(json.slice(Math.max(0, json.search(/[[{]/)))) : json;
+  const filas = (Array.isArray(j) ? j : [j]).flatMap((x) => (x && Array.isArray(x.results) ? x.results : [x])).filter((x) => x && x.red && x.id);
+  const m = new Map();
+  for (const f of filas) m.set(`${f.red}:${f.id}`, analizar(f.metricas, {}));
+  return m;
 }
 
 function argumentos(argv) {
@@ -409,7 +471,12 @@ export async function principal(argv = process.argv.slice(2), env = process.env)
   const { crearCliente } = await import('./meta.mjs');
   const filas = filasDeD1(fs.readFileSync(a.piezas, 'utf8'));
   const cliente = crearCliente({ token: env.META_TOKEN, paginaId: env.PAGINA_DE_FACEBOOK || undefined });
-  const inf = await compararFormatos({ filas, cliente, desde, edadMinHoras: Number(a.edad) > 0 ? Number(a.edad) : EDAD_MIN_HORAS });
+  // --guardadas: las filas de metricas_publicaciones (wrangler d1 execute --json), con lo que se midió de cada historia antes de que venciera. Opcional.
+  let guardadas = null;
+  if (a.guardadas && fs.existsSync(a.guardadas)) {
+    try { guardadas = metricasGuardadas(fs.readFileSync(a.guardadas, 'utf8')); } catch (e) { console.error(`comparar-formatos: no pude leer ${a.guardadas} (${e.message}); sigo sin lo guardado`); }
+  }
+  const inf = await compararFormatos({ filas, cliente, desde, edadMinHoras: Number(a.edad) > 0 ? Number(a.edad) : EDAD_MIN_HORAS, guardadas });
   const texto = textoParaTelegram(inf);
   const carpeta = a.salida || 'comparacion-formatos';
   fs.mkdirSync(carpeta, { recursive: true });

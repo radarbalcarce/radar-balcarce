@@ -18,7 +18,7 @@ permissions:
 jobs:
   medir:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       TZ: America/Argentina/Buenos_Aires
       META_TOKEN: ${{ secrets.META_TOKEN }}
@@ -33,10 +33,35 @@ jobs:
           node-version: '24'
       - name: Medir
         run: node redes/estadisticas.mjs | tee medicion.txt
+      # 27/11/2026 (Hernán: «sacá todas las métricas posibles»): cada reel, historia y posteo de Facebook e Instagram (también los subidos a mano, los virales y el institucional: se listan
+      # directamente en Meta) y lo que Buffer dé de TikTok, YouTube y X. Las historias se miden acá porque Meta da sus números sólo 24 h. Sólo LEE de Meta y de Buffer; escribe en la base
+      # D1 (tablas metricas_publicaciones y estadisticas). Si algo falla, el resumen de arriba sale igual. Programa: v3/redes/medir-publicaciones.mjs.
+      - name: Medir cada publicación
+        continue-on-error: true
+        timeout-minutes: 6
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: |
+          DB=$(npx --yes wrangler@4.139.0 d1 list --json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const l=JSON.parse(s.slice(s.indexOf('[')));const x=l.find(n=>n.name==='radar-nucleo');process.stdout.write(x?x.uuid:'')})")
+          test -n "$DB" || { echo "No encuentro la base radar-nucleo"; exit 1; }
+          printf 'name = "medir-publicaciones"\ncompatibility_date = "2026-10-01"\n[[d1_databases]]\nbinding = "DB"\ndatabase_name = "radar-nucleo"\ndatabase_id = "%s"\n' "$DB" > wrangler.generado.toml
+          # Qué pieza es cada id (sólo lectura). Si falla, se mide igual y las piezas quedan como «a mano, viral u otro».
+          npx --yes wrangler@4.139.0 d1 execute radar-nucleo --remote --config wrangler.generado.toml --json --command="SELECT pieza, acciones FROM piezas WHERE simulado = 0 AND estado = 'publicada' AND dia >= date('now', '-9 days');" > piezas.json || echo '[]' > piezas.json
+          node v3/redes/medir-publicaciones.mjs --piezas=piezas.json --salida=publicaciones
+          npx --yes wrangler@4.139.0 d1 execute radar-nucleo --remote --config wrangler.generado.toml --file=publicaciones/guardar.sql
+      - name: Guardar la medición de cada publicación
+        if: always() && hashFiles('publicaciones/*.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: publicaciones
+          path: publicaciones/
+          retention-days: 30
       - name: Mandar por Telegram
         if: ${{ inputs.telegram == 'si' }}
         run: |
           sed -n '/Así saldría en el WhatsApp:/,$p' medicion.txt | tail -n +2 | sed '/^\s*$/d' > resumen.txt
+          # Lo de cada publicación (paso «Medir cada publicación»), abajo del resumen de siempre.
+          if [ -s publicaciones/telegram.txt ]; then cat publicaciones/telegram.txt >> resumen.txt; fi
           test -s resumen.txt || { echo "No hubo resumen para mandar"; exit 0; }
           # 19/11: Telegram a veces no contesta (502). El aviso se reintenta 2 veces con espera; si igual falla, las estadísticas ya se midieron: el trabajo NO falla, deja un aviso amarillo en el log.
           enviado=no

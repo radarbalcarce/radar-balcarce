@@ -76,7 +76,7 @@ export function incumplimientos(hoy = new Date()) {
 export function filasDelTablero(hoy = new Date()) {
   const filas = PIEZAS_DEL_DIA.map((p) => {
     const c = clasificar(p, hoy);
-    return { id: p.id, hora: p.hora, nombre: p.nombre, dias: [...p.dias], formato: p.formato, tipo: tipoDe(p), redes: redesDe(p), pausada: !!p.pausada, condicional: !!p.condicional, porNota: !!p.porNota, voz: p.sinVoz ? 'sin voz' : `voz ${p.voz}`, ...c };
+    return { id: p.id, hora: p.hora, nombre: p.nombre, dias: [...p.dias], formato: p.formato, tipo: `${tipoDe(p)}${p.sinFacebook ? ' · sin Facebook' : ''}`, redes: redesDe(p), pausada: !!p.pausada, condicional: !!p.condicional, porNota: !!p.porNota, voz: p.sinVoz ? 'sin voz' : `voz ${p.voz}`, ...c };
   });
   return filas.sort((a, b) => a.hora.localeCompare(b.hora) || a.id.localeCompare(b.id));
 }
@@ -91,6 +91,7 @@ function tipoDe(p) {
 
 function redesDe(p) {
   if (p.formato === 'carrusel') return 'Instagram carrusel, Facebook álbum';
+  if (p.sinFacebook) return 'IG reel+historia, TikTok, YouTube, X, Threads, Bluesky (sin Facebook)';
   return 'IG reel+historia, FB reel+historia, TikTok, YouTube, X, Threads, Bluesky';
 }
 

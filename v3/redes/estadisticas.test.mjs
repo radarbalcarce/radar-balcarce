@@ -73,10 +73,14 @@ test('Meta: guarda lo que contesta y anota qué falló sin frenar lo demás', as
       ? { followers_count: 4200 }
       : { name: 'Radar', access_token: 'TP', instagram_business_account: { id: 'ig1' } })],
     [/^GET ig1$/, { followers_count: 800 }],
-    [/^GET 1254237411116171\/insights$/, (u) => (u.searchParams.get('metric') === 'page_media_view'
+    // Facebook: el pedido junto lleva un nombre que Meta rechaza → se pide de a una y sólo ésa falta.
+    [/^GET 1254237411116171\/insights$/, (u) => (u.searchParams.get('metric').split(',').includes('page_media_view')
       ? { status: 400, cuerpo: { error: { message: 'métrica no válida', code: 100 } } }
-      : { data: [{ values: [{ value: 3000 }] }] })],
-    [/^GET ig1\/insights$/, { data: [{ total_value: { value: 650 } }] }],
+      : { data: [{ name: u.searchParams.get('metric'), values: [{ value: 3000 }] }] })],
+    // Instagram: el pedido junto anda (una fila por nombre) y los seguidores que entraron y salieron vienen desglosados.
+    [/^GET ig1\/insights$/, (u) => (u.searchParams.get('metric') === 'follows_and_unfollows'
+      ? { data: [{ name: 'follows_and_unfollows', total_value: { breakdowns: [{ results: [{ dimension_values: ['FOLLOWER'], value: 12 }, { dimension_values: ['NON_FOLLOWER'], value: 3 }] }] } }] }
+      : { data: u.searchParams.get('metric').split(',').map((name) => ({ name, total_value: { value: name === 'reach' ? 650 : 5 } })) })],
   ]);
   const cliente = crearCliente({ token: 'TOK', fetchFn: meta.fetchFn, esperar: async () => {} });
   const r = await metricasDeMeta(cliente, { dia: DIA, paginaId: '1254237411116171' });
@@ -84,8 +88,14 @@ test('Meta: guarda lo que contesta y anota qué falló sin frenar lo demás', as
   assert.equal(r.valores.fb_alcance, 3000);
   assert.equal(r.valores.ig_seguidores, 800);
   assert.equal(r.valores.ig_alcance, 650);
+  assert.equal(r.valores.ig_guardados, 5);
+  assert.equal(r.valores.fb_seguidores_nuevos, 3000);
+  assert.equal(r.valores.ig_seguidores_nuevos, 12);
+  assert.equal(r.valores.ig_seguidores_perdidos, 3);
   assert.equal(r.valores.fb_impresiones, undefined);
   assert.match(r.fallas.join(' '), /fb_impresiones: métrica no válida/);
+  assert.equal(r.fallas.length, 1);
+  assert.equal(meta.pedidos.filter((p) => p.camino === 'ig1/insights').length, 2, 'Instagram: un pedido junto y el de seguidores');
   const insight = meta.pedidos.find((p) => p.camino.endsWith('/insights'));
   assert.equal(insight.params.since, String(Date.parse('2026-11-08T03:00:00Z') / 1000));
   assert.equal(insight.token, 'TP');

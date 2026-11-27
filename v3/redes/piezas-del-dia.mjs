@@ -52,7 +52,8 @@ export const PIEZAS_DEL_DIA = Object.freeze([
   // «Tu reclamo» quedó DESCARTADA (Hernán, 21/11/2026): ya no está en la tabla.
   { id: 'noticia1', nombre: 'El repaso de la mañana', arma: 'repaso', momento: 'manana', formato: 'repaso', hora: '11:00', ventana: 180, dias: TODOS, voz: 1, hashtag: 'Noticias' },
   { id: 'noticia2', nombre: 'El repaso de la tarde', arma: 'repaso', momento: 'tarde', formato: 'repaso', hora: '15:00', ventana: 240, dias: TODOS, voz: 1, hashtag: 'Noticias' },
-  { id: 'podcast', nombre: 'El repaso del día', arma: 'repaso', momento: 'noche', formato: 'repaso', hora: '22:00', ventana: 180, dias: TODOS, voz: 1, hashtag: 'Noticias' },
+  // `sinFacebook: true` (Hernán, 27/11/2026): el repaso de la noche ya no sale en Facebook (ni reel ni historia). Sigue en Instagram, TikTok, YouTube, X, Threads y Bluesky.
+  { id: 'podcast', nombre: 'El repaso del día', arma: 'repaso', momento: 'noche', formato: 'repaso', hora: '22:00', ventana: 180, dias: TODOS, voz: 1, hashtag: 'Noticias', sinFacebook: true },
 ].map((p) => Object.freeze({ ...p, dias: Object.freeze([...p.dias]) })));
 
 export const piezaDelDia = (id) => PIEZAS_DEL_DIA.find((p) => p.id === id);
@@ -98,6 +99,8 @@ export function accionesDe(pieza) {
   else todas = [...reel, ...historia];
   // Una nota propia que pidió reel pero no historia (`datos.nota.sinHistoria`, piezas-carruseles.mjs): sólo el reel (25/11/2026).
   if (pieza.datos?.nota?.sinHistoria === true) todas = todas.filter((a) => a.tipo !== 'STORIES');
+  // Una pieza de la tabla que no va a Facebook (`sinFacebook`, hoy el repaso de la noche: Hernán, 27/11/2026). El ítem del plan trae el id, no la marca: se mira la tabla.
+  if (pieza.sinFacebook === true || piezaDelDia(pieza.id)?.sinFacebook === true) todas = todas.filter((a) => a.red !== 'facebook');
   // Una pieza pedida a mano desde el panel (`notas.redes.destinos`, viaja en `datos.nota.destinos`) sale sólo en las redes elegidas; sin destinos, todo como siempre.
   // Instagram sigue siendo video con voz: sólo se filtra por red, nunca se cambia el formato.
   const destinos = pieza.datos?.nota?.destinos;

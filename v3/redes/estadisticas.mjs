@@ -1,5 +1,6 @@
 // Radar 3.0, las estadísticas diarias: una fila por día y métrica en la base D1 (tabla `estadisticas`), con la comparación de semana contra semana.
-// Mide visitas del sitio (Cloudflare Web Analytics), alcance, impresiones y seguidores de Facebook e Instagram (API de Meta) y cuántas notas, piezas y posteos salieron.
+// Mide visitas del sitio (Cloudflare Web Analytics), alcance, vistas, interacciones, seguidores y seguidores que entraron y salieron de Facebook e Instagram (API de Meta) y cuántas notas, piezas y posteos salieron.
+// Lo de CADA publicación (reels, historias, posteos) lo mide medir-publicaciones.mjs desde el workflow de las 21:07 y deja sus totales del día en la misma tabla.
 // Idempotente: volver a medir el mismo día actualiza las filas. Lo que una fuente no pudo dar NO se anota (ni como cero) y no pisa lo que ya había.
 // Todo se inyecta (fetch, cliente de Meta) para probarlo sin red. Sin dependencias.
 //
@@ -19,22 +20,71 @@ export const METRICAS = {
   visitas: { texto: 'visitas', tipo: 'suma' },
   paginas_vistas: { texto: 'páginas vistas', tipo: 'suma' },
   fb_alcance: { texto: 'alcance de Facebook', tipo: 'suma' },
-  fb_impresiones: { texto: 'impresiones de Facebook', tipo: 'suma' },
+  fb_impresiones: { texto: 'vistas de Facebook', tipo: 'suma' },
+  fb_interacciones: { texto: 'interacciones de Facebook', tipo: 'suma' },
+  fb_vistas_video: { texto: 'vistas de video de Facebook', tipo: 'suma' },
   fb_seguidores: { texto: 'seguidores de Facebook', tipo: 'nivel' },
+  fb_seguidores_nuevos: { texto: 'seguidores nuevos de Facebook', tipo: 'suma' },
+  fb_seguidores_perdidos: { texto: 'dejaron de seguir en Facebook', tipo: 'suma' },
   ig_alcance: { texto: 'alcance de Instagram', tipo: 'suma' },
-  ig_impresiones: { texto: 'impresiones de Instagram', tipo: 'suma' },
+  ig_impresiones: { texto: 'vistas de Instagram', tipo: 'suma' },
+  ig_interacciones: { texto: 'interacciones de Instagram', tipo: 'suma' },
+  ig_cuentas_interesadas: { texto: 'cuentas que interactuaron en Instagram', tipo: 'suma' },
+  ig_me_gusta: { texto: 'me gusta de Instagram', tipo: 'suma' },
+  ig_comentarios: { texto: 'comentarios de Instagram', tipo: 'suma' },
+  ig_compartidos: { texto: 'compartidos de Instagram', tipo: 'suma' },
+  ig_guardados: { texto: 'guardados de Instagram', tipo: 'suma' },
+  ig_toques_enlaces: { texto: 'toques en los enlaces del perfil de Instagram', tipo: 'suma' },
   ig_seguidores: { texto: 'seguidores de Instagram', tipo: 'nivel' },
+  ig_seguidores_nuevos: { texto: 'seguidores nuevos de Instagram', tipo: 'suma' },
+  ig_seguidores_perdidos: { texto: 'dejaron de seguir en Instagram', tipo: 'suma' },
+  // Los totales por publicación (los guarda medir-publicaciones.mjs desde el workflow de las 21:07): la suma de lo publicado ESE día, acumulado hasta la última medición.
+  ig_reels_reproducciones: { texto: 'reproducciones de los reels de Instagram', tipo: 'suma' },
+  ig_reels_alcance: { texto: 'alcance de los reels de Instagram', tipo: 'suma' },
+  ig_historias_vistas: { texto: 'vistas de las historias de Instagram', tipo: 'suma' },
+  ig_historias_alcance: { texto: 'alcance de las historias de Instagram', tipo: 'suma' },
+  ig_posteos_vistas: { texto: 'vistas de los posteos de Instagram', tipo: 'suma' },
+  fb_reels_reproducciones: { texto: 'reproducciones de los reels de Facebook', tipo: 'suma' },
+  fb_historias_vistas: { texto: 'vistas de las historias de Facebook', tipo: 'suma' },
+  fb_posteos_vistas: { texto: 'vistas de los posteos de Facebook', tipo: 'suma' },
   notas_publicadas: { texto: 'notas', tipo: 'suma' },
   piezas_publicadas: { texto: 'piezas', tipo: 'suma' },
   posteos_publicados: { texto: 'posteos', tipo: 'suma' },
 };
 
-/** Los nombres de las métricas de insights de Meta. Meta los renombra de tanto en tanto: están juntos acá para cambiarlos en un solo lugar. */
+/**
+ * Los nombres de las métricas de insights de Meta de la PÁGINA y de la CUENTA (las de cada publicación están en METRICAS_META de comparar-formatos.mjs). Meta los renombra de tanto en tanto:
+ * están juntos acá para cambiarlos en un solo lugar. Revisados el 27/11/2026 contra la documentación vigente (Page Insights y su lista de bajas; Instagram User Insights):
+ * `page_impressions*` y `page_fans` ya no existen (sus reemplazos son `page_media_view`, `page_total_media_view_unique` y `page_follows`); en Instagram `impressions` se dio de baja (va `views`).
+ */
 export const INSIGHTS_META = {
   fbAlcance: 'page_total_media_view_unique',
   fbImpresiones: 'page_media_view',
   igAlcance: 'reach',
   igImpresiones: 'views',
+};
+
+/** Las de la página de Facebook, por día (`period=day`), pedidas en UN pedido: clave → nombre de Meta. */
+export const INSIGHTS_DE_LA_PAGINA = {
+  fb_alcance: INSIGHTS_META.fbAlcance,
+  fb_impresiones: INSIGHTS_META.fbImpresiones,
+  fb_interacciones: 'page_post_engagements',
+  fb_vistas_video: 'page_video_views',
+  fb_seguidores_nuevos: 'page_daily_follows_unique',
+  fb_seguidores_perdidos: 'page_daily_unfollows_unique',
+};
+
+/** Las de la cuenta de Instagram, total del día (`metric_type=total_value`), en UN pedido. Los seguidores nuevos y los que se fueron van aparte (`follows_and_unfollows`, desglosado por `follow_type`). */
+export const INSIGHTS_DE_LA_CUENTA = {
+  ig_alcance: INSIGHTS_META.igAlcance,
+  ig_impresiones: INSIGHTS_META.igImpresiones,
+  ig_interacciones: 'total_interactions',
+  ig_cuentas_interesadas: 'accounts_engaged',
+  ig_me_gusta: 'likes',
+  ig_comentarios: 'comments',
+  ig_compartidos: 'shares',
+  ig_guardados: 'saves',
+  ig_toques_enlaces: 'profile_links_taps',
 };
 
 const entero = (n) => (Number.isFinite(n) ? Math.round(n) : null);
@@ -115,8 +165,10 @@ export function lineasDeLaComparacion(c) {
   };
   const grupos = [
     ['Sitio', ['visitas', 'visitas'], ['paginas_vistas', 'páginas vistas']],
-    ['Facebook', ['fb_alcance', 'alcance'], ['fb_impresiones', 'impresiones'], ['fb_seguidores', 'seguidores']],
-    ['Instagram', ['ig_alcance', 'alcance'], ['ig_impresiones', 'impresiones'], ['ig_seguidores', 'seguidores']],
+    ['Facebook', ['fb_alcance', 'alcance'], ['fb_impresiones', 'vistas'], ['fb_interacciones', 'interacciones'], ['fb_seguidores', 'seguidores'], ['fb_seguidores_nuevos', 'nuevos'], ['fb_seguidores_perdidos', 'se fueron']],
+    ['Facebook, por pieza', ['fb_reels_reproducciones', 'reels'], ['fb_historias_vistas', 'historias'], ['fb_posteos_vistas', 'posteos']],
+    ['Instagram', ['ig_alcance', 'alcance'], ['ig_impresiones', 'vistas'], ['ig_interacciones', 'interacciones'], ['ig_seguidores', 'seguidores'], ['ig_seguidores_nuevos', 'nuevos'], ['ig_seguidores_perdidos', 'se fueron']],
+    ['Instagram, por pieza', ['ig_reels_reproducciones', 'reels'], ['ig_historias_vistas', 'historias'], ['ig_posteos_vistas', 'posteos']],
     ['Publicado', ['notas_publicadas', 'notas'], ['piezas_publicadas', 'piezas'], ['posteos_publicados', 'posteos']],
   ];
   const lineas = [];
@@ -188,10 +240,24 @@ function valorDeInsight(j) {
   return typeof total === 'number' ? total : null;
 }
 
+/** Los seguidores nuevos y los que se fueron de `follows_and_unfollows` (desglose `follow_type`: FOLLOWER = siguió, NON_FOLLOWER = dejó de seguir). */
+export function seguidoresQueEntraronYSalieron(j) {
+  const resultados = j?.data?.[0]?.total_value?.breakdowns?.[0]?.results;
+  if (!Array.isArray(resultados)) return {};
+  const salida = {};
+  for (const r of resultados) {
+    const tipo = String(r?.dimension_values?.[0] ?? '').toUpperCase();
+    if (typeof r?.value !== 'number') continue;
+    if (tipo === 'FOLLOWER') salida.ig_seguidores_nuevos = r.value;
+    else if (tipo === 'NON_FOLLOWER') salida.ig_seguidores_perdidos = r.value;
+  }
+  return salida;
+}
+
 /**
- * Seguidores, alcance e impresiones de Facebook y de Instagram. `cliente` es el de meta.mjs (pagina() y pedir()).
- * Cada dato se pide aparte: si Meta rechaza uno (permiso, nombre de métrica), los demás se guardan y el motivo queda en `fallas`.
- * Los insights de un día se piden desde ese día de Balcarce (since/until en segundos).
+ * Seguidores (y los que entraron y salieron en el día), alcance, vistas, interacciones y más de Facebook y de Instagram. `cliente` es el de meta.mjs (pagina() y pedir()).
+ * Las de insights van todas juntas en UN pedido por red (el Worker tiene pocos subpedidos por vuelta); si Meta rechaza el pedido junto (un nombre dado de baja), se piden de a una,
+ * así los demás se guardan y el motivo queda en `fallas`. Los insights de un día se piden desde ese día de Balcarce (since/until en segundos).
  */
 export async function metricasDeMeta(cliente, { dia, paginaId = null }) {
   const valores = {};
@@ -206,14 +272,31 @@ export async function metricasDeMeta(cliente, { dia, paginaId = null }) {
       if (v === null || v === undefined) fallas.push(`${nombre}: Meta no devolvió el dato`); else valores[nombre] = entero(v);
     } catch (e) { fallas.push(`${nombre}: ${e.message}`); }
   };
+  /** Varias métricas en un pedido (clave → nombre); si Meta lo rechaza, de a una. */
+  const pedirJuntas = async (camino, mapa, params) => {
+    try {
+      const j = await cliente.pedir(camino, { conToken: p.tokenPagina, params: { ...params, metric: Object.values(mapa).join(',') } });
+      const porNombre = new Map((Array.isArray(j?.data) ? j.data : []).map((d) => [d?.name, valorDeInsight({ data: [d] })]));
+      for (const [clave, nombre] of Object.entries(mapa)) {
+        const v = porNombre.get(nombre);
+        if (typeof v === 'number') valores[clave] = entero(v); else fallas.push(`${clave}: Meta no devolvió el dato (${nombre})`);
+      }
+    } catch {
+      for (const [clave, nombre] of Object.entries(mapa)) await pedir(clave, camino, { ...params, metric: nombre }, valorDeInsight);
+    }
+  };
   const fb = paginaId || 'me';
   await pedir('fb_seguidores', fb, { fields: 'followers_count' }, (j) => j?.followers_count);
-  await pedir('fb_alcance', `${fb}/insights`, { metric: INSIGHTS_META.fbAlcance, period: 'day', ...rango }, valorDeInsight);
-  await pedir('fb_impresiones', `${fb}/insights`, { metric: INSIGHTS_META.fbImpresiones, period: 'day', ...rango }, valorDeInsight);
+  await pedirJuntas(`${fb}/insights`, INSIGHTS_DE_LA_PAGINA, { period: 'day', ...rango });
   if (p.instagramId) {
     await pedir('ig_seguidores', p.instagramId, { fields: 'followers_count' }, (j) => j?.followers_count);
-    await pedir('ig_alcance', `${p.instagramId}/insights`, { metric: INSIGHTS_META.igAlcance, period: 'day', ...rango }, valorDeInsight);
-    await pedir('ig_impresiones', `${p.instagramId}/insights`, { metric: INSIGHTS_META.igImpresiones, metric_type: 'total_value', period: 'day', ...rango }, valorDeInsight);
+    await pedirJuntas(`${p.instagramId}/insights`, INSIGHTS_DE_LA_CUENTA, { metric_type: 'total_value', period: 'day', ...rango });
+    try {
+      const j = await cliente.pedir(`${p.instagramId}/insights`, { conToken: p.tokenPagina, params: { metric: 'follows_and_unfollows', metric_type: 'total_value', breakdown: 'follow_type', period: 'day', ...rango } });
+      const s = seguidoresQueEntraronYSalieron(j);
+      if (!Object.keys(s).length) fallas.push('ig_seguidores_nuevos: Meta no devolvió el dato (follows_and_unfollows; con menos de 100 seguidores no lo da)');
+      for (const [k, v] of Object.entries(s)) valores[k] = entero(v);
+    } catch (e) { fallas.push(`ig_seguidores_nuevos: ${e.message}`); }
   } else {
     fallas.push('Instagram: la página no tiene un Instagram vinculado');
   }

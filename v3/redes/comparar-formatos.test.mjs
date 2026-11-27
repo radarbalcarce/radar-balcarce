@@ -3,8 +3,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   tipoDePieza, franjaDeLaHora, filasDeD1, publicacionesDeLasFilas, valorDeInsight, insightsDeUna, medirPublicaciones, claseDelCociente,
-  compararGrupos, veredicto, armarInforme, textoParaTelegram, compararFormatos, MIN_PIEZAS,
+  compararGrupos, veredicto, armarInforme, textoParaTelegram, compararFormatos, MIN_PIEZAS, metricasGuardadas,
 } from './comparar-formatos.mjs';
+
+test('las historias de Instagram de más de 24 h usan lo guardado (Meta ya no da sus números); sin guardado, no se le pregunta y se dice', async () => {
+  const pedidos = [];
+  const cliente = { async pedir(camino) { pedidos.push(camino); throw new Error('(#100) Tried accessing nonexisting field (insights)'); } };
+  const guardadas = metricasGuardadas(JSON.stringify([{ results: [{ red: 'instagram', id: 'H1', metricas: '{"reproducciones":40,"alcance":30}' }] }]));
+  const mk = (id) => ({ red: 'instagram', formato: 'historia', id, tipo: 't', edadHoras: 30, duracion: null });
+  const r = await medirPublicaciones(cliente, [mk('H1'), mk('H2')], { edadMinHoras: 24, guardadas });
+  assert.deepEqual(r.medidas.map((m) => [m.id, m.metricas.reproducciones]), [['H1', 40]]);
+  assert.equal(pedidos.length, 0);
+  assert.match(r.fallas.join(' '), /más de 24 h y sin medición guardada/);
+});
 
 const AHORA = new Date('2026-11-23T15:00:00Z');
 

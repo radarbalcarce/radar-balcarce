@@ -56,6 +56,24 @@ CREATE TABLE IF NOT EXISTS estadisticas (
   PRIMARY KEY (dia, metrica)
 );
 
+-- Cómo le fue a cada publicación de Facebook e Instagram (reels, historias y posteos; también lo subido a mano, los virales y el institucional), y de TikTok, YouTube y X si Buffer lo da.
+-- La llena v3/redes/medir-publicaciones.mjs desde el workflow de estadísticas (21:07), que lista lo publicado directamente en Meta: no hace falta anotar nada al publicar.
+-- Las historias se miden antes de que venzan (Meta da sus números sólo 24 h); los reels y posteos se vuelven a medir 7 días (el total acumulado: la fila se actualiza).
+CREATE TABLE IF NOT EXISTS metricas_publicaciones (
+  red TEXT NOT NULL,              -- facebook | instagram | tiktok | youtube | x
+  id TEXT NOT NULL,               -- el id de la red (el video, el posteo o la historia; en Buffer, el del posteo de Buffer)
+  formato TEXT NOT NULL,          -- reel | historia | posteo | video
+  tipo TEXT,                      -- qué pieza es (repaso de la mañana, clima, nota propia…) o «a mano, viral u otro»
+  pieza TEXT,                     -- el id de la tabla piezas, si salió de ahí
+  publicada TEXT NOT NULL,        -- ISO UTC
+  dia TEXT NOT NULL,              -- AAAA-MM-DD en Balcarce, del día en que se publicó
+  enlace TEXT,
+  metricas TEXT NOT NULL,         -- JSON { reproducciones, alcance, me_gusta, … } (nombres en METRICAS_META de comparar-formatos.mjs)
+  medida TEXT NOT NULL,           -- ISO UTC de la última medición
+  PRIMARY KEY (red, id)
+);
+CREATE INDEX IF NOT EXISTS idx_metricas_publicaciones_dia ON metricas_publicaciones (dia, red, formato);
+
 -- El token de Threads vigente (v3/redes/threads-token.mjs, 20/11/2026): UNA fila (id = 1). El token va CIFRADO (AES-GCM, clave derivada de TELEGRAM_TOKEN): un respaldo de la base nunca lo lleva en claro.
 CREATE TABLE IF NOT EXISTS threads_token (
   id INTEGER PRIMARY KEY CHECK (id = 1),
