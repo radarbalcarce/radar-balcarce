@@ -620,3 +620,51 @@ test('menciones: en la pregunta de redes se anotan las cuentas con @, no se pier
   const sin = JSON.parse(t.sqlite.prepare('SELECT redes FROM notas WHERE titulo = ?').get('Otra nota distinta').redes);
   assert.equal('menciones' in sin, false);
 });
+
+// ------------------------------------------------------------------ 27/11/2026: flyer o placa y «sin historia»
+
+test('marcaDePlaca: «flyer», «placa» o «afiche» solos, o con #, marcan la foto; nombrar una placa en el pie no', async () => {
+  const { marcaDePlaca } = await import('./nota-propia.mjs');
+  assert.deepEqual(marcaDePlaca('Flyer'), { esPlaca: true, resto: '' });
+  assert.deepEqual(marcaDePlaca('placa.'), { esPlaca: true, resto: '' });
+  assert.deepEqual(marcaDePlaca('#afiche Charla en el club'), { esPlaca: true, resto: 'Charla en el club' });
+  assert.deepEqual(marcaDePlaca('Foto: Municipio #Flyer'), { esPlaca: true, resto: 'Foto: Municipio' });
+  assert.deepEqual(marcaDePlaca('Placa en homenaje a los veteranos'), { esPlaca: false, resto: 'Placa en homenaje a los veteranos' });
+  assert.deepEqual(marcaDePlaca(undefined), { esPlaca: false, resto: '' });
+});
+
+test('foto con pie «#flyer»: la vista previa lo dice y la nota publicada la guarda con esPlaca (va entera en el sitio y en el reel)', { skip: sinSqlite }, async () => {
+  const t = armar({ respuestas: [respuestaDeNota()], conFotos: true });
+  await t.dice('Algo pasó');
+  await procesar(t.dep, t.msg({ photo: [{ file_id: 'FOTOA', file_size: 5 }] }));
+  await procesar(t.dep, t.msg({ photo: [{ file_id: 'FLYER', file_size: 5 }], caption: '#flyer' }));
+  await t.dice('armala');
+  assert.ok(t.enviados.some((e) => /Flyer o placa \(va entera, sin recortar\): la foto 2/.test(e.texto)));
+  await t.dice('ok');
+  const fotos = JSON.parse(t.sqlite.prepare('SELECT foto FROM notas').get().foto);
+  assert.deepEqual(fotos.map((f) => f.esPlaca === true), [false, true]);
+});
+
+test('redes: «Reel» sin «Historia» guarda sinHistoria (sale el reel solo); con la historia, no', { skip: sinSqlite }, async () => {
+  const t = armar({ respuestas: [respuestaDeNota(), respuestaDeNota({ titulo: 'Otra nota distinta' })] });
+  await t.dice('Algo pasó');
+  await t.dice('armala');
+  await t.dice('ok');
+  const { id } = t.sqlite.prepare('SELECT id FROM notas').get();
+  const boton = (data) => procesar(t.dep, { callback_query: { id: 'c', data, message: { chat: { id: 111 }, message_id: 9 } } });
+  await boton(`rt:${id}:historia`);
+  await boton(`rt:${id}:posteo`);
+  await boton(`rc:${id}`);
+  const redes = JSON.parse(t.sqlite.prepare('SELECT redes FROM notas').get().redes);
+  assert.deepEqual(redes.lista, ['reel']);
+  assert.equal(redes.sinHistoria, true);
+  assert.match(t.ultimo(), /sin historia, como elegiste/);
+  const { sinHistoriaPedida } = await import('../../redes/piezas-carruseles.mjs');
+  assert.equal(sinHistoriaPedida(redes), true);
+  await t.dice('Segundo tema');
+  await t.dice('armala');
+  await t.dice('ok');
+  const id2 = t.sqlite.prepare('SELECT id FROM notas WHERE titulo = ?').get('Otra nota distinta').id;
+  await boton(`rc:${id2}`);
+  assert.equal(JSON.parse(t.sqlite.prepare('SELECT redes FROM notas WHERE id = ?').get(id2).redes).sinHistoria, undefined);
+});

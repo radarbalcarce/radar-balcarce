@@ -1,7 +1,7 @@
 // Las pantallas nuevas del panel (etapas 2, 4 y 5 del plan): «Redes de hoy», «Estado» y «Cargar una nota» (formulario, vista previa de un borrador).
 // Mismas reglas que vistas/panel.mjs: HTML armado en el servidor, todo lo que viene de la base o del formulario pasa por `esc`, botones de 44 px, nada de afuera.
 import { esc, SECCIONES, fechaCorta } from '../util.mjs';
-import { marco, aviso, opciones, fotoMostrable, badge, DESTINOS_DEL_REEL } from './panel.mjs';
+import { marco, aviso, opciones, fotoMostrable, badge, DESTINOS_DEL_REEL, campoDeFotos, casillaDePlaca } from './panel.mjs';
 import { nombreDeRed } from '../panel-redes.mjs';
 import { REGLAS_PIEZAS } from '../../redes/piezas-plan.mjs';
 import { graficoHtml } from './grafico-nota.mjs';
@@ -114,7 +114,7 @@ function formulario({ csrf, accion, valores, borrador = null }) {
 ${graficoBloque(v)}
 <label class="sala"><input type="checkbox" name="pide_criterio" value="si"${v.pideCriterio ? ' checked' : ''} ${CASILLA}> Pasarla por el criterio de Radar (IA)</label>
 <p class="nota-chica">Esta casilla todavía no llama a la IA: sólo queda anotada. Si querés que la IA arme la nota con tu criterio y la verifique, usá «Nota con IA» (arriba).</p>`;
-  const fotos = borrador ? '' : `<label for="fotos-nuevas">Fotos (opcional; JPG, PNG o WEBP, hasta 10, de 8 MB cada una)</label><input type="file" id="fotos-nuevas" name="fotos" accept="image/jpeg,image/png,image/webp" multiple>
+  const fotos = borrador ? '' : `${campoDeFotos('fotos-nuevas', 'Fotos (opcional; JPG, PNG o WEBP, hasta 10, de 8 MB cada una; la primera es la de portada)')}
 <label for="credito-fotos">Crédito de las fotos</label><input type="text" id="credito-fotos" name="credito" value="Radar Balcarce" maxlength="200">`;
   const enctype = borrador ? '' : ' enctype="multipart/form-data"';
   return `<form method="post" action="${accion}"${enctype}>${campos}${fotos}
@@ -180,19 +180,20 @@ ${b.fotos.length > 1 ? `<p class="nota-chica">Más fotos: ${b.fotos.length - 1}.
   const graficoSin = b.crudo?.verificacion?.graficoDescartado ? `<p class="nota-chica">La IA propuso un gráfico pero se descartó (una cifra no estaba tal cual en tu material: ${esc(b.crudo.verificacion.graficoDescartado)}). Podés cargarlo a mano en «Seguir editando».</p>` : '';
   const f = b.ficha;
   const filasFicha = [['Qué', f.que], ['Quién', f.quien], ['Dónde', f.donde], ['Cuándo', f.cuando]].filter(([, x]) => x);
-  const ficha = b.crudo ? `<details class="caja"><summary>Lo que armó la IA (ficha)</summary>${b.enDosLineas ? `<p><strong>En dos líneas:</strong> ${esc(b.enDosLineas)}</p>` : ''}${filasFicha.map(([k, x]) => `<p><strong>${k}:</strong> ${esc(x)}</p>`).join('')}${f.numeros.length ? `<p><strong>Números:</strong> ${f.numeros.map((n) => esc([n?.valor, n?.unidad, n?.que].filter(Boolean).join(' '))).join(' · ')}</p>` : ''}${f.faltaSaber.length ? `<p><strong>Falta saber:</strong> ${f.faltaSaber.map((x) => esc(x)).join(' · ')}</p>` : ''}${b.crudo.reel ? `<p><strong>Reel pedido:</strong> ${esc(b.crudo.reel.destinos.join(', '))}, con ${esc(String(b.crudo.reel.fotos))} foto(s); se anota al publicar.</p>` : ''}${b.crudo.seccionPorIA ? '<p class="nota-chica">La sección la eligió la IA: cambiala en «Seguir editando» si no va ahí.</p>' : ''}</details>` : '';
+  const ficha = b.crudo ? `<details class="caja"><summary>Lo que armó la IA (ficha)</summary>${b.enDosLineas ? `<p><strong>En dos líneas:</strong> ${esc(b.enDosLineas)}</p>` : ''}${filasFicha.map(([k, x]) => `<p><strong>${k}:</strong> ${esc(x)}</p>`).join('')}${f.numeros.length ? `<p><strong>Números:</strong> ${f.numeros.map((n) => esc([n?.valor, n?.unidad, n?.que].filter(Boolean).join(' '))).join(' · ')}</p>` : ''}${f.faltaSaber.length ? `<p><strong>Falta saber:</strong> ${f.faltaSaber.map((x) => esc(x)).join(' · ')}</p>` : ''}${b.crudo.reel ? `<p><strong>Reel pedido:</strong> ${esc(b.crudo.reel.destinos.join(', '))}, con ${esc(String(b.crudo.reel.fotos))} foto(s)${b.crudo.reel.sinHistoria ? ', sin historia' : ''}; se anota al publicar.</p>` : ''}${b.crudo.seccionPorIA ? '<p class="nota-chica">La sección la eligió la IA: cambiala en «Seguir editando» si no va ahí.</p>' : ''}</details>` : '';
   const criterio = b.pideCriterio ? '<p class="error" role="status" style="font-weight:400">Pidió pasar por el criterio de Radar (IA): todavía no lo hace la IA, la revisa la redacción antes de publicar.</p>' : '';
   const fotosActuales = b.fotos.length
     ? `<form method="post" action="${base}/fotos">${oculto}<input type="hidden" name="accion" value="guardar">
 ${b.fotos.map((f, i) => { const u = fotoMostrable(f.url); return `<div class="foto">${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : ''}
 <label class="chequeos" style="margin:0"><span><input type="radio" name="portada" value="${i}"${i === 0 ? ' checked' : ''}> De portada</span></label>
 <label for="credito-${i}">Crédito</label><input type="text" id="credito-${i}" name="credito_${i}" value="${esc(f.credito)}" maxlength="200">
+${casillaDePlaca(i, f.esPlaca)}
 <label class="chequeos" style="margin:0"><span><input type="checkbox" name="borrar_${i}" value="si"> Sacar esta foto</span></label></div>`; }).join('\n')}
 <button type="submit">Guardar las fotos</button></form>`
     : '<p>Sin fotos: sale con la placa de su sección.</p>';
-  const fotos = `<details class="caja" id="fotos"><summary>Fotos</summary>${fotosActuales}
+  const fotos = `<details class="caja" id="fotos"${ok === 'fotos' || ok === 'subidas' || /^(foto|sin-fotos|muchas-fotos$|credito|sin-deposito)/.test(String(error ?? '')) ? ' open' : ''}><summary>Fotos</summary>${fotosActuales}
 <form method="post" action="${base}/fotos" enctype="multipart/form-data" style="margin-top:14px">${oculto}<input type="hidden" name="accion" value="subir">
-<label for="nuevas">Sumar fotos (JPG, PNG o WEBP; hasta 10, de 8 MB cada una)</label><input type="file" id="nuevas" name="fotos" accept="image/jpeg,image/png,image/webp" multiple>
+${campoDeFotos('nuevas', 'Sumar fotos (JPG, PNG o WEBP; la nota lleva hasta 10 en total, de 8 MB cada una)')}
 <label for="credito-nuevas">Crédito de las fotos nuevas</label><input type="text" id="credito-nuevas" name="credito" value="Radar Balcarce" maxlength="200">
 <button type="submit">Subir</button></form></details>`;
   const cuerpo = `<p><a href="/panel/pedir">← Cargar otra nota</a></p>
@@ -209,7 +210,7 @@ ${salidaARedes}
 <form method="post" action="${base}/publicar" onsubmit="return confirm(${JSON.stringify(confirmacion).replace(/"/g, '&quot;')})">${oculto}${bloqueada ? '<label class="sala"><input type="checkbox" name="acepto" value="si" style="width:22px;height:22px"> Lo revisé y la quiero publicar así</label>' : ''}<button type="submit">Publicar</button></form>
 <a class="boton claro" href="${base}/editar">Seguir editando</a>
 <form method="post" action="${base}/descartar" onsubmit="return confirm('¿Descartar el borrador? Deja de aparecer en el panel.')">${oculto}<button class="peligro" type="submit">Descartar</button></form>
-</div><p class="nota-chica">Publicada, queda como una nota propia: firma «${esc(b.firma)}», origen redacción, y sin salir a las redes hasta que pidas un reel desde la nota.</p></section>
+</div><p class="nota-chica">Publicada, queda como una nota propia: firma «${esc(b.firma)}», origen redacción, y ${b.crudo?.reel ? `con el reel que pediste${b.crudo.reel.sinHistoria ? ' (sin historia)' : ''}` : lista.length ? 'con lo que dice «Qué sale a las redes al publicar»' : 'sin salir a las redes hasta que pidas un reel desde la nota'}.</p></section>
 ${fotos}`;
   return marco('Vista previa', cuerpo, { csrf, rol, activa: 'pedir' });
 }
@@ -229,7 +230,7 @@ ${aviso(null, error)}
 
 const MOTIVOS_DE_FRENO = { menor: 'identifica a un menor', victima: 'identifica a una víctima', sepelios: 'es una lista de sepelios', 'sin-material': 'el material no alcanza para una nota que se sostenga', extranjero: 'pasó afuera y no toca a la Argentina', verificacion: 'la verificación sacó casi todo el texto: lo que pegaste no respalda lo que armó la IA', otro: 'tiene un freno legal o editorial' };
 
-export const VALORES_CRUDO_VACIOS = Object.freeze({ crudo: '', seccion: 'ia', firma: 'Hernán Accomo', origen: '', fuenteUrl: '', credito: 'Radar Balcarce', reel: false, destinos: ['instagram', 'facebook', 'tiktok', 'youtube'], reelFotos: 1 });
+export const VALORES_CRUDO_VACIOS = Object.freeze({ crudo: '', seccion: 'ia', firma: 'Hernán Accomo', origen: '', fuenteUrl: '', credito: 'Radar Balcarce', reel: false, destinos: ['instagram', 'facebook', 'tiktok', 'youtube'], reelFotos: 1, sinHistoria: false });
 
 /** GET /panel/crudo: un campo grande para pegar todo el material, las fotos y un botón. Termina siempre en un borrador (nunca publica). */
 export function paginaCrudo({ csrf, rol = 'dueno', valores = VALORES_CRUDO_VACIOS, error = null, motivo = null }) {
@@ -241,11 +242,11 @@ export function paginaCrudo({ csrf, rol = 'dueno', valores = VALORES_CRUDO_VACIO
   const cuerpo = `<h1>Nota con IA</h1>
 ${freno}
 <p class="nota-chica">Pegá todo lo que tengas del tema (gacetilla, notas sueltas, audio pasado a texto, datos) y sumá las fotos. La IA arma la nota con el criterio de Radar y la verifica contra lo que pegaste. Queda como <strong>borrador</strong>: la ves, la editás y recién ahí la publicás.</p>
-<form method="post" action="/panel/crudo" enctype="multipart/form-data" class="caja">
+<form method="post" action="/panel/crudo" enctype="multipart/form-data" class="caja" onsubmit="if(this.dataset.enviado){return false}this.dataset.enviado='1';this.classList.add('trabajando')">
 <input type="hidden" name="csrf" value="${esc(csrf)}">
 <label for="crudo">Todo el material <span class="nota-chica">(entre 200 y 16.000 letras)</span></label>
 <textarea id="crudo" name="crudo" maxlength="16000" required style="min-height:340px">${esc(v.crudo)}</textarea>
-<label for="fotos-crudo">Fotos (opcional; JPG, PNG o WEBP, hasta 10, de 8 MB cada una; la primera es la de portada)</label><input type="file" id="fotos-crudo" name="fotos" accept="image/jpeg,image/png,image/webp" multiple>
+${campoDeFotos('fotos-crudo', 'Fotos (opcional; JPG, PNG o WEBP, hasta 10, de 8 MB cada una; la primera es la de portada)')}
 <label for="credito-crudo">Crédito de las fotos</label><input type="text" id="credito-crudo" name="credito" value="${esc(v.credito)}" maxlength="200">
 <label for="seccion-crudo">Sección</label><select id="seccion-crudo" name="seccion">${opciones([['ia', 'Que decida la IA'], ...SECCIONES.map((s) => [s.nombre, s.nombre])], v.seccion)}</select>
 <label for="firma-crudo">Firma</label><input type="text" id="firma-crudo" name="firma" value="${esc(v.firma)}" maxlength="80" required>
@@ -256,10 +257,11 @@ ${freno}
 <details class="caja"${v.reel ? ' open' : ''}><summary>Que salga en reel (opcional)</summary>
 ${casilla('reel', 'si', 'Pedir un reel cuando publique la nota', v.reel)}
 ${DESTINOS_DEL_REEL.map(([c, t]) => casilla('destinos', c, esc(t), v.destinos.includes(c))).join('\n')}
-<label for="reel-fotos">Fotos del reel (las primeras de las que subas)</label><select id="reel-fotos" name="reel_fotos">${opciones([['1', '1 foto'], ['2', '2 fotos'], ['3', '3 fotos']], String(v.reelFotos))}</select>
+<label for="reel-fotos">Fotos del reel (las primeras de las que subas)</label><select id="reel-fotos" name="reel_fotos">${opciones([['1', '1 foto'], ['2', '2 fotos'], ['3', '3 fotos'], ['4', '4 fotos'], ['5', '5 fotos']], String(v.reelFotos))}</select>
+${casilla('sin_historia', 'si', 'Sin historia: sólo el reel (no sale la historia de Instagram y Facebook)', v.sinHistoria)}
 <p class="nota-chica">El reel se pide recién cuando publiques la nota, y necesita al menos una foto.</p></details>
-<button type="submit" onclick="this.form.classList.add('trabajando')">Que la IA arme la nota</button>
-<p class="nota-chica">Tarda hasta un minuto. Hace dos pedidos a la IA (escribir y verificar) y cuenta para el gasto del mes. No publica nada.</p>
+<button type="submit">Que la IA arme la nota</button>
+<p class="nota-chica">Tarda hasta un minuto: tocá el botón una sola vez (un segundo toque no hace nada). Hace dos pedidos a la IA (escribir y verificar) y cuenta para el gasto del mes. No publica nada.</p>
 </form>`;
   return marco('Nota con IA', cuerpo, { csrf, rol, activa: 'crudo' });
 }

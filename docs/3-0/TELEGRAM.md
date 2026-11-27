@@ -52,7 +52,7 @@ Mandás por el bot lo que quieras, en los mensajes que haga falta:
 
 - texto,
 - uno o varios **audios** (hasta 8 por nota; el bot los transcribe),
-- **fotos** (la primera que mandes es la de portada),
+- **fotos** (la primera que mandes es la de portada; si una es un **flyer, afiche o placa con texto**, mandala con el pie «flyer» —o #flyer, #placa, #afiche— y va entera, sin recortar ni texto encima, en el sitio y en el reel; lo mismo con `/foto`),
 - un **enlace** (el bot baja el texto; si el enlace no se puede leer, sigue sin él y se lo avisa a la IA).
 
 Todo lo que llega con **menos de 10 minutos** entre un mensaje y el siguiente cuenta como **el mismo pedido**. Cada mensaje se contesta «Recibido, mandá más o decí "armala"» (un álbum de fotos, una sola vez).
@@ -107,6 +107,8 @@ Enseguida el bot pregunta qué hacer en redes, con tres botones:
 | **Sólo la web** | No sale en redes |
 
 Si **no contestás en 1 hora**, queda **«Sólo la web»** y el bot te avisa. También podés escribir la opción en vez de tocar el botón.
+
+Desde el 27/11/2026: si marcás **Reel** y desmarcás **Historia**, sale el reel solo, **sin historia** (queda `sinHistoria` en la nota). El reel usa **de 1 a 5 fotos** (las primeras de la nota).
 
 > **A confirmar:** el código anota la elección en la nota (columna `redes`), pero la documentación del bot dice que las redes de la 3.0 «todavía no existen» y las redes 3.0 están hoy **en ensayo**. Mientras no se pasen a real, no hay que esperar que esa elección publique nada en las redes. Ver `REDES.md`.
 

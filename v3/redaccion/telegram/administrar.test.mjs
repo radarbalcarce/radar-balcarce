@@ -508,3 +508,17 @@ test('/panel por el Worker: va a administrar y el mensaje sale sin vista previa 
     assert.deepEqual(mensaje.link_preview_options, { is_disabled: true });
   } finally { globalThis.fetch = original; }
 });
+
+test('/foto: el pie «flyer» (o #placa) marca la foto como flyer o placa y no queda como crédito (27/11/2026)', { skip: sinSqlite }, async () => {
+  const t = entorno();
+  conFotos(t);
+  t.nota('fo2', 'Nota con un flyer');
+  await t.dice('/foto fo2');
+  await procesarAdmin(t.dep, mensajeFoto(10, 'FOTO-A', { caption: 'flyer' }));
+  await procesarAdmin(t.dep, mensajeFoto(11, 'FOTO-B', { caption: 'Foto: Club #placa' }));
+  await procesarAdmin(t.dep, mensajeFoto(12, 'FOTO-C'));
+  assert.match(await t.dice('listo'), /tiene 3 fotos/);
+  const fotos = JSON.parse(t.fila('fo2').foto);
+  assert.deepEqual(fotos.map((f) => [f.credito, f.esPlaca === true]), [['Radar Balcarce', true], ['Foto: Club', true], ['Radar Balcarce', false]]);
+  assert.match(AYUDA, /#flyer/);
+});

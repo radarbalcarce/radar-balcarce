@@ -71,14 +71,14 @@ test('redesDeBuffer: con destinos sólo los canales pedidos; el tope de YouTube 
   assert.deepEqual(redesDeBuffer({}, { destinos: ['facebook'] }), []);
 });
 
-test('fotosDelReel: las fotos elegidas, en ese orden (hasta 3); lo que no sirve se saltea; sin pedido, las primeras 3', () => {
+test('fotosDelReel: las fotos elegidas, en ese orden (hasta 5); lo que no sirve se saltea; sin pedido, las primeras 5', () => {
   const n = (fotos) => ({ fotos: FOTOS, fotosDelPanel: FOTOS, redes: { fotos } });
   assert.deepEqual(fotosDelReel(n([2, 0])).map((f) => f.url), [FOTOS[2].url, FOTOS[0].url]);
   assert.deepEqual(fotosDelReel(n([2, 0])).map((f) => f.orden), [0, 1]);
-  assert.deepEqual(fotosDelReel(n([3, 3, 1, 0, 2])).map((f) => f.url), [FOTOS[3].url, FOTOS[1].url, FOTOS[0].url]);
-  assert.deepEqual(fotosDelReel(n([9, -1, 1.5])).map((f) => f.url), FOTOS.slice(0, 3).map((f) => f.url));
-  assert.deepEqual(fotosDelReel(n([])).map((f) => f.url), FOTOS.slice(0, 3).map((f) => f.url));
-  assert.deepEqual(fotosDelReel({ fotos: FOTOS, fotosDelPanel: FOTOS }).map((f) => f.url), FOTOS.slice(0, 3).map((f) => f.url));
+  assert.deepEqual(fotosDelReel(n([3, 3, 1, 0, 2])).map((f) => f.url), [FOTOS[3].url, FOTOS[1].url, FOTOS[0].url, FOTOS[2].url]);
+  assert.deepEqual(fotosDelReel(n([9, -1, 1.5])).map((f) => f.url), FOTOS.slice(0, 4).map((f) => f.url));
+  assert.deepEqual(fotosDelReel(n([])).map((f) => f.url), FOTOS.slice(0, 4).map((f) => f.url));
+  assert.deepEqual(fotosDelReel({ fotos: FOTOS, fotosDelPanel: FOTOS }).map((f) => f.url), FOTOS.slice(0, 4).map((f) => f.url));
   // una elegida sin dirección pública (sólo en el depósito) no entra; las demás sí
   const conPrivada = [{ r2: 'fotos-notas/z.jpg', url: '/fotos-notas/z.jpg' }, ...FOTOS];
   assert.deepEqual(fotosDelReel({ fotos: FOTOS, fotosDelPanel: conPrivada, redes: { fotos: [0, 2] } }).map((f) => f.url), [FOTOS[1].url]);
@@ -106,7 +106,7 @@ test('el plan del reel de una nota pedida a mano: destinos y fotos viajan en la 
   assert.deepEqual(accionesDe(plan.piezas[0]).map((a) => a.red), ['facebook', 'facebook']);
 });
 
-test('sin destinos ni fotos pedidas, el reel de la nota sale como siempre (4 acciones de Meta, 3 canales de Buffer, primeras 3 fotos)', async () => {
+test('sin destinos ni fotos pedidas, el reel de la nota sale como siempre (4 acciones de Meta, 3 canales de Buffer, primeras 5 fotos: acá las 4 que tiene)', async () => {
   const { DB, sqlite } = baseDePrueba();
   conColumnasDelBot(sqlite);
   propia(sqlite, 'pb', { confirmada: true, lista: ['reel'] });
@@ -114,7 +114,7 @@ test('sin destinos ni fotos pedidas, el reel de la nota sale como siempre (4 acc
   assert.equal(plan.piezas.length, 1);
   assert.deepEqual(plan.piezas[0].buffer, ['tiktok', 'youtube', 'twitter']);
   assert.equal(accionesDe(plan.piezas[0]).length, 4);
-  assert.deepEqual(plan.piezas[0].datos.nota.fotos.map((f) => f.url), FOTOS.slice(0, 3).map((f) => f.url));
+  assert.deepEqual(plan.piezas[0].datos.nota.fotos.map((f) => f.url), FOTOS.slice(0, 4).map((f) => f.url));
   assert.equal(plan.piezas[0].datos.nota.destinos, undefined);
 });
 
@@ -211,4 +211,25 @@ test('Participá prendido (Hernán, 20/11): las cuatro convocatorias salen solas
   // (ya reservada arriba: un segundo plan no la vuelve a reservar)
   const otra = await planear({ DB }, { ahora: martes, simulado: true });
   assert.ok(!otra.piezas.some((p) => p.id.startsWith('participa')));
+});
+
+test('fotosDelReel (27/11/2026): hasta 5 fotos y las marcas de flyer o placa (esPlaca, grafico) viajan con cada foto', async () => {
+  const seis = [1, 2, 3, 4, 5, 6].map((n) => ({ url: `https://radarbalcarce.com/fotos-notas/y-${n}.jpg`, credito: 'Radar Balcarce', ...(n === 2 ? { esPlaca: true } : {}), ...(n === 3 ? { grafico: true } : {}) }));
+  const r = fotosDelReel({ fotos: seis, fotosDelPanel: seis });
+  assert.equal(r.length, 5);
+  assert.equal(r[1].esPlaca, true);
+  assert.equal(r[2].grafico, true);
+  assert.equal(r[0].esPlaca, undefined);
+  assert.deepEqual(fotosDelReel({ fotos: seis, fotosDelPanel: seis, redes: { fotos: [5, 4, 3, 2, 1, 0] } }).map((f) => f.url), [5, 4, 3, 2, 1].map((i) => seis[i].url));
+  const { esImagenConTexto } = await import('./kit3/desde-pieza.mjs');
+  assert.equal(esImagenConTexto(r[1]), true, 'el flyer va entero en el reel');
+});
+
+test('sinHistoriaPedida (27/11/2026): la casilla «Sin historia» deja el reel solo; si la lista trae «historia», manda la lista', async () => {
+  const { sinHistoriaPedida } = await import('./piezas-carruseles.mjs');
+  assert.equal(sinHistoriaPedida({ lista: ['reel'], sinHistoria: true }), true);
+  assert.equal(sinHistoriaPedida({ lista: ['reel'] }), false);
+  assert.equal(sinHistoriaPedida({ lista: ['reel', 'historia'], sinHistoria: true }), false);
+  assert.equal(sinHistoriaPedida({ lista: ['posteo'], sinHistoria: true }), false, 'sin reel no hay nada que sacar');
+  assert.equal(sinHistoriaPedida({ lista: ['posteo', 'reel'] }), true);
 });

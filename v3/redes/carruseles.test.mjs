@@ -493,7 +493,7 @@ test('plan: el reel de una nota propia tal como la guarda el bot (origen en nota
   base.sqlite.prepare("INSERT INTO sitio_notas (id, slug, publicada_en) VALUES ('bot0001', 'benjamin', ?)").run(creada);
   const p = await planDe(base, MARTES_10);
   assert.deepEqual(p.piezas.filter((x) => x.id.endsWith('-bot0001')).map((x) => x.id).sort(), ['reel-nota-bot0001']); // sin carrusel desde el 11/11
-  assert.equal(p.piezas.find((x) => x.id === 'reel-nota-bot0001').datos.nota.fotos.length, 3);
+  assert.equal(p.piezas.find((x) => x.id === 'reel-nota-bot0001').datos.nota.fotos.length, 4); // hasta 5 desde el 25/11/2026
 });
 
 test('nota que pidió reel pero no historia (25/11/2026): sólo el reel, sin historias', async () => {

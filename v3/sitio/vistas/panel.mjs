@@ -58,10 +58,25 @@ details.caja[open]>summary{margin-bottom:8px}
 .cinta{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}.chip{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:10px;background:#E4DFD2;color:var(--tinta)}
 .chip.ok{background:#E3F4E8;color:var(--verde)}.chip.mal{background:#FBE4E2;color:var(--rojo)}.chip.ensayo{background:#FFF1C7;color:#6b5400}
 .cuenta{font-size:28px;font-weight:800}
-.vista-previa{background:#fff;border:2px dashed #8a6d00;border-radius:10px;padding:14px;margin:0 0 16px}`;
+.vista-previa{background:#fff;border:2px dashed #8a6d00;border-radius:10px;padding:14px;margin:0 0 16px}
+.placas label{font-weight:400;font-size:15px;overflow-wrap:anywhere;min-width:0}.trabajando button[type=submit]{opacity:.6;cursor:progress}`;
 
 /** Dónde puede salir un reel pedido desde el panel (clave guardada, nombre para las personas). X se guarda como `twitter`, el nombre que usa Buffer. */
 export const DESTINOS_DEL_REEL = [['instagram', 'Instagram'], ['facebook', 'Facebook'], ['tiktok', 'TikTok'], ['youtube', 'YouTube'], ['twitter', 'X'], ['threads', 'Threads'], ['bluesky', 'Bluesky']];
+
+/**
+ * El campo para subir fotos (27/11/2026): al elegirlas aparece, por cada una, la casilla «Es flyer o placa» (`placa` = su lugar, 0, 1, 2…; la lee fotosDelFormulario en panel-pedir.mjs).
+ * Sin JavaScript no aparece, pero se puede marcar después en «Fotos». `id` es fijo del código (nunca viene de afuera).
+ */
+export function campoDeFotos(id, etiqueta) {
+  return `<label for="${id}">${etiqueta}</label><input type="file" id="${id}" name="fotos" accept="image/jpeg,image/png,image/webp" multiple>
+<div class="placas" id="${id}-placas"></div>
+<p class="nota-chica">Si una foto es un flyer, un afiche o una placa con texto, marcá «Es flyer o placa»: se muestra entera, sin recortar ni con texto encima, en el sitio y en los reels.</p>
+<script>(function(){var i=document.getElementById('${id}'),c=document.getElementById('${id}-placas');if(!i||!c)return;i.addEventListener('change',function(){c.textContent='';for(var k=0;k<i.files.length;k++){var l=document.createElement('label');l.className='sala';var x=document.createElement('input');x.type='checkbox';x.name='placa';x.value=String(k);x.style.width='22px';x.style.height='22px';x.style.flex='0 0 22px';l.appendChild(x);l.appendChild(document.createTextNode(' Foto '+(k+1)+' ('+i.files[k].name+'): es flyer o placa'));c.appendChild(l);}});})();</script>`;
+}
+
+/** La casilla «Es flyer o placa» de una foto ya guardada (formulario «Guardar las fotos»). */
+export const casillaDePlaca = (i, marcada) => `<label class="sala"><input type="checkbox" name="placa_${i}" value="si"${marcada ? ' checked' : ''} style="width:22px;height:22px;flex:0 0 22px"> Es flyer o placa (va entera, sin recortar ni texto encima)</label>`;
 
 /** La barra de arriba: de acá se llega a cada pantalla. «Estado» sólo la ven los dueños (los editores no entran). */
 export function menuDe(rol, activa) {
@@ -218,9 +233,9 @@ export const MENSAJES_ERROR = {
   destino: 'Una de las redes elegidas no existe.',
   'sin-destinos': 'Elegí al menos una red donde tiene que salir.',
   'foto-elegida': 'Una de las fotos elegidas no sirve (no está en la nota o no tiene dirección pública).',
-  'sin-fotos-elegidas': 'Elegí de 1 a 3 fotos para el reel.',
+  'sin-fotos-elegidas': 'Elegí de 1 a 5 fotos para el reel.',
   'sin-foto-publica': 'Esta nota no tiene ninguna foto que se pueda usar en un reel. Sumá una foto desde «Fotos».',
-  'muchas-fotos-reel': 'Para un reel alcanzan 3 fotos como mucho.',
+  'muchas-fotos-reel': 'Un reel lleva 5 fotos como mucho.',
   'titulo-puntos': 'El título tiene que estar entero: no puede terminar en «…» ni en puntos suspensivos.',
   'bajada-vacia': 'Falta la bajada (hasta 600 letras).',
   'pocos-parrafos': 'La nota necesita al menos 3 párrafos (dejá una línea en blanco entre uno y otro).',
@@ -314,13 +329,14 @@ ${botonesEstado}</details>`;
     ? `<p class="nota-chica">Ya salió:</p><table><tr><th>Red</th><th>Cuándo</th><th>Cómo</th></tr>${publicaciones.map((p) => `<tr><td>${esc(p.red)}</td><td>${esc(fechaCorta(p.cuando))}</td><td>${esc(p.simulado ? 'ensayo' : p.estado)}</td></tr>`).join('')}</table>`
     : '<p class="nota-chica">Todavía no salió en ninguna red.</p>';
   const pedido = nota.redes.destinos.length
-    ? `<p class="nota-chica">Pedido de reel: ${esc(nota.redes.destinos.map((d) => (DESTINOS_DEL_REEL.find(([c]) => c === d) ?? [d, d])[1]).join(', '))}${nota.redes.fotos.length ? ` · fotos ${esc(nota.redes.fotos.map((n) => n + 1).join(', '))}` : ''}${nota.redes.pedida ? ` · pedido el ${esc(fechaCorta(nota.redes.pedida))}` : ''}.</p>`
+    ? `<p class="nota-chica">Pedido de reel: ${esc(nota.redes.destinos.map((d) => (DESTINOS_DEL_REEL.find(([c]) => c === d) ?? [d, d])[1]).join(', '))}${nota.redes.fotos.length ? ` · fotos ${esc(nota.redes.fotos.map((n) => n + 1).join(', '))}` : ''}${nota.redes.sinHistoria ? ' · sin historia' : ''}${nota.redes.pedida ? ` · pedido el ${esc(fechaCorta(nota.redes.pedida))}` : ''}.</p>`
     : '';
   const quePaso = `<section class="caja"><h2>¿Qué salió de esta nota?</h2>
 ${salidas}${piezasDeLaNota(piezas)}${pedido}</section>`;
   const redes = `<details class="caja"><summary>Redes (formatos, repaso y menciones)</summary>
 <form method="post" action="${base}/redes" class="chequeos">${oculto}
 ${REDES.map(([clave, etiqueta]) => `<label><input type="checkbox" name="lista" value="${clave}"${lista.includes(clave) ? ' checked' : ''}> ${esc(etiqueta)}</label>`).join('\n')}
+<label><input type="checkbox" name="sin_historia" value="si"${nota.redes.sinHistoria ? ' checked' : ''}> Sin historia: con el reel marcado y la historia no, sale sólo el reel</label>
 <label><input type="checkbox" name="repaso" value="si"${nota.redes.repaso ? ' checked' : ''}> Al próximo repaso en video (10, 15 o 21 h)</label>
 <label for="menciones" style="display:block;font-weight:600;font-size:14px">Cuentas que se nombran (@fulano @otra)</label>
 <input type="text" id="menciones" name="menciones" value="${esc(nota.redes.menciones.join(' '))}" maxlength="400">
@@ -333,13 +349,14 @@ ${REDES.map(([clave, etiqueta]) => `<label><input type="checkbox" name="lista" v
 ${nota.fotos.map((f, i) => { const u = fotoMostrable(f.url); return `<div class="foto">${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : `<p class="nota-chica">(sin vista: ${esc(f.url || 'sin dirección')})</p>`}
 <label class="chequeos" style="margin:0"><span><input type="radio" name="portada" value="${i}"${i === 0 ? ' checked' : ''}> De portada</span></label>
 <label for="credito-${i}">Crédito</label><input type="text" id="credito-${i}" name="credito_${i}" value="${esc(f.credito)}" maxlength="200">
+${casillaDePlaca(i, f.esPlaca)}
 <label class="chequeos" style="margin:0"><span><input type="checkbox" name="borrar_${i}" value="si"> Sacar esta foto</span></label></div>`; }).join('\n')}
 <button type="submit">Guardar las fotos</button></form>`
     : '<p>Esta nota no tiene fotos: sale con la placa de su sección.</p>';
-  const fotos = `<details class="caja"${abrir === 'fotos' ? ' open' : ''}><summary>Fotos</summary>
+  const fotos = `<details class="caja" id="fotos"${abrir === 'fotos' || ok === 'fotos' || ok === 'subidas' || /^(foto|sin-fotos|muchas-fotos$|credito|sin-deposito)/.test(String(error ?? '')) ? ' open' : ''}><summary>Fotos</summary>
 ${fotosActuales}
 <form method="post" action="${base}/fotos" enctype="multipart/form-data" style="margin-top:14px">${oculto}<input type="hidden" name="accion" value="subir">
-<label for="nuevas">Sumar fotos (JPG, PNG o WEBP; hasta 10, de 8 MB cada una)</label><input type="file" id="nuevas" name="fotos" accept="image/jpeg,image/png,image/webp" multiple>
+${campoDeFotos('nuevas', 'Sumar fotos (JPG, PNG o WEBP; la nota lleva hasta 10 en total, de 8 MB cada una)')}
 <label for="credito-nuevas">Crédito de las fotos nuevas</label><input type="text" id="credito-nuevas" name="credito" value="Radar Balcarce" maxlength="200">
 <button type="submit">Subir</button></form></details>`;
 
@@ -355,7 +372,7 @@ ${estado}`, { csrf, rol, activa: 'notas' });
 }
 
 /**
- * La pantalla «Que esta nota salga en reel»: dónde, en qué formato y con qué fotos (de 1 a 3). `nota` es el mismo objeto de paginaNota (más `noPublicable`).
+ * La pantalla «Que esta nota salga en reel»: dónde, en qué formato y con qué fotos (de 1 a 5). `nota` es el mismo objeto de paginaNota (más `noPublicable`).
  * El pedido se guarda en `notas.redes` (formato → `lista`, `destinos`, `fotos`); lo arma el reloj de las piezas de las redes.
  */
 export function paginaReel({ nota, csrf, error = null, rol = 'dueno' }) {
@@ -368,7 +385,7 @@ export function paginaReel({ nota, csrf, error = null, rol = 'dueno' }) {
   const casilla = (nombre, valor, etiqueta, marcada) => `<label class="sala"><input type="checkbox" name="${nombre}" value="${esc(valor)}"${marcada ? ' checked' : ''} style="width:22px;height:22px"> ${etiqueta}</label>`;
   const fotos = usables.length
     ? `<div class="fotos-reel">${usables.map((f) => `<div>${casilla('fotos', String(f.i), `Foto ${f.i + 1}${f.i === 0 ? ' (portada)' : ''}`, previas.includes(f.i))}<img src="${esc(f.url)}" alt="" loading="lazy"></div>`).join('')}</div>
-<p class="nota-chica">La primera que marques es la de portada del reel.</p>`
+<p class="nota-chica">La primera que marques es la de portada del reel. Un flyer o una placa (marcados en «Fotos» de la nota) van enteros, sin recortar.</p>`
     : '<p class="error">Esta nota no tiene ninguna foto que se pueda usar. Sumá una desde «Fotos» en la nota.</p>';
   const cuerpo = `${volver}<h1>Reel de: «${esc(nota.titulo)}»</h1>
 ${aviso(null, error)}
@@ -379,9 +396,10 @@ ${DESTINOS_DEL_REEL.map(([c, t]) => casilla('destinos', c, esc(t), destinos.incl
 </section>
 <section class="caja"><h2>2) ¿En qué formato?</h2>
 ${[['reel', 'Reel (video con voz)'], ['historia', 'Historia'], ['posteo', 'Posteo']].map(([v, t], i) => `<label class="sala"><input type="radio" name="formato" value="${v}"${i === 0 ? ' checked' : ''} style="width:22px;height:22px"> ${esc(t)}</label>`).join('\n')}
+${casilla('sin_historia', 'si', 'Sin historia: sólo el reel (no sale la historia de Instagram y Facebook)', nota.redes.sinHistoria)}
 ${casilla('repaso', 'si', 'Sumarla también al próximo repaso en video', nota.redes.repaso)}
 </section>
-<section class="caja"><h2>3) Fotos (elegí de 1 a 3)</h2>
+<section class="caja"><h2>3) Fotos (elegí de 1 a 5)</h2>
 ${fotos}
 </section>
 <section class="caja"><h2>4) ¿Con qué voz habla? (reel e historia)</h2>

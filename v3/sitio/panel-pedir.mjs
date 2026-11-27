@@ -96,6 +96,22 @@ export function validarNota(form, { minParrafos = MIN_PARRAFOS } = {}) {
   return { datos: { titulo: v.titulo, bajada: v.bajada, seccion: v.seccion, parrafos, firma: v.firma, fuentes: fuente ? [fuente] : [], video, pideCriterio: v.pideCriterio, grafico }, valores: v };
 }
 
+/** Cuántas fotos puede llevar el reel de una nota (hasta 5 desde el 25/11/2026, Hernán; lo mismo que v3/redes/piezas/variables.mjs NOTA_PROPIA.fotosMax). */
+export const MAX_FOTOS_REEL = 5;
+
+/**
+ * Las fotos subidas en un formulario, cada una con su marca «Es flyer o placa» (27/11/2026): la casilla `placa` lleva el lugar de la foto (0, 1, 2…) en el orden en que se eligieron.
+ * Devuelve [{ archivo, esPlaca }] sólo con los archivos de verdad (los vacíos se saltean).
+ */
+export function fotosDelFormulario(form) {
+  const placas = new Set(form.getAll('placa').map(String).filter((x) => /^\d{1,2}$/.test(x)).map(Number));
+  return form.getAll('fotos').map((archivo, k) => ({ archivo, esPlaca: placas.has(k) }))
+    .filter(({ archivo: x }) => x && typeof x === 'object' && typeof x.arrayBuffer === 'function' && x.size > 0);
+}
+
+/** Una foto guardada como la muestra el panel: dirección, crédito y si es flyer o placa. */
+export const fotoParaElPanel = (x) => ({ url: x.url ?? x.copia ?? '', credito: x.credito ?? '', esPlaca: x.esPlaca === true });
+
 const analizar = (s, def) => { const x = jsonONull(s); return x === null ? def : x; };
 const objeto = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? { ...x } : {});
 
@@ -131,7 +147,7 @@ export function borradorParaVer(f) {
     fuenteMedio: fuente?.medio ?? '', fuenteUrl: fuente?.url ?? '', video: extra.video?.youtube ?? '', videoTitulo: extra.video?.titulo ?? '',
     pideCriterio: ficha.pideCriterio === true,
     grafico: normalizarGrafico(ficha.grafico).grafico ?? null,
-    fotos: (Array.isArray(fotos) ? fotos : fotos ? [fotos] : []).filter((x) => x && typeof x === 'object').map((x) => ({ url: x.url ?? '', credito: x.credito ?? '' })),
+    fotos: (Array.isArray(fotos) ? fotos : fotos ? [fotos] : []).filter((x) => x && typeof x === 'object').map(fotoParaElPanel),
     carga: ficha.carga ?? null,
     codigo: typeof ficha.vista?.token === 'string' ? ficha.vista.token : null, // el código del enlace privado (/borrador/<id>/<código>), sólo se muestra en el panel
     redes: objeto(analizar(f.redes, {})),
@@ -160,7 +176,7 @@ export async function insertarBorrador(env, { datos, ficha, dosLineas, verificac
   return id;
 }
 
-/** Crea el borrador. Devuelve { id } (y `fotos` con el resultado de subirlas, si había) o { error, valores }. `subirFotos(fila, archivos, credito)` la pone el panel (la misma subida de la ficha). */
+/** Crea el borrador. Devuelve { id } (y `fotos` con el resultado de subirlas, si había) o { error, valores }. `subirFotos(fila, elegidas, credito)` la pone el panel (la misma subida de la ficha; `elegidas` = fotosDelFormulario). */
 export async function crearBorrador(env, form, { por, ahora, subirFotos }) {
   const v = validarNota(form);
   if (v.error) return v;
@@ -169,10 +185,10 @@ export async function crearBorrador(env, form, { por, ahora, subirFotos }) {
   if (datos.grafico) ficha.grafico = datos.grafico;
   const id = await insertarBorrador(env, { datos, ficha, dosLineas: datos.bajada, verificacion: { oracionesQuitadas: [], reescrita: false, propia: true, panel: true }, pedidos: 0 }, { ahora });
   let fotos = null;
-  const archivos = form.getAll('fotos').filter((x) => x && typeof x === 'object' && typeof x.arrayBuffer === 'function' && x.size > 0);
-  if (archivos.length && subirFotos) {
+  const elegidas = fotosDelFormulario(form);
+  if (elegidas.length && subirFotos) {
     const fila = await filaDeBorrador(env, id);
-    fotos = await subirFotos(fila, archivos, unaLinea(form.get('credito')) || 'Radar Balcarce');
+    fotos = await subirFotos(fila, elegidas, unaLinea(form.get('credito')) || 'Radar Balcarce');
   }
   return { id, fotos };
 }
@@ -219,8 +235,9 @@ export async function publicarBorrador(env, f, { por, ahora, aceptado = false })
   if (crudo?.reel?.destinos?.length) {
     const fotos = analizar(f.foto, null);
     const lista = (Array.isArray(fotos) ? fotos : fotos ? [fotos] : []).filter((x) => x && typeof x === 'object');
-    const usables = lista.map((x, i) => [i, String(x.url ?? '')]).filter(([, u]) => u.toLowerCase().startsWith('https://')).map(([i]) => i).slice(0, Math.min(3, Math.max(1, Number(crudo.reel.fotos) || 1)));
-    if (usables.length) redes = { eleccion: 'elegidas', lista: ['reel'], confirmada: true, elegida: cuando, forzada: true, pedida: cuando, destinos: crudo.reel.destinos, fotos: usables };
+    const usables = lista.map((x, i) => [i, String(x.url ?? '')]).filter(([, u]) => u.toLowerCase().startsWith('https://')).map(([i]) => i).slice(0, Math.min(MAX_FOTOS_REEL, Math.max(1, Number(crudo.reel.fotos) || 1)));
+    // «Sin historia» (27/11/2026): sale el reel solo, sin la historia de Instagram y Facebook (v3/redes/piezas-carruseles.mjs, sinHistoriaPedida).
+    if (usables.length) redes = { eleccion: 'elegidas', lista: ['reel'], confirmada: true, elegida: cuando, forzada: true, pedida: cuando, destinos: crudo.reel.destinos, fotos: usables, ...(crudo.reel.sinHistoria === true ? { sinHistoria: true } : {}) };
     else crudo.reel = { ...crudo.reel, sinFoto: true };
   }
   if (crudo) ficha.crudo = crudo;

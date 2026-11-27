@@ -9,13 +9,14 @@ import { diaDeBalcarce, motivoDeExclusion, tipoDeNota, tieneFoto, mismoTema, des
 import { esTragediaParaRedes } from './tono.mjs';
 import { notasParaRedes } from './db.mjs';
 import * as dbp from './piezas-db.mjs';
-import { SEMANA } from './piezas/variables.mjs';
+import { SEMANA, NOTA_PROPIA } from './piezas/variables.mjs';
 import { sePuedeArmarSola, vozDeLaNota } from './voz-de-nota.mjs';
 
 /** Cuántas fotos pide un carrusel de nota propia y cuánto tiempo después de publicada todavía sale. */
 export const CARRUSEL_DE_NOTA = Object.freeze({ fotosMin: 3, fotosMax: 10, horasDespuesDePublicada: 72 });
 
-const aFoto = (f, i) => ({ url: String(f.url ?? f.copia ?? ''), credito: f.credito ?? '', epigrafe: f.epigrafe ?? f.leyenda ?? f.alt ?? '', ancho: f.ancho ?? null, alto: f.alto ?? null, orden: i });
+// Las marcas `esPlaca` y `grafico` viajan con la foto (27/11/2026: acá se perdían y el flyer de una nota propia salía recortado en el reel; ver kit3/desde-pieza.mjs, esImagenConTexto).
+const aFoto = (f, i) => ({ url: String(f.url ?? f.copia ?? ''), credito: f.credito ?? '', epigrafe: f.epigrafe ?? f.leyenda ?? f.alt ?? '', ancho: f.ancho ?? null, alto: f.alto ?? null, orden: i, ...(f.esPlaca === true ? { esPlaca: true } : {}), ...(f.grafico === true ? { grafico: true } : {}) });
 const esHttps = (u) => /^https:\/\//i.test(String(u ?? ''));
 
 /** Las fotos de una nota propia con dirección pública (https), sin repetir, en orden. Las que están sólo en el depósito del sitio, sin dirección (`r2`), no entran. */
@@ -35,8 +36,8 @@ export function fotosDeLaNota(nota) {
 export const DESTINOS_DE_VIDEO = Object.freeze(['instagram', 'facebook', 'tiktok', 'youtube', 'twitter']);
 
 /**
- * Las fotos del reel de una nota: si el panel pidió algunas (`redes.fotos`, lugares de 0 en adelante dentro de la lista de `notas.foto`, la primera es la portada), esas y en ese orden (hasta 3);
- * las que no sirven (sin dirección pública, repetidas, fuera de la lista) se saltean; si no queda ninguna, como siempre: las primeras 3 de la nota.
+ * Las fotos del reel de una nota: si el panel pidió algunas (`redes.fotos`, lugares de 0 en adelante dentro de la lista de `notas.foto`, la primera es la portada), esas y en ese orden (hasta 5,
+ * NOTA_PROPIA.fotosMax, desde el 25/11/2026); las que no sirven (sin dirección pública, repetidas, fuera de la lista) se saltean; si no queda ninguna, como siempre: las primeras 5 de la nota.
  */
 export function fotosDelReel(n) {
   const todas = fotosDeLaNota(n);
@@ -48,9 +49,9 @@ export function fotosDelReel(n) {
     const url = String(cruda?.url ?? cruda?.copia ?? '');
     const foto = todas.find((f) => f.url === url);
     if (foto && !elegidas.includes(foto)) elegidas.push(foto);
-    if (elegidas.length >= 3) break;
+    if (elegidas.length >= NOTA_PROPIA.fotosMax) break;
   }
-  return (elegidas.length ? elegidas : todas).slice(0, 3).map((f, orden) => ({ ...f, orden }));
+  return (elegidas.length ? elegidas : todas).slice(0, NOTA_PROPIA.fotosMax).map((f, orden) => ({ ...f, orden }));
 }
 
 /** La nota propia como la necesita `armarCarrusel`: portada, fotos y firma. */
@@ -115,7 +116,7 @@ export async function proximaNotaConCarrusel(env, { ahora, simulado }) {
 }
 
 /**
- * Las notas propias que hoy pueden tener su reel con voz: las que su autor mandó a propósito a «Reel» o «Historia» en el bot (sin confirmar no cuenta: la voz gasta cupo), con 1 a 3 fotos
+ * Las notas propias que hoy pueden tener su reel con voz: las que su autor mandó a propósito a «Reel» o «Historia» en el bot (sin confirmar no cuenta: la voz gasta cupo), con 1 a 5 fotos
  * con dirección pública, de servicio no, sin tono triste (R41) y publicadas hace menos de 72 horas. Las más nuevas primero.
  */
 export function propiasConReel(notas, { ahora }) {
@@ -128,7 +129,8 @@ export function propiasConReel(notas, { ahora }) {
  */
 /** La nota pidió su lista de redes y en ella NO está «historia» (['posteo', 'reel'], como la carga una nota a mano): el reel sale sólo como reel, sin historia (Hernán, 25/11/2026: la nota de la
  * charla de diabetes pidió reel y posteo, y salió también como historia). */
-export const sinHistoriaPedida = (redes) => Array.isArray(redes?.lista) && redes.lista.includes('posteo') && redes.lista.includes('reel') && !redes.lista.includes('historia'); // el «reel» solo (panel) sigue siendo reel e historia
+// 27/11/2026: además, la casilla «Sin historia» (panel y bot) guarda `redes.sinHistoria: true`: sale el reel sin historia aunque no se haya pedido posteo. Si la lista trae «historia», manda la lista.
+export const sinHistoriaPedida = (redes) => Array.isArray(redes?.lista) && redes.lista.includes('reel') && !redes.lista.includes('historia') && (redes.lista.includes('posteo') || redes.sinHistoria === true); // el «reel» solo (panel) sin la casilla sigue siendo reel e historia
 
 export function propiasConVozAjena(notas, { ahora }) {
   return pidenVideo(notas, { ahora }).filter((n) => !sePuedeArmarSola(n.redes));

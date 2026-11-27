@@ -512,7 +512,7 @@ test('reel: la pantalla muestra redes, formatos y las fotos de la nota; guarda d
 
 test('reel: rechaza redes desconocidas, sin redes, fotos fuera de lugar, nota sin foto pública, con freno o no publicada; no cambia nada', async () => {
   const t = montar();
-  const fotos = [1, 2, 3, 4].map((n) => ({ url: `https://fotos.example/${n}.jpg`, credito: 'Foto: X', alt: '' }));
+  const fotos = [1, 2, 3, 4, 5, 6].map((n) => ({ url: `https://fotos.example/${n}.jpg`, credito: 'Foto: X', alt: '' }));
   insertarNota(t.sqlite, { foto: JSON.stringify(fotos) });
   const s = await t.sesion();
   const antes = t.fila().redes;
@@ -524,7 +524,7 @@ test('reel: rechaza redes desconocidas, sin redes, fotos fuera de lugar, nota si
   await prueba({ fotos: ['0'] }, 'sin-destinos');
   await prueba({ destinos: ['instagram'], fotos: ['0'], formato: 'carrusel' }, 'formato');
   await prueba({ destinos: ['instagram'] }, 'sin-fotos-elegidas');
-  await prueba({ destinos: ['instagram'], fotos: ['0', '1', '2', '3'] }, 'muchas-fotos-reel');
+  await prueba({ destinos: ['instagram'], fotos: ['0', '1', '2', '3', '4', '5'] }, 'muchas-fotos-reel'); // hasta 5 desde el 25/11/2026
   await prueba({ destinos: ['instagram'], fotos: ['9'] }, 'foto-elegida');
   await prueba({ destinos: ['instagram'], fotos: ['-1'] }, 'foto-elegida');
   await prueba({ destinos: ['instagram'], fotos: ['x'] }, 'foto-elegida');
@@ -552,4 +552,73 @@ test('reel: rechaza redes desconocidas, sin redes, fotos fuera de lugar, nota si
   assert.equal((await t.ir(`${NOTA}/reel`)).headers.get('cache-control'), 'no-store');
   assert.doesNotMatch(await (await t.ir(`${NOTA}/reel`)).text(), /Reel de/);
   assert.equal(t.fila().redes, antes);
+});
+
+// ------------------------------------------------------------------ 27/11/2026: «Es flyer o placa», «Sin historia» y reels de hasta 5 fotos
+
+test('flyer o placa: al subir se marca cada foto por su lugar; en «Guardar las fotos» se marca y se desmarca; la ficha muestra las casillas', async () => {
+  const t = montar();
+  insertarNota(t.sqlite);
+  const s = await t.sesion();
+  const archivo = (nombre) => new File([JPG], nombre, { type: 'image/jpeg' });
+  const r = await t.post(`${NOTA}/fotos`, s, { accion: 'subir', fotos: [archivo('a.jpg'), archivo('flyer.jpg'), archivo('c.jpg')], placa: ['1', '9', 'x'] });
+  assert.equal(r.headers.get('location'), `${NOTA}?ok=subidas`);
+  let fotos = JSON.parse(t.fila().foto);
+  assert.deepEqual(fotos.map((f) => f.esPlaca === true), [false, false, true, false], 'sólo la segunda subida (lugar 1) es flyer; los lugares que no existen se ignoran');
+  const h = await (await t.ir(`${NOTA}?ok=subidas`, { cookie: s.cookie })).text();
+  assert.match(h, /<details class="caja" id="fotos" open>/, 'después de subir, «Fotos» queda abierta');
+  assert.match(h, /name="placa_2" value="si" checked/);
+  assert.doesNotMatch(h, /name="placa_0" value="si" checked/);
+  assert.match(h, /id="nuevas-placas"/, 'el campo de subir trae el lugar para las casillas de cada foto');
+  // Guardar: la 0 pasa a ser placa, la 2 deja de serlo.
+  await t.post(`${NOTA}/fotos`, s, { accion: 'guardar', portada: '0', placa_0: 'si', credito_0: 'Foto 1', credito_1: 'x', credito_2: 'x', credito_3: 'x' });
+  fotos = JSON.parse(t.fila().foto);
+  assert.deepEqual(fotos.map((f) => f.esPlaca === true), [true, false, false, false]);
+  assert.equal('esPlaca' in fotos[2], false);
+});
+
+test('fotos: sacar o mover fotos acomoda las elegidas para el reel (redes.fotos) para que sigan siendo las mismas', async () => {
+  const t = montar();
+  const cuatro = [1, 2, 3, 4].map((i) => ({ url: `https://fotos.example/${i}.jpg`, credito: `Foto ${i}` }));
+  insertarNota(t.sqlite, { foto: JSON.stringify(cuatro) });
+  t.sqlite.prepare('UPDATE notas SET redes = ? WHERE id = ?').run(JSON.stringify({ lista: ['reel'], confirmada: true, fotos: [3, 1, 0] }), 'abc1234');
+  const s = await t.sesion();
+  // Se saca la 2 (lugar 1) y la 3 (lugar 2) pasa a portada.
+  await t.post(`${NOTA}/fotos`, s, { accion: 'guardar', portada: '2', borrar_1: 'si' });
+  assert.deepEqual(JSON.parse(t.fila().foto).map((f) => f.url), ['https://fotos.example/3.jpg', 'https://fotos.example/1.jpg', 'https://fotos.example/4.jpg']);
+  assert.deepEqual(JSON.parse(t.fila().redes).fotos, [2, 1], 'la 4 y la 1 siguen elegidas, en su lugar nuevo; la que se sacó, no');
+});
+
+test('reel: hasta 5 fotos y la casilla «Sin historia» (sale sólo el reel); pedirlo de nuevo sin la casilla la vuelve a sumar', async () => {
+  const t = montar();
+  const seis = [1, 2, 3, 4, 5, 6].map((n) => ({ url: `https://fotos.example/${n}.jpg`, credito: 'Foto: X' }));
+  insertarNota(t.sqlite, { foto: JSON.stringify(seis) });
+  t.sqlite.prepare('UPDATE notas SET redes = ? WHERE id = ?').run(JSON.stringify({ lista: ['posteo', 'historia'], confirmada: true }), 'abc1234');
+  const s = await t.sesion();
+  const h = await (await t.ir(`${NOTA}/reel`, { cookie: s.cookie })).text();
+  assert.match(h, /elegí de 1 a 5/);
+  assert.match(h, /name="sin_historia"/);
+  const r = await t.post(`${NOTA}/reel`, s, { destinos: ['instagram'], formato: 'reel', fotos: ['4', '0', '1', '2', '3'], sin_historia: 'si' });
+  assert.equal(r.headers.get('location'), `${NOTA}?ok=reel-pedido`);
+  let redes = JSON.parse(t.fila().redes);
+  assert.deepEqual(redes.fotos, [4, 0, 1, 2, 3]);
+  assert.deepEqual(redes.lista, ['posteo', 'reel'], 'la historia sale de la lista');
+  assert.equal(redes.sinHistoria, true);
+  assert.match(await (await t.ir(NOTA, { cookie: s.cookie })).text(), /· sin historia/);
+  const { sinHistoriaPedida } = await import('../redes/piezas-carruseles.mjs');
+  assert.equal(sinHistoriaPedida(redes), true);
+  await t.post(`${NOTA}/reel`, s, { destinos: ['instagram'], formato: 'reel', fotos: ['0'] });
+  redes = JSON.parse(t.fila().redes);
+  assert.equal(redes.sinHistoria, undefined);
+});
+
+test('redes de la nota: la casilla «Sin historia» se guarda y se saca', async () => {
+  const t = montar();
+  insertarNota(t.sqlite);
+  const s = await t.sesion();
+  await t.post(`${NOTA}/redes`, s, { lista: ['reel'], sin_historia: 'si' });
+  assert.equal(JSON.parse(t.fila().redes).sinHistoria, true);
+  assert.match(await (await t.ir(NOTA, { cookie: s.cookie })).text(), /name="sin_historia" value="si" checked/);
+  await t.post(`${NOTA}/redes`, s, { lista: ['reel'] });
+  assert.equal(JSON.parse(t.fila().redes).sinHistoria, undefined);
 });

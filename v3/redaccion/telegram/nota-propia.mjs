@@ -110,6 +110,21 @@ export function itemDe(m, ahora = new Date()) {
   return item;
 }
 
+/**
+ * «Es flyer o placa» desde Telegram (27/11/2026): una foto con el pie «flyer», «placa» o «afiche» (sólo esa palabra) o con #flyer, #placa o #afiche en el pie es una imagen con texto:
+ * se muestra entera, sin recortar ni texto encima, en el sitio y en los reels (`esPlaca: true` en la foto). Devuelve { esPlaca, resto } (el pie sin la marca).
+ * Un pie que sólo nombra una placa («Placa en homenaje a…») no cuenta: hace falta la palabra sola o con #.
+ */
+export function marcaDePlaca(texto) {
+  const t = String(texto ?? '').trim();
+  if (/^(flyer|placa|afiche)[.!]?$/i.test(t)) return { esPlaca: true, resto: '' };
+  if (/(^|\s)#(flyer|placa|afiche)\b/i.test(t)) return { esPlaca: true, resto: t.replace(/(^|\s)#(flyer|placa|afiche)\b/gi, ' ').replace(/\s+/g, ' ').trim() };
+  return { esPlaca: false, resto: t };
+}
+
+/** Una foto recibida como la guarda el pedido: su archivo de Telegram y, si el pie lo dice, la marca de flyer o placa. */
+export const fotoDelMaterial = (f) => ({ file_id: f.file_id, mime: f.mime, ...(marcaDePlaca(f.texto).esPlaca ? { esPlaca: true } : {}) });
+
 const claveDeMaterial = (i) => `mat:${i.cuando}:${String(i.id).padStart(10, '0')}`;
 
 async function listarClaves(kv, prefijo) {
@@ -262,13 +277,13 @@ async function armar(dep) {
   const textos = lote.filter((i) => i.tipo === 'texto').map((i) => i.texto);
   const fotos = lote.filter((i) => i.tipo === 'foto');
   if (audios.length > MAX_AUDIOS) return dep.enviar(`Me mandaste ${audios.length} audios y puedo con ${MAX_AUDIOS} por nota. Descartá con «no» y juntalos en menos.`);
-  // El texto que acompaña a una foto también cuenta.
-  for (const f of fotos) if (f.texto) textos.push(f.texto);
+  // El texto que acompaña a una foto también cuenta (sin la marca de flyer o placa).
+  for (const f of fotos) { const { resto } = marcaDePlaca(f.texto); if (resto) textos.push(resto); }
 
   await dep.enviar('Armando la nota… tarda un minuto.');
   const transcripciones = await transcribir(dep, audios);
   const enlaces = await leerEnlaces(dep, enlacesDe([...textos, ...transcripciones]));
-  const material = { textos, transcripciones, enlaces, fotos: fotos.map((f) => ({ file_id: f.file_id, mime: f.mime })), audios: audios.length };
+  const material = { textos, transcripciones, enlaces, fotos: fotos.map(fotoDelMaterial), audios: audios.length };
   if (!textos.length && !transcripciones.length && !enlaces.some((e) => e.texto)) {
     return dep.enviar('Con las fotos solas no alcanzo a armar una nota: contame qué pasó (texto o audio) o pasame un enlace.');
   }
@@ -357,10 +372,12 @@ export async function redactarPropia(dep, { material, previo = null, correccion 
 export function textoDeVistaPrevia(pedido) {
   const n = pedido.nota;
   const f = pedido.material.fotos?.length;
+  const placas = (pedido.material.fotos ?? []).slice(0, pedido.fotosModo === 'portada' ? 1 : MAX_FOTOS).map((x, i) => (x?.esPlaca === true ? i + 1 : 0)).filter(Boolean);
   return [
     'VISTA PREVIA',
     `Sección: ${n.seccion} (tocá otra abajo si va en otra) · Firma: ${FIRMA}`,
     f > 1 ? `Fotos: ${pedido.fotosModo === 'portada' ? 'sólo la portada' : `las ${Math.min(f, 10)} (la primera de portada)`}` : f ? 'Foto: la primera que mandaste (1 en total)' : 'Foto: ninguna (saldría la placa)',
+    ...(placas.length ? [`Flyer o placa (va entera, sin recortar): ${placas.length === 1 ? `la foto ${placas[0]}` : `las fotos ${placas.join(', ')}`}`] : []),
     '',
     n.titulo,
     n.bajada,
@@ -385,8 +402,8 @@ const mostrarVistaPrevia = (dep, pedido) => dep.enviar(textoDeVistaPrevia(pedido
 
 async function corregir(dep, pedido, item) {
   // Una foto sola (sin texto): pasa a ser la de portada. No gasta IA.
-  if (item.tipo === 'foto' && !item.texto) {
-    pedido.material.fotos = [{ file_id: item.file_id, mime: item.mime }, ...(pedido.material.fotos ?? [])];
+  if (item.tipo === 'foto' && !marcaDePlaca(item.texto).resto) {
+    pedido.material.fotos = [fotoDelMaterial(item), ...(pedido.material.fotos ?? [])];
     await dep.kv.put('pedido', JSON.stringify(pedido), { expirationTtl: TTL_PEDIDO });
     await dep.enviar('Listo, esa pasa a ser la foto de portada.');
     return mostrarVistaPrevia(dep, pedido);
@@ -394,8 +411,8 @@ async function corregir(dep, pedido, item) {
   if (item.tipo === 'video' || item.tipo === 'otro') return dep.enviar('Eso no lo sé leer. Corregime con texto o audio, o decí «ok» o «no».');
   if ((await dep.iaHoy()) >= TOPE_PEDIDOS_IA) return dep.enviar(`Hoy ya usé los ${TOPE_PEDIDOS_IA} pedidos de IA de las notas propias. Podés decir «ok» para publicarla como está o «no».`);
 
-  if (item.tipo === 'foto') pedido.material.fotos = [{ file_id: item.file_id, mime: item.mime }, ...(pedido.material.fotos ?? [])];
-  let correccion = item.texto ?? '';
+  if (item.tipo === 'foto') pedido.material.fotos = [fotoDelMaterial(item), ...(pedido.material.fotos ?? [])];
+  let correccion = item.tipo === 'foto' ? marcaDePlaca(item.texto).resto : item.texto ?? '';
   if (item.tipo === 'audio') {
     const [t] = await transcribir(dep, [item]);
     correccion = [t, correccion].filter(Boolean).join('\n');
@@ -424,7 +441,8 @@ async function guardarFoto(dep, pedido, nota, id) {
   const lista = (pedido.material.fotos ?? []).slice(0, pedido.fotosModo === 'portada' ? 1 : MAX_FOTOS);
   if (!lista.length) return null;
   const base = { url: null, credito: 'Radar Balcarce', alt: nota.titulo, ancho: null, alto: null };
-  if (!dep.fotos) return [{ ...base, telegram_file_id: lista[0].file_id, mime: lista[0].mime, pendiente: true }];
+  const marca = (f) => (f.esPlaca === true ? { esPlaca: true } : {}); // flyer o placa: entera en el sitio y en el reel
+  if (!dep.fotos) return [{ ...base, telegram_file_id: lista[0].file_id, mime: lista[0].mime, pendiente: true, ...marca(lista[0]) }];
   const guardadas = [];
   for (const f of lista) {
     try {
@@ -433,7 +451,7 @@ async function guardarFoto(dep, pedido, nota, id) {
       const nombre = `redaccion-${id}-${n}.jpg`;
       const clave = `fotos-notas/${nombre}`;
       await dep.fotos.put(clave, bytes, { httpMetadata: { contentType: mime || f.mime || 'image/jpeg' } });
-      guardadas.push({ ...base, url: `${SITIO}/fotos-notas/${nombre}`, r2: clave, pendiente: false });
+      guardadas.push({ ...base, url: `${SITIO}/fotos-notas/${nombre}`, r2: clave, pendiente: false, ...marca(f) });
     } catch { /* una foto que no baja no frena la nota */ }
   }
   return guardadas.length ? guardadas : null;
@@ -468,7 +486,7 @@ async function publicar(dep, pedido) {
   return dep.enviar(textoDeRedes(), { botones: botonesDeRedes(id, nuevo.marcadas) });
 }
 
-export const textoDeRedes = () => '¿Cómo sale esta nota en las redes? Tocá cada formato para marcarlo o desmarcarlo y después «Confirmar» (no hace falta elegir red por red: el posteo va a todas). Si querés nombrar cuentas en las redes (por ejemplo la de la persona de la nota), mandámelas en un mensaje con @ antes de confirmar: @fulano @otra. Si no elegís en 1 hora, queda sólo en la web.';
+export const textoDeRedes = () => '¿Cómo sale esta nota en las redes? Tocá cada formato para marcarlo o desmarcarlo y después «Confirmar» (no hace falta elegir red por red: el posteo va a todas; con «Reel» y sin «Historia», sale el reel solo). Si querés nombrar cuentas en las redes (por ejemplo la de la persona de la nota), mandámelas en un mensaje con @ antes de confirmar: @fulano @otra. Si no elegís en 1 hora, queda sólo en la web.';
 
 /** Las cuentas (@usuario, estilo Instagram) que hay en un texto, sin repetir y como se escribieron. */
 export function mencionesDeTexto(texto) {
@@ -500,13 +518,15 @@ export const nombreDeLaEleccion = (l) => (!l.length ? 'solo-web' : l.length === 
 /** Guarda dónde sale la nota. `lista` = las claves de REDES_ELEGIBLES; vacía = sólo la web. */
 async function elegirRedes(dep, pedido, lista, { porDefecto = false } = {}) {
   const limpia = TODAS.filter((c) => lista.includes(c));
-  const redes = { eleccion: nombreDeLaEleccion(limpia), lista: limpia, confirmada: true, elegida: dep.ahora().toISOString(), ...(porDefecto ? { por: 'defecto' } : {}), ...(pedido.menciones?.length ? { menciones: conCuentaDelMedio(pedido.menciones) } : {}) };
+  // «Sin historia» (27/11/2026): con «Reel» marcado y «Historia» no, sale sólo el reel (v3/redes/piezas-carruseles.mjs, sinHistoriaPedida).
+  const sinHistoria = limpia.includes('reel') && !limpia.includes('historia');
+  const redes = { eleccion: nombreDeLaEleccion(limpia), lista: limpia, confirmada: true, elegida: dep.ahora().toISOString(), ...(sinHistoria ? { sinHistoria: true } : {}), ...(porDefecto ? { por: 'defecto' } : {}), ...(pedido.menciones?.length ? { menciones: conCuentaDelMedio(pedido.menciones) } : {}) };
   await dep.db.prepare('UPDATE notas SET redes = ? WHERE id = ?').bind(JSON.stringify(redes), pedido.id).run();
   await dep.kv.delete('pedido');
   const donde = limpia.length ? `sale como: ${nombresDe(limpia)}` : 'queda sólo en la web';
   return dep.enviar(porDefecto
     ? `No elegiste a tiempo: «Sólo la web», ${donde}.`
-    : `Anotado: ${donde}. El posteo sale en la próxima vuelta de las redes; el reel con voz y su historia (con 1 a 3 fotos) los arma el reloj de 8 a 22 h, una vez por nota. Esta nota no entra en los repasos.`);
+    : `Anotado: ${donde}. El posteo sale en la próxima vuelta de las redes; ${sinHistoria ? 'el reel con voz (con 1 a 5 fotos y sin historia, como elegiste) lo arma' : 'el reel con voz y su historia (con 1 a 5 fotos) los arma'} el reloj de 8 a 22 h, una vez por nota. Esta nota no entra en los repasos.`);
 }
 
 async function alApretarBoton(dep, cb) {

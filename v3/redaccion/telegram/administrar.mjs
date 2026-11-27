@@ -1,7 +1,7 @@
 // Administrar lo ya publicado desde Telegram: /retirar, /corregir, /ultimas, /pendientes, /ocultar, /mostrar, /ocultas, /redes, /repaso, /foto, /panel y /ayuda.
 // Reemplaza al panel del celular viejo. Nunca usa IA: sólo lee y escribe la tabla `notas` de la D1 (binding DB), con las consultas acá mismo.
 // Cada cambio muestra qué va a pasar y espera un «sí». El estado de lo que está en curso vive en el KV, clave `accion` (10 minutos).
-import { normalizar, esOk, esNo, slugDe, SITIO, mencionesDeTexto, conCuentaDelMedio, itemDe, MAX_FOTOS, nombreDeLaEleccion, REDES_ELEGIBLES } from './nota-propia.mjs';
+import { normalizar, esOk, esNo, slugDe, SITIO, mencionesDeTexto, conCuentaDelMedio, itemDe, MAX_FOTOS, nombreDeLaEleccion, REDES_ELEGIBLES, marcaDePlaca } from './nota-propia.mjs';
 import { SECCIONES } from '../../nucleo/redactar/redactar.mjs';
 
 export const POR = 'Hernán (Telegram)';
@@ -23,6 +23,7 @@ Lo ya publicado
 • /redes <enlace o id> <formatos>: manda una nota ya publicada a las redes. Formatos: posteo, historia, reel o todo (por ejemplo: /redes mi-nota-67zuqsi reel posteo).
 • /repaso <enlace o id>: la pone primera en el próximo repaso en video (el de las 10, las 15 o las 21).
 • /foto <enlace o id>: cambia las fotos de una nota publicada (la primera es la portada; te pido las fotos y cerrás con «listo»). Con «ninguna» (/foto <id> ninguna) se las saco todas.
+• Flyer, afiche o placa con texto: mandá esa foto con el pie «flyer» (o #flyer, #placa, #afiche) y va entera, sin recortar, en el sitio y en el reel. Sirve en una nota nueva y en /foto.
 • /menciones <enlace o id> @a @b: las cuentas que se nombran en las redes de esa nota (sin enlace, la última nota propia; «ninguna» las saca). Sumo @radarbalcarce.
 • /corregir <enlace o id>: cambiar el título, la bajada o una frase del cuerpo. Te muestro el antes y el después y espero tu «sí».
 
@@ -409,7 +410,9 @@ async function guardarFotos(dep, a) {
       const nombre = `redaccion-${nota.id}-f${sello}-${guardadas.length + 1}.jpg`;
       const clave = `fotos-notas/${nombre}`;
       await dep.fotos.put(clave, bytes, { httpMetadata: { contentType: mime || f.mime || 'image/jpeg' } });
-      guardadas.push({ url: `${SITIO}/fotos-notas/${nombre}`, credito: f.texto ? corto(f.texto, 120) : 'Radar Balcarce', alt: nota.titulo, ancho: null, alto: null, r2: clave, pendiente: false });
+      // Pie «flyer», «placa» o «afiche» (o con #flyer…): la foto es una imagen con texto y va entera en el sitio y en los reels (27/11/2026, marcaDePlaca en nota-propia.mjs).
+      const { esPlaca, resto } = marcaDePlaca(f.texto);
+      guardadas.push({ url: `${SITIO}/fotos-notas/${nombre}`, credito: resto ? corto(resto, 120) : 'Radar Balcarce', alt: nota.titulo, ancho: null, alto: null, r2: clave, pendiente: false, ...(esPlaca ? { esPlaca: true } : {}) });
     } catch { /* una foto que no baja no frena a las demás */ }
   }
   if (!guardadas.length) { await borrarAccion(dep); for (const c of claves) await dep.kv.delete(c); return dep.enviar('No pude bajar ninguna de las fotos. No cambié nada; probá de nuevo con /foto.'); }

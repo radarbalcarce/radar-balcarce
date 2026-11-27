@@ -8,7 +8,7 @@ import { paginaRedesDeHoy, paginaEstado, paginaPedir, paginaBorrador, paginaEdit
 import { validarCrudo, armarNotaDesdeCrudo } from './panel-crudo.mjs';
 import { datosDeRedesDeHoy, datosDeEstado, piezasDeLaNota } from './panel-redes.mjs';
 import { configuracionDeAccess, verificarAccess, CABECERA_ACCESS } from './panel-acceso.mjs';
-import { crearBorrador, guardarBorrador, publicarBorrador, descartarBorrador, filaDeBorrador, borradoresRecientes, borradorParaVer, compartirBorrador, dejarDeCompartirBorrador } from './panel-pedir.mjs';
+import { crearBorrador, guardarBorrador, publicarBorrador, descartarBorrador, filaDeBorrador, borradoresRecientes, borradorParaVer, compartirBorrador, dejarDeCompartirBorrador, fotosDelFormulario, fotoParaElPanel, MAX_FOTOS_REEL } from './panel-pedir.mjs';
 import { normalizarVoz, vozDeLaNota } from '../redes/voz-de-nota.mjs';
 
 export const POR = 'Hernán (panel)';
@@ -179,12 +179,12 @@ function notaParaVer(f) {
   const redes = objeto(analizar(f.redes, {}));
   return {
     id: f.id, titulo: f.titulo || '', bajada: f.bajada || '', parrafos: parrafosDe(f.cuerpo), seccion: f.seccion || 'Argentina', estado: f.estado,
-    noPublicar: analizar(f.no_publicar, null), fotos: listaDeFotos(f.foto).map((x) => ({ url: x.url ?? x.copia ?? '', credito: x.credito ?? '' })),
+    noPublicar: analizar(f.no_publicar, null), fotos: listaDeFotos(f.foto).map(fotoParaElPanel),
     redes: {
       lista: Array.isArray(redes.lista) ? redes.lista : [], repaso: redes.repaso === true, menciones: Array.isArray(redes.menciones) ? redes.menciones : [],
       destinos: Array.isArray(redes.destinos) ? redes.destinos.filter((d) => CLAVES_DE_DESTINO.includes(d)) : [],
       fotos: Array.isArray(redes.fotos) ? redes.fotos.filter((n) => Number.isInteger(n)) : [], pedida: typeof redes.pedida === 'string' ? redes.pedida : null,
-      voz: vozDeLaNota(redes) ?? 'invalida', sinAviso: redes.sinAviso === true,
+      voz: vozDeLaNota(redes) ?? 'invalida', sinAviso: redes.sinAviso === true, sinHistoria: redes.sinHistoria === true,
     },
     noPublicable: f.estado !== 'publicada' || !!analizar(f.no_publicar, null),
     url: BASE + rutaPublica(f), origen: f.origen, fecha: f.fecha, firma: f.firma,
@@ -251,7 +251,7 @@ const CLAVES_DE_DESTINO = DESTINOS_DEL_REEL.map(([c]) => c);
 /** Los formatos que se pueden pedir desde la pantalla del reel (uno por pedido). */
 export const FORMATOS_DEL_REEL = ['reel', 'historia', 'posteo'];
 export const MIN_FOTOS_REEL = 1;
-export const MAX_FOTOS_REEL = 3;
+export { MAX_FOTOS_REEL }; // 5 desde el 25/11/2026 (vive en panel-pedir.mjs, que también lo usa al publicar un borrador con reel pedido)
 
 /** ¿Esta foto la puede usar un reel? Con dirección https pública o propia del sitio (igual que se muestra en el panel). */
 const fotoConDireccionPublica = (x) => /^https:\/\//i.test(String(x?.url ?? x?.copia ?? '')) || /^\/fotos-notas\/[A-Za-z0-9._-]+$/.test(String(x?.url ?? ''));
@@ -335,6 +335,8 @@ async function cambiarRedes(env, f, form, ahora) {
   }, ahora);
   // Como /redes y /repaso: pedir algo nuevo a las redes sólo vale para una nota publicada y sin freno. Sacar cosas o cambiar menciones, siempre.
   if (pide && (f.estado !== 'publicada' || analizar(f.no_publicar, null))) return { error: 'freno' };
+  // «Sin historia» (27/11/2026): con el reel marcado y la historia no, sale el reel solo (v3/redes/piezas-carruseles.mjs, sinHistoriaPedida). La casilla siempre está en el formulario: desmarcada, se saca.
+  if (String(form.get('sin_historia') ?? '') === 'si') redes.sinHistoria = true; else delete redes.sinHistoria;
   await env.DB.prepare('UPDATE notas SET redes = ? WHERE id = ?').bind(JSON.stringify(redes), f.id).run();
   return { ok: 'redes' };
 }
@@ -375,6 +377,12 @@ async function pedirReel(env, f, form, ahora) {
   if (!pide) { redes.forzada = true; redes.pedida = ahora.toISOString(); }
   redes.destinos = destinos;
   redes.fotos = indices;
+  // «Sin historia» (27/11/2026): el reel sale solo, sin la historia de Instagram y Facebook. Pedir una historia (o el reel sin la casilla) la vuelve a sumar.
+  if (formato === 'reel' && String(form.get('sin_historia') ?? '') === 'si') {
+    redes.lista = redes.lista.filter((c) => c !== 'historia');
+    redes.eleccion = nombreDeLaEleccion(redes.lista);
+    redes.sinHistoria = true;
+  } else if (formato !== 'posteo') delete redes.sinHistoria;
   // La locutora es la de siempre: no se anota (queda sin la clave); sólo el locutor y la voz de Hernán se guardan, y con ella el aviso sólo se saca si él lo marcó.
   if (formato !== 'posteo') { if (voz.voz === 'mia' || voz.voz === 'locutor') redes.voz = voz.voz; else delete redes.voz; if (voz.sinAviso) redes.sinAviso = true; else delete redes.sinAviso; }
   await env.DB.prepare('UPDATE notas SET redes = ? WHERE id = ?').bind(JSON.stringify(redes), f.id).run();
@@ -391,16 +399,30 @@ async function cambiarFotos(env, f, form, ahora) {
       if (String(form.get(`borrar_${i}`) ?? '') === 'si') continue;
       const credito = limpio(form.get(`credito_${i}`)).replace(/\s+/g, ' ').trim();
       if (credito.length > 200) return { error: 'credito' };
-      quedan.push({ i, foto: { ...actuales[i], credito: credito || actuales[i].credito || 'Radar Balcarce', alt: f.titulo || actuales[i].alt || '' } });
+      // «Es flyer o placa» (27/11/2026): se muestra entera, sin recortar ni texto encima, en el sitio y en los reels. Desmarcada, se saca la marca.
+      const foto = { ...actuales[i], credito: credito || actuales[i].credito || 'Radar Balcarce', alt: f.titulo || actuales[i].alt || '' };
+      if (String(form.get(`placa_${i}`) ?? '') === 'si') foto.esPlaca = true; else delete foto.esPlaca;
+      quedan.push({ i, foto });
     }
     const primera = quedan.findIndex((x) => x.i === portada);
     if (primera > 0) quedan.unshift(...quedan.splice(primera, 1));
     const lista = quedan.map((x) => x.foto);
     await env.DB.prepare('UPDATE notas SET foto = ? WHERE id = ?').bind(lista.length ? JSON.stringify(lista) : null, f.id).run();
+    // Las fotos elegidas para el reel (`redes.fotos`) son lugares en la lista: si se sacó o se movió alguna, se acomodan para que el reel siga usando LAS MISMAS fotos (27/11/2026).
+    const redes = objeto(analizar(f.redes, {}));
+    if (Array.isArray(redes.fotos) && redes.fotos.length) {
+      const nuevoLugar = new Map(quedan.map((x, j) => [x.i, j]));
+      const fotos = redes.fotos.filter((n) => nuevoLugar.has(n)).map((n) => nuevoLugar.get(n));
+      if (JSON.stringify(fotos) !== JSON.stringify(redes.fotos)) {
+        if (fotos.length) redes.fotos = fotos; else delete redes.fotos;
+        await env.DB.prepare('UPDATE notas SET redes = ? WHERE id = ?').bind(JSON.stringify(redes), f.id).run();
+      }
+    }
     return { ok: 'fotos', purgar: rutasAPurgar(f, f.seccion) };
   }
   if (accion === 'subir') {
-    const archivos = form.getAll('fotos').filter((x) => x && typeof x === 'object' && typeof x.arrayBuffer === 'function' && x.size > 0);
+    const elegidas = fotosDelFormulario(form);
+    const archivos = elegidas.map((e) => e.archivo);
     if (!archivos.length) return { error: 'sin-fotos' };
     if (archivos.length > MAX_FOTOS || actuales.length + archivos.length > MAX_FOTOS) return { error: 'muchas-fotos' };
     if (archivos.some((a) => a.size > MAX_BYTES_FOTO)) return { error: 'foto-grande' };
@@ -408,21 +430,21 @@ async function cambiarFotos(env, f, form, ahora) {
     if (credito.length > 200) return { error: 'credito' };
     // Primero se revisan todas; si una no sirve, no se sube ninguna.
     const listas = [];
-    for (const a of archivos) {
+    for (const { archivo: a, esPlaca } of elegidas) {
       const bytes = new Uint8Array(await a.arrayBuffer());
       if (bytes.length > MAX_BYTES_FOTO) return { error: 'foto-grande' };
       const tipo = tipoDeImagen(bytes);
       if (!tipo) return { error: 'foto-formato' };
-      listas.push({ bytes, tipo });
+      listas.push({ bytes, tipo, esPlaca });
     }
     if (!env.FOTOS) return { error: 'sin-deposito' };
     const sello = ahora.getTime().toString(36);
     const nuevas = [];
-    for (const [n, { bytes, tipo }] of listas.entries()) {
+    for (const [n, { bytes, tipo, esPlaca }] of listas.entries()) {
       const nombre = `redaccion-${f.id}-p${sello}-${n + 1}.${tipo.ext}`;
       const clave = `fotos-notas/${nombre}`;
       await env.FOTOS.put(clave, bytes, { httpMetadata: { contentType: tipo.mime } });
-      nuevas.push({ url: `${BASE}/fotos-notas/${nombre}`, credito, alt: f.titulo || '', ancho: null, alto: null, r2: clave, pendiente: false });
+      nuevas.push({ url: `${BASE}/fotos-notas/${nombre}`, credito, alt: f.titulo || '', ancho: null, alto: null, r2: clave, pendiente: false, ...(esPlaca ? { esPlaca: true } : {}) });
     }
     await env.DB.prepare('UPDATE notas SET foto = ? WHERE id = ?').bind(JSON.stringify([...actuales, ...nuevas]), f.id).run();
     return { ok: 'subidas', purgar: rutasAPurgar(f, f.seccion) };
@@ -438,11 +460,11 @@ const TOPE_DEL_PEDIDO = MAX_FOTOS * MAX_BYTES_FOTO + 1024 * 1024;
 
 // ------------------------------------------------------------------------------------------------------------ cargar una nota (borradores)
 
-/** La subida de fotos de un borrador recién creado: la misma de la ficha (`cambiarFotos`, acción «subir»). */
-async function subirAlBorrador(env, fila, archivos, credito, ahora) {
+/** La subida de fotos de un borrador recién creado: la misma de la ficha (`cambiarFotos`, acción «subir»). `elegidas`: [{ archivo, esPlaca }] (fotosDelFormulario). */
+async function subirAlBorrador(env, fila, elegidas, credito, ahora) {
   const fd = new FormData();
   fd.set('accion', 'subir');
-  for (const a of archivos) fd.append('fotos', a);
+  for (const [k, e] of elegidas.entries()) { fd.append('fotos', e.archivo); if (e.esPlaca) fd.append('placa', String(k)); }
   fd.set('credito', credito);
   return cambiarFotos(env, { id: fila.id, titulo: fila.titulo, foto: fila.foto }, fd, ahora);
 }
@@ -472,11 +494,11 @@ async function atenderBorradores(env, ruta, metodo, form, { url, csrf, ahora, ca
     const r = await armarNotaDesdeCrudo(env, v.datos, { por: ctx.por, ahora, textos, ia, fetch: traerIA });
     if (r.error) return html(paginaCrudo({ csrf, rol, valores: v.valores, error: r.error }), r.error === 'ia-invalida' || r.error === 'ia-fallo' ? 502 : 400);
     if (r.noPublicar) return html(paginaCrudo({ csrf, rol, valores: v.valores, error: 'no-publicar', motivo: r.noPublicar }), 200);
-    const archivos = form.getAll('fotos').filter((x) => x && typeof x === 'object' && typeof x.arrayBuffer === 'function' && x.size > 0);
+    const elegidas = fotosDelFormulario(form);
     let fotos = null;
-    if (archivos.length) {
+    if (elegidas.length) {
       const fila = await filaDeBorrador(env, r.id);
-      fotos = await subirAlBorrador(env, fila, archivos, v.datos.credito, ahora);
+      fotos = await subirAlBorrador(env, fila, elegidas, v.datos.credito, ahora);
     }
     return irA(`${rutaDelBorrador(r.id)}?${fotos?.error ? 'error=fotos-no-subidas' : 'ok=nota-armada'}`);
   }

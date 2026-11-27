@@ -392,3 +392,17 @@ Desde el 22/11/2026, por decisión de Hernán («para eso ya está todo en la no
 ## 35. Horario de los posteos automáticos: de 7:00 a 23:00 (22/11/2026, Hernán)
 
 - `REGLAS.desdeMinuto = 7 * 60` y `hastaMinuto = 23 * 60` en `elegir.mjs` (antes 8 a 22). Los crons de `wrangler.toml` cubren de 10:00 a 02:00 UTC (`*/15 0,10-23` y `*/15 1,2`); las vueltas de 2:15 a 2:45 UTC caen fuera de horario y no publican. Las notas propias siguen saliendo a cualquier hora. La vigilancia cuenta las horas sin publicar dentro de 7 a 23. El resumen del día sigue a las 22:05.
+
+## 36. Notas propias: flyer entero, «Sin historia» y hasta 5 fotos en el reel (27/11/2026)
+
+- `fotosDeLaNota` (piezas-carruseles.mjs) copiaba cada foto **sin** sus marcas `esPlaca` y `grafico`: el flyer de una nota propia salía recortado en el reel. Ahora las conserva y `esImagenConTexto` (kit3) lo pone entero.
+- `fotosDelReel` usa hasta **5** fotos (`NOTA_PROPIA.fotosMax`), las elegidas en el panel o, sin elección, las primeras 5.
+- `sinHistoriaPedida`: además de la lista `['posteo', 'reel']` sin historia, vale `redes.sinHistoria: true` (casilla del panel; en el bot, «Reel» sin «Historia») con «reel» en la lista y sin «historia».
+  Si la lista trae «historia», manda la lista. Pruebas: `reel-a-mano.test.mjs`.
+
+## 37. Todas las métricas posibles y el repaso de la noche sin Facebook (27/11/2026, Hernán)
+
+- **Repaso de la noche (`podcast`) sin Facebook.** La fila de `piezas-del-dia.mjs` lleva `sinFacebook: true` y `accionesDe` saca las acciones de Facebook (reel e historia) de toda pieza con esa marca (el ítem del plan trae sólo el id: se mira la tabla). Sigue en Instagram (reel e historia), TikTok, YouTube, X, Threads y Bluesky. El tablero lo marca «sin Facebook». Pruebas: `piezas-plan.test.mjs`.
+- **Cada publicación.** `medir-publicaciones.mjs`, en el workflow de estadísticas de las 21:07: lista en Meta lo publicado (reels y posteos de 7 días, historias vivas) y guarda sus insights en la tabla `metricas_publicaciones` y los totales del día en `estadisticas`. Entra todo lo publicado (también reels a mano, virales e institucional) sin anotar nada al publicar. Las historias se miden antes de las 24 h porque después Meta no da sus números. Sólo lee de Meta y de Buffer.
+- **Un solo catálogo de nombres** de métricas por publicación: `METRICAS_META` en `comparar-formatos.mjs` (revisado contra la documentación de Meta del 27/11/2026: `post_impressions_unique` está dado de baja; `post_video_views` no existe en video_insights). Los de la página y la cuenta: `INSIGHTS_*` en `estadisticas.mjs` (ahora también interacciones, vistas de video, seguidores que entraron y salieron por día, me gusta, comentarios, compartidos, guardados y toques de enlace de Instagram), pedidos en un solo pedido por red (el Worker tiene pocos subpedidos).
+- «Comparar formatos» usa lo guardado de cada historia (`--guardadas`) en vez de preguntarle a Meta por una historia vencida. Detalle: `docs/3-0/ESTADISTICAS-DIARIAS.md`.

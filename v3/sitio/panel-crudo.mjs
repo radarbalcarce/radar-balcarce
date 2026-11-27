@@ -12,7 +12,7 @@ import { crearMistral, conRespaldo, MODELO_MISTRAL, TOPE_MISTRAL_POR_DEFECTO } f
 import { costoEstimado, FRENO_MENSUAL_USD } from '../nucleo/costo.mjs';
 import { anotarUso, usoDelDia, usoDelMes } from '../nucleo/db/db.mjs';
 import { SECCIONES } from './util.mjs';
-import { insertarBorrador, POR_DEFECTO_FIRMA } from './panel-pedir.mjs';
+import { insertarBorrador, POR_DEFECTO_FIRMA, MAX_FOTOS_REEL } from './panel-pedir.mjs';
 import { DESTINOS_DEL_REEL } from './vistas/panel.mjs';
 
 export const TOPE_PEDIDOS_PANEL_POR_DIA = 40; // 20 notas por día (2 pedidos cada una): más que de sobra para las notas propias
@@ -34,7 +34,8 @@ export function validarCrudo(form) {
     crudo: limpio(form.get('crudo')), seccion: String(form.get('seccion') ?? 'ia'), firma: unaLinea(form.get('firma')) || POR_DEFECTO_FIRMA,
     origen: unaLinea(form.get('origen')), fuenteUrl: String(form.get('fuente_url') ?? '').trim(), credito: unaLinea(form.get('credito')) || 'Radar Balcarce',
     reel: String(form.get('reel') ?? '') === 'si', destinos: destinos.length ? destinos : (String(form.get('reel') ?? '') === 'si' ? [] : DESTINOS_POR_DEFECTO),
-    reelFotos: Math.min(3, Math.max(1, Number(form.get('reel_fotos')) || 1)),
+    reelFotos: Math.min(MAX_FOTOS_REEL, Math.max(1, Number(form.get('reel_fotos')) || 1)),
+    sinHistoria: String(form.get('sin_historia') ?? '') === 'si',
   };
   const error = (e) => ({ error: e, valores: v });
   const texto = v.crudo.trim();
@@ -137,7 +138,7 @@ export async function armarNotaDesdeCrudo(env, v, { por, ahora, textos = {}, ia:
     crudo: {
       por, cuando, pedidos, caracteres: v.crudo.length, seccionPorIA: v.seccion === 'ia',
       verificacion: { marcadas, ...(noCorrio ? { noCorrio: true } : {}), ...(nota.verificacion?.graficoDescartado ? { graficoDescartado: nota.verificacion.graficoDescartado } : {}) },
-      ...(v.reel ? { reel: { destinos: v.destinos, fotos: v.reelFotos } } : {}),
+      ...(v.reel ? { reel: { destinos: v.destinos, fotos: v.reelFotos, ...(v.sinHistoria ? { sinHistoria: true } : {}) } } : {}),
     },
   };
   const datos = { titulo, bajada, seccion, parrafos: cuerpo, firma: v.firma, fuentes, video: null };

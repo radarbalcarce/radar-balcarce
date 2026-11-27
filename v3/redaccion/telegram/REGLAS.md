@@ -129,3 +129,9 @@ Código en `administrar.mjs`, pruebas en `administrar.test.mjs`. Sólo el dueño
 
 `node --test "v3/**/*.test.mjs"` (sin red; la base es SQLite en memoria): quién queda como dueño, qué se contesta a cada cosa, que a un extraño no se le contesta nada
 más que «privado»; `nota-propia.test.mjs` cubre juntar mensajes, «armala» con audio y foto, correcciones, el «ok» a D1, los botones de redes y su valor por defecto, «no», el tope y los errores.
+
+## Flyer o placa y «sin historia» (27/11/2026)
+
+- Una foto con el pie «flyer», «placa» o «afiche» (la palabra sola) o con #flyer, #placa o #afiche se guarda con `esPlaca: true`: va entera, sin recortar, en el sitio y en el reel (`marcaDePlaca` en
+  `nota-propia.mjs`; vale en la nota nueva y en `/foto`). La marca no se manda a la IA ni queda como crédito. La vista previa dice qué fotos van como flyer.
+- En la pregunta de redes, «Reel» marcado y «Historia» no guarda `redes.sinHistoria: true`: sale el reel solo, sin historia. El reel usa de 1 a 5 fotos.

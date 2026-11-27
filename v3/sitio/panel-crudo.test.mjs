@@ -240,3 +240,25 @@ test('el formulario y el menú: campo grande, fotos, «que decida la IA», firma
   assert.match(html, /Que la IA arme la nota/); assert.match(html, /href="\/panel\/crudo"/);
   assert.doesNotMatch(await (await m.ir('/panel/crudo')).text(), /id="crudo"/);
 });
+
+test('reel con IA (27/11/2026): hasta 5 fotos, «Sin historia» y las fotos marcadas como flyer o placa', async () => {
+  const m = montar({ ia: iaFalsa() });
+  const s = await m.sesion();
+  const fd = new FormData();
+  fd.append('csrf', s.csrf); fd.append('crudo', CRUDO); fd.append('seccion', 'Balcarce'); fd.append('reel', 'si'); fd.append('destinos', 'instagram'); fd.append('reel_fotos', '9'); fd.append('sin_historia', 'si');
+  for (const x of ['a', 'b', 'c', 'd', 'e', 'f']) fd.append('fotos', new File([JPG], `${x}.jpg`, { type: 'image/jpeg' }));
+  fd.append('placa', '0');
+  const r = await m.ir('/panel/crudo', { metodo: 'POST', cookie: s.cookie, cuerpo: fd });
+  const id = idDe(r);
+  const fotos = JSON.parse(m.notas()[0].foto);
+  assert.equal(fotos.length, 6);
+  assert.deepEqual(fotos.map((f) => f.esPlaca === true), [true, false, false, false, false, false]);
+  assert.match(await (await m.ir(`/panel/borrador/${id}`, { cookie: s.cookie })).text(), /con 5 foto\(s\), sin historia/);
+  await m.post(`/panel/borrador/${id}/publicar`, s, {});
+  const redes = JSON.parse(m.notas()[0].redes);
+  assert.deepEqual(redes.fotos, [0, 1, 2, 3, 4], 'el tope es 5 aunque se pidan más');
+  assert.equal(redes.sinHistoria, true);
+  const h = await (await m.ir('/panel/crudo', { cookie: s.cookie })).text();
+  assert.match(h, /<option value="5">5 fotos<\/option>/);
+  assert.match(h, /onsubmit="if\(this.dataset.enviado\)/, 'un segundo toque no vuelve a gastar IA');
+});
