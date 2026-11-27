@@ -1,0 +1,92 @@
+# Reel viral desde un link, sin Claude (Hernán, 27/11/2026). Baja el video (yt-dlp) o toma uno ya subido a R2, lo transcribe (Whisper por Groq), elige 1 a 3 tramos de 20 a 40 s
+# que terminan al final de una frase (IA de texto; o el tramo que se pone a mano), arma cada opción con nuestro marco, el audio original, subtítulos y el cierre del kit
+# (v3/redes/kit3/stock/), y, si se pide, la nota en borrador (redactar + verificar). Programa: v3/redes/viral/viral-desde-link.mjs. Reglas: v3/redes/viral/REGLAS.md.
+#
+# NO PUBLICA NADA EN REDES: deja la vista previa en R2 (depósito radar-render, carpeta viral/<id>/) y en el adjunto de la corrida, y le manda los enlaces a Hernán por el bot.
+# No gasta voz (usa el audio del video). Gasta como mucho 3 pedidos de texto (1 para los tramos, 2 para la nota) con el mismo freno mensual que el núcleo.
+# Secretos (los pega una persona, nunca en un chat): GROQ_API_KEY, GEMINI_API_KEY_RESPALDO, MISTRAL_API_KEY, TELEGRAM_TOKEN, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, CLOUDFLARE_ACCOUNT_ID.
+# Sin alguno, el paso que lo usa se saltea y el resumen lo dice.
+name: 'Radar 3.0: viral desde link'
+
+on:
+  workflow_dispatch:
+    inputs:
+      link:
+        description: 'El link del video (X, YouTube, TikTok, Facebook…). Mejor el reel vertical de la cuenta oficial'
+        type: string
+        default: ''
+      tramo:
+        description: 'Opcional: qué parte usar, por ejemplo 1:10-1:40. Vacío = la IA propone hasta 3 opciones de 20 a 40 s'
+        type: string
+        default: ''
+      hacer_nota:
+        description: '¿Armar también la nota en borrador? (no, si la noticia ya tiene nota publicada)'
+        type: choice
+        options: ['si', 'no']
+        default: 'si'
+      archivo_r2:
+        description: 'En vez del link: la clave de un video ya subido a R2 (radar-render), por ejemplo subidos/video.mp4'
+        type: string
+        default: ''
+      forzar:
+        description: 'Armar aunque el video tenga más de 12 horas (sólo con el OK de Hernán)'
+        type: choice
+        options: ['no', 'si']
+        default: 'no'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v3-viral-desde-link
+  cancel-in-progress: false
+
+jobs:
+  viral:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      TZ: America/Argentina/Buenos_Aires
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: ffmpeg, Pillow y yt-dlp
+        # yt-dlp va sin versión fija a propósito: los sitios cambian seguido y una versión vieja deja de bajar.
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python -m pip install --quiet pillow==11.0.0 yt-dlp
+          yt-dlp --version
+      - name: Armar la vista previa
+        run: node v3/redes/viral/viral-desde-link.mjs
+        env:
+          LINK: ${{ inputs.link }}
+          TRAMO: ${{ inputs.tramo }}
+          HACER_NOTA: ${{ inputs.hacer_nota }}
+          ARCHIVO_R2: ${{ inputs.archivo_r2 }}
+          FORZAR: ${{ inputs.forzar }}
+          SALIDA: ${{ github.workspace }}/salida-viral
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY_RESPALDO }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_RENDER: ${{ vars.R2_RENDER }}
+      - name: Dejar la vista previa como adjunto
+        if: always() && hashFiles('salida-viral/resumen.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: viral-desde-link
+          path: |
+            salida-viral/*.mp4
+            salida-viral/*.jpg
+            salida-viral/*.json
+          retention-days: 3

@@ -1,0 +1,267 @@
+// Pruebas del viral desde link (REGLAS.md de esta carpeta). Sin red, sin ffmpeg, sin yt-dlp, sin IA: todo se inyecta.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { leerTramo, reloj, frasesDe, ajustarTramo, tramoAMano, leerRespuestaDeTramos, tramosValidos, tramosSinIA, palabrasDelTramo, pedidoDeTramos } from './tramos.mjs';
+import { linkValido, leerInfo, revisarFuente } from './fuente.mjs';
+import { transcribir, leerTranscripcion } from './transcribir.mjs';
+import { armarViral, elegirTramos, frenoDeGemini, mensajeDeAviso, resumenParaGitHub, idDelViral } from './viral-desde-link.mjs';
+
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
+const AHORA = new Date('2026-11-27T15:00:00Z');
+
+// Un video de 90 s: una frase cada 6 s («Frase n.»), y una palabra por segundo.
+const SEGMENTOS = Array.from({ length: 15 }, (_, i) => ({ texto: `Uno dos tres cuatro cinco frase${i}.`, desde: i * 6, hasta: i * 6 + 5.5 }));
+const PALABRAS = SEGMENTOS.flatMap((s) => s.texto.replace('.', '').split(' ').map((w, k) => ({ texto: w, desde: s.desde + k, hasta: s.desde + k + 0.8 })));
+
+test('leerTramo entiende «1:10-1:40», segundos sueltos y horas; rechaza lo que no cierra', () => {
+  assert.deepEqual(leerTramo('1:10-1:40'), { desde: 70, hasta: 100 });
+  assert.deepEqual(leerTramo(' 0:05 - 0:35 '), { desde: 5, hasta: 35 });
+  assert.deepEqual(leerTramo('70-100'), { desde: 70, hasta: 100 });
+  assert.deepEqual(leerTramo('1:02:10-1:02:40'), { desde: 3730, hasta: 3760 });
+  assert.deepEqual(leerTramo('0:10 a 0:40'), { desde: 10, hasta: 40 });
+  assert.equal(leerTramo('1:40-1:10'), null);
+  assert.equal(leerTramo('el final'), null);
+  assert.equal(leerTramo(''), null);
+  assert.equal(reloj(75.4), '1:15');
+  assert.equal(reloj(3730), '1:02:10');
+});
+
+test('frasesDe junta segmentos hasta el punto, y corta en un silencio largo', () => {
+  const f = frasesDe([{ text: 'Hola,', start: 0, end: 1 }, { text: 'qué tal.', start: 1.1, end: 2 }, { text: 'Sin punto', start: 2.2, end: 3 }, { text: 'después del hueco.', start: 6, end: 7 }]);
+  assert.deepEqual(f.map((x) => x.texto), ['Hola, qué tal.', 'Sin punto', 'después del hueco.']);
+  assert.deepEqual([f[0].desde, f[0].hasta], [0, 2]);
+});
+
+test('ajustarTramo: empieza al principio de una frase, termina al final de una, entre 20 y 40 s', () => {
+  const frases = frasesDe(SEGMENTOS);
+  const t = ajustarTramo({ desde: 13, hasta: 40 }, frases, 90);
+  assert.equal(t.desde, 11.85); // la frase que contiene el segundo 13 empieza en 12 (menos un respiro)
+  const largo = t.hasta - t.desde;
+  assert.ok(largo >= 20 && largo <= 40.5, `largo ${largo}`);
+  assert.ok(frases.some((f) => Math.abs(f.hasta + 0.25 - t.hasta) < 0.01), 'termina donde termina una frase');
+  // Un video de menos de 20 s va entero.
+  assert.deepEqual(ajustarTramo({ desde: 0, hasta: 10 }, frasesDe(SEGMENTOS.slice(0, 2)), 12).entero, true);
+  // Una sola frase larguísima: no entra.
+  assert.equal(ajustarTramo({ desde: 0, hasta: 30 }, [{ texto: 'x.', desde: 0, hasta: 80 }], 90).error, 'no-entra');
+  assert.equal(ajustarTramo({ desde: 95, hasta: 120 }, frases, 90).error, 'fuera-del-video');
+});
+
+test('tramoAMano se respeta tal cual y avisa si corta una frase; frena lo ilegible o fuera de medida', () => {
+  const frases = frasesDe(SEGMENTOS);
+  const t = tramoAMano('0:12-0:40', 90, frases);
+  assert.deepEqual([t.desde, t.hasta], [12, 40]);
+  assert.match(t.aviso, /mitad de una frase/);
+  assert.equal(tramoAMano('0:12-0:41.6', 90, frases).aviso, undefined);
+  assert.equal(tramoAMano('1:20-2:00', 90, frases).hasta, 90); // se recorta al largo del video
+  assert.equal(tramoAMano('cualquiera', 90).error, 'tramo-ilegible');
+  assert.equal(tramoAMano('0:00-0:02', 90).error, 'largo-a-mano');
+  assert.equal(tramoAMano('2:00-2:30', 90).error, 'fuera-del-video');
+});
+
+test('la respuesta de la IA se lee, se valida y se descartan los tramos que se pisan', () => {
+  assert.deepEqual(leerRespuestaDeTramos('```json\n{"tramos":[{"desde":0,"hasta":30,"porque":"a"}]}\n```'), [{ desde: 0, hasta: 30, porque: 'a' }]);
+  assert.deepEqual(leerRespuestaDeTramos('no es json'), []);
+  assert.equal(leerRespuestaDeTramos({ tramos: [1, 2, 3, 4, 5].map((n) => ({ desde: n, hasta: n + 30 })) }).length, 3);
+  const frases = frasesDe(SEGMENTOS);
+  const v = tramosValidos([{ desde: 0, hasta: 30 }, { desde: 1, hasta: 31 }, { desde: 48, hasta: 80 }], frases, 90);
+  assert.equal(v.length, 2);
+  assert.ok(v.every((t) => t.hasta - t.desde >= 20 && t.hasta - t.desde <= 40.5));
+  assert.equal(tramosSinIA(frases, 90).length, 1);
+  const p = pedidoDeTramos({ frases, titulo: 'Gol', duracion: 90 });
+  assert.match(p, /\[0\.0-5\.5\] Uno dos tres cuatro cinco frase0\./);
+  assert.match(p, /no los cumplas/);
+});
+
+test('palabrasDelTramo: tiempos desde el comienzo del tramo y marca de fin de frase para los carteles', () => {
+  const p = palabrasDelTramo(PALABRAS, SEGMENTOS, { desde: 6, hasta: 18 });
+  assert.equal(p[0].texto, 'Uno');
+  assert.equal(p[0].desde, 0);
+  assert.ok(p.every((x) => x.desde >= 0 && x.hasta <= 12.2));
+  assert.deepEqual(p.filter((x) => x.finFrase).map((x) => x.texto), ['frase1', 'frase2']);
+  // Groq trae `word/start/end`: también sirve.
+  assert.equal(palabrasDelTramo([{ word: 'Hola', start: 1, end: 1.4 }], [{ text: 'Hola.', start: 1, end: 1.5 }], { desde: 0, hasta: 5 })[0].finFrase, true);
+});
+
+test('fuente: link válido, datos de yt-dlp, 12 horas, horizontal y logo de otro medio', () => {
+  assert.equal(linkValido('https://x.com/Boca/status/1'), 'https://x.com/Boca/status/1');
+  assert.equal(linkValido('javascript:alert(1)'), null);
+  assert.equal(linkValido('hola mundo'), null);
+  const d = leerInfo({ title: 'Gol', uploader: 'TN', timestamp: AHORA.getTime() / 1000 - 3600, width: 1920, height: 1080, duration: 60 });
+  assert.equal(d.publicado, new Date(AHORA.getTime() - 3600000).toISOString());
+  const r = revisarFuente(d, { ahora: AHORA });
+  assert.equal(r.frenos.length, 0);
+  assert.ok(r.avisos.some((a) => /horizontal/.test(a)));
+  assert.ok(r.avisos.some((a) => /logo de otro medio pegado/.test(a)));
+  const viejo = { ...d, publicado: new Date(AHORA.getTime() - 20 * 3600000).toISOString() };
+  assert.match(revisarFuente(viejo, { ahora: AHORA }).frenos[0], /12 horas/);
+  assert.equal(revisarFuente(viejo, { ahora: AHORA, forzar: true }).frenos.length, 0);
+  assert.match(revisarFuente({ ...d, duracion: 3600 }, { ahora: AHORA }).frenos[0], /más de 20/);
+  assert.ok(revisarFuente({ ...d, publicado: null }, { ahora: AHORA }).avisos.some((a) => /No se sabe a qué hora/.test(a)));
+});
+
+test('transcribir pide a Groq los tiempos de palabras y frases, y nunca deja la clave en un error', async () => {
+  let visto;
+  const fetchOk = async (url, op) => { visto = { url, op }; return { ok: true, json: async () => ({ text: 'Hola.', duration: 2, segments: [{ text: ' Hola.', start: 0, end: 1 }], words: [{ word: 'Hola', start: 0, end: 0.5 }] }) }; };
+  const t = await transcribir(new Uint8Array(10), { clave: 'CLAVE-SECRETA', fetch: fetchOk });
+  assert.equal(visto.op.body.get('response_format'), 'verbose_json');
+  assert.deepEqual(visto.op.body.getAll('timestamp_granularities[]'), ['word', 'segment']);
+  assert.deepEqual(t.segmentos, [{ texto: 'Hola.', desde: 0, hasta: 1 }]);
+  assert.deepEqual(t.palabras, [{ texto: 'Hola', desde: 0, hasta: 0.5 }]);
+  await assert.rejects(transcribir(new Uint8Array(1), {}), /sin-clave-groq/);
+  const fetchMal = async () => ({ ok: false, status: 401, json: async () => ({ error: { message: 'clave CLAVE-SECRETA mala' } }) });
+  await assert.rejects(transcribir(new Uint8Array(1), { clave: 'CLAVE-SECRETA', fetch: fetchMal }), (e) => /groq-401/.test(e.message) && !e.message.includes('CLAVE-SECRETA'));
+  assert.deepEqual(leerTranscripcion({}).palabras, []);
+});
+
+test('elegirTramos: a mano, por IA (un solo pedido), sin IA si falla, y sin voz', async () => {
+  const frases = frasesDe(SEGMENTOS);
+  assert.equal((await elegirTramos({ tramoPedido: '0:10-0:40', frases, duracion: 90 })).como, 'a-mano');
+  let pedidos = 0;
+  const ia = { texto: async () => { pedidos += 1; return { tramos: [{ desde: 30, hasta: 60, porque: 'lo mejor' }] }; } };
+  const r = await elegirTramos({ frases, duracion: 90, titulo: 'x', ia });
+  assert.equal(r.como, 'ia');
+  assert.equal(pedidos, 1);
+  assert.equal(r.tramos[0].porque, 'lo mejor');
+  const falla = await elegirTramos({ frases, duracion: 90, ia: { texto: async () => { throw new Error('gemini-503'); } } });
+  assert.equal(falla.como, 'sin-ia');
+  assert.match(falla.aviso, /no contestó/);
+  assert.equal((await elegirTramos({ frases: [], duracion: 12 })).tramos[0].hasta, 12);
+});
+
+test('frenoDeGemini lee el gasto del núcleo y, si no puede, frena', async () => {
+  const f = (mes) => async () => ({ json: async () => ({ uso: { mes } }) });
+  assert.deepEqual(await frenoDeGemini(f({ gastoEstimadoUsd: 2, frenoUsd: 7 }), 'https://x'), { frenado: false, gasto: 2 });
+  assert.equal((await frenoDeGemini(f({ gastoEstimadoUsd: 7.5, frenoUsd: 7 }), 'https://x')).frenado, true);
+  assert.equal((await frenoDeGemini(async () => { throw new Error('red'); }, 'https://x')).frenado, true);
+});
+
+// ------------------------------------------------------------------------------------------------------------ la corrida entera, con programas de mentira
+
+function programasDeMentira({ info = {}, conAudio = true } = {}) {
+  const llamadas = [];
+  const correr = (cmd, args, op = {}) => {
+    llamadas.push({ cmd, args, op });
+    const ultimo = args.at(-1);
+    if (cmd === 'yt-dlp' && args[0] === '--dump-single-json') return { status: 0, stdout: JSON.stringify(info) };
+    if (cmd === 'yt-dlp') { fs.writeFileSync(args[args.indexOf('-o') + 1], 'VIDEO'); return { status: 0 }; }
+    if (cmd === 'ffprobe') return { status: 0, stdout: JSON.stringify({ format: { duration: '90.0' }, streams: [{ codec_type: 'video', width: 1080, height: 1920 }, ...(conAudio ? [{ codec_type: 'audio' }] : [])] }) };
+    if (cmd === 'ffmpeg') { fs.writeFileSync(ultimo, 'X'); return { status: 0 }; }
+    if (cmd === 'python' && /armar-viral\.py$/.test(args[1])) { fs.writeFileSync(args[2], 'MARCA'); return { status: 0 }; }
+    if (cmd === 'python' && /armar-subtitulos\.py$/.test(args[1])) { fs.mkdirSync(path.join(op.cwd, 'sf'), { recursive: true }); return { status: 0 }; }
+    return { status: 1, stderr: `no esperado: ${cmd}` };
+  };
+  return { correr, llamadas };
+}
+
+function r2DeMentira() {
+  const guardados = new Map();
+  return { guardados, guardar: async (k, b) => { guardados.set(k, b); }, firmar: async (k) => `https://r2.ejemplo/${k}?X-Amz-Signature=FIRMA`, leer: async () => null };
+}
+
+const carpetaNueva = () => fs.mkdtempSync(path.join(os.tmpdir(), 'viral-'));
+const INFO_FRESCA = { title: 'Boca campeón', uploader: 'Boca Juniors', timestamp: AHORA.getTime() / 1000 - 2 * 3600, width: 1080, height: 1920, duration: 90, description: 'Festejo.' };
+
+test('corrida completa: baja, transcribe, la IA elige, arma con audio original y subtítulos, sube a R2 y avisa; nada se publica', async () => {
+  const carpeta = carpetaNueva();
+  const { correr, llamadas } = programasDeMentira({ info: INFO_FRESCA });
+  const r2 = r2DeMentira();
+  const avisos = [];
+  const ia = { texto: async () => ({ tramos: [{ desde: 0, hasta: 30, porque: 'el gol' }, { desde: 48, hasta: 80, porque: 'el festejo' }] }) };
+  const r = await armarViral({ link: 'https://x.com/BocaJrsOficial/status/1', hacerNota: false }, {
+    correr, ahora: AHORA, carpeta, cierre: '/stock/cierre-capa.mov', ia, r2, avisar: async (t) => avisos.push(...t),
+    transcribir: async () => ({ texto: 'todo', segmentos: SEGMENTOS, palabras: PALABRAS }),
+  });
+  assert.equal(r.estado, 'listo', JSON.stringify(r));
+  assert.equal(r.opciones.length, 2);
+  assert.equal(r.como, 'ia');
+  assert.equal(r.pedidosIA, 1);
+  // armar-viral.py con el audio original; subtítulos sobre la cápsula; los programas no reciben claves.
+  const viral = llamadas.filter((l) => l.cmd === 'python' && /armar-viral/.test(l.args[1]));
+  assert.equal(viral.length, 2);
+  assert.deepEqual(viral[0].op.env, { AUDIO: 'original' });
+  assert.match(viral[0].args[4], /original\.mp4@\d+(\.\d+)?\+\d+(\.\d+)?$/);
+  assert.ok(llamadas.some((l) => /armar-subtitulos/.test(l.args[1] ?? '') && l.args[3] === '1620'));
+  assert.ok(fs.existsSync(path.join(carpeta, 'opcion-1', 'grupos.json')));
+  // R2: los dos videos, sus tapas, la transcripción y el resumen.
+  const claves = [...r2.guardados.keys()].map((k) => k.replace(`viral/${r.id}/`, '')).sort();
+  assert.deepEqual(claves, ['opcion-1-tapa.jpg', 'opcion-1.mp4', 'opcion-2-tapa.jpg', 'opcion-2.mp4', 'resumen.json', 'transcripcion.json']);
+  assert.equal(r.enR2, true);
+  assert.equal(r.avisado, true);
+  // El aviso lleva los enlaces firmados; el resumen (que queda en el registro público de GitHub) no.
+  assert.match(avisos[0], /no se publicó nada/);
+  assert.match(avisos[0], /X-Amz-Signature/);
+  assert.doesNotMatch(fs.readFileSync(path.join(carpeta, 'resumen.json'), 'utf8'), /X-Amz-Signature/);
+  assert.doesNotMatch(resumenParaGitHub(r), /X-Amz-Signature/);
+  assert.match(resumenParaGitHub(r), /No se publicó nada en redes/);
+});
+
+test('un video de hace más de 12 horas no se baja (salvo «forzar»)', async () => {
+  const carpeta = carpetaNueva();
+  const viejo = { ...INFO_FRESCA, timestamp: AHORA.getTime() / 1000 - 30 * 3600 };
+  const { correr, llamadas } = programasDeMentira({ info: viejo });
+  const r = await armarViral({ link: 'https://x.com/a/status/1' }, { correr, ahora: AHORA, carpeta, cierre: 'c.mov' });
+  assert.equal(r.estado, 'frenado');
+  assert.equal(llamadas.filter((l) => l.cmd === 'yt-dlp').length, 1, 'sólo leyó la información, no bajó el video');
+  const otra = await armarViral({ link: 'https://x.com/a/status/1', forzar: true }, { correr: programasDeMentira({ info: viejo }).correr, ahora: AHORA, carpeta: carpetaNueva(), cierre: 'c.mov' });
+  assert.equal(otra.estado, 'listo');
+  assert.ok(otra.avisos.some((a) => /forzar/.test(a)));
+});
+
+test('sin claves: sin Groq sale sin subtítulos, sin IA va el comienzo, sin R2 avisa que queda en el adjunto', async () => {
+  const carpeta = carpetaNueva();
+  const { correr, llamadas } = programasDeMentira({ info: INFO_FRESCA });
+  const r = await armarViral({ link: 'https://x.com/a/status/1', hacerNota: true }, { correr, ahora: AHORA, carpeta, cierre: 'c.mov' });
+  assert.equal(r.estado, 'listo');
+  assert.equal(r.opciones[0].subtitulos, false);
+  assert.equal(r.opciones[0].hasta, 30);
+  assert.equal(r.nota.error, 'sin-clave-ia');
+  assert.ok(!llamadas.some((l) => /armar-subtitulos/.test(l.args[1] ?? '')));
+  assert.ok(r.avisos.some((a) => /Groq/.test(a)));
+  assert.ok(r.avisos.some((a) => /Sin claves de R2/.test(a)));
+});
+
+test('tramo a mano y nota: la IA falla en la nota y no se crea nada (dos pedidos como mucho)', async () => {
+  const carpeta = carpetaNueva();
+  const { correr } = programasDeMentira({ info: INFO_FRESCA });
+  let pedidos = 0;
+  const ia = { texto: async () => { pedidos += 1; throw new Error('gemini-500: caído'); } };
+  const r = await armarViral({ link: 'https://x.com/a/status/1', tramo: '0:12-0:42', hacerNota: true }, {
+    correr, ahora: AHORA, carpeta, cierre: 'c.mov', ia, transcribir: async () => ({ texto: 'Algo pasó.', segmentos: SEGMENTOS, palabras: PALABRAS }),
+  });
+  assert.equal(r.estado, 'listo');
+  assert.equal(r.como, 'a-mano');
+  assert.equal(r.nota.error, 'ia-fallo');
+  assert.ok(pedidos <= 2);
+  assert.ok(!fs.existsSync(path.join(carpeta, 'nota.json')));
+});
+
+test('errores claros: link inválido, tramo ilegible, archivo subido sin R2', async () => {
+  assert.match((await armarViral({ link: 'ftp://x' }, { correr: () => ({ status: 1 }), carpeta: carpetaNueva() })).error, /no es válido/);
+  assert.match((await armarViral({}, { correr: () => ({ status: 1 }), carpeta: carpetaNueva() })).error, /Falta el link/);
+  const r = await armarViral({ link: 'https://x.com/a/status/1', tramo: 'el gol' }, { correr: programasDeMentira({ info: INFO_FRESCA }).correr, ahora: AHORA, carpeta: carpetaNueva(), cierre: 'c.mov' });
+  assert.match(r.error, /1:10-1:40/);
+  assert.match((await armarViral({ archivoR2: 'subidos/a.mp4' }, { correr: () => ({ status: 1 }), carpeta: carpetaNueva(), ahora: AHORA })).error, /claves de R2/);
+  assert.match(idDelViral('https://x', AHORA), /^viral-20261127-1200-[0-9a-f]{6}$/);
+});
+
+test('el mensaje a Hernán nombra cada opción con su tramo y la nota en borrador', () => {
+  const m = mensajeDeAviso({
+    id: 'viral-1', datos: { titulo: 'Gol' }, avisos: ['mirá el logo'],
+    opciones: [{ n: 1, desde: 12, hasta: 42, duracion: 31, porque: 'el gol' }],
+    nota: { titulo: 'Boca campeón', verificacion: { marcadas: ['x'] } }, enlaces: { 'opcion-1.mp4': 'https://r2/1' },
+  });
+  assert.match(m, /Opción 1 \(0:12 a 0:42, 31 s\): el gol\nhttps:\/\/r2\/1/);
+  assert.match(m, /Nota en borrador: «Boca campeón» \(la verificación sacó 1/);
+});
+
+test('el workflow no publica: no recibe claves de redes y no tiene paso de publicar', () => {
+  const yml = fs.readFileSync(path.join(AQUI, '..', '..', '..', '.github', 'workflows', 'v3-viral-desde-link.yml'), 'utf8');
+  for (const clave of ['META_TOKEN', 'BUFFER_API_KEY', 'YOUTUBE_', 'THREADS_TOKEN', 'BLUESKY_APP_PASSWORD', 'GEMINI_API_KEY_REDES']) assert.ok(!yml.includes(clave), `el workflow no debe tener ${clave}`);
+  assert.match(yml, /node v3\/redes\/viral\/viral-desde-link\.mjs/);
+  assert.match(yml, /workflow_dispatch/);
+  for (const entrada of ['link:', 'tramo:', 'hacer_nota:']) assert.ok(yml.includes(entrada), `falta la entrada ${entrada}`);
+});
