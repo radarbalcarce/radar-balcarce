@@ -4,6 +4,31 @@
 
 **Estado al 17/11/2026:** 95 fuentes activas (de 126 en `fuentes.json`), unas 60 notas por día (el 17/11: 32 de Balcarce), redes publicando de verdad, gasto de IA del mes US$ 1,48 (freno US$ 7), repositorio todavía **público**. Pruebas: `node --test "v3/**/*.test.mjs"`, 1.059 pasan.
 
+## 00000. Para el sábado 28/11/2026 (anotado el 27/11 a la noche; manda sobre todo lo de abajo)
+
+**Hecho el 27/11** (en producción): reintento de Instagram ante errores pasajeros de Meta; farmacia que lee «(FERIADO)» y turno de 9:00 a 9:00; Bluesky pide el token de video para el PDS; 64 fotos de efemérides corregidas (dic a mar);
+panel y bot con «Es flyer o placa», «Sin historia» y hasta 5 fotos; métricas nuevas (`medir-publicaciones.mjs`); repaso de la noche fuera de Facebook; **Radar sin Claude** (viral desde link por bot y panel,
+`docs/3-0/MANUAL-RADAR-SIN-CLAUDE.md`); farmacias de turno de otros medios descartadas (`farmacia-de-turno-ajena`); borrar publicaciones de Facebook arreglado; AdSense: revisión pedida para
+radarbalcarce.com y sehace.com; notas propias rhuaw01 (Huawei, con respuesta a la agencia ofreciendo pauta) y rcame01 (saladitas).
+
+**Con Hernán, en la consola de Google y en GitHub (unos 30 min, juntos):**
+1. **Voces:** la clave `GEMINI_API_KEY_REDES` no está en ningún proyecto pago (RadarBalcarce y Default no registran uso de voz) → plan gratis de 10 audios por día. Crear clave en el proyecto pago,
+   cargarla en GitHub (la pega Hernán) y recrear la locutora y el locutor («Crear voces» en modo recrear).
+2. **YouTube directo:** la cuenta llegó al límite de proyectos → hacerlo dentro del proyecto «RadarBalcarce» (`docs/3-0/YOUTUBE-DIRECTO.md`, pasos 2 a 9).
+3. **Llave del reloj (`RELOJ_GITHUB_TOKEN`):** ver en GitHub cuándo vence; si es pronto, crear otra. Ahora también la usan los virales del bot y del panel.
+4. **Mail de contacto@:** hoy sólo recibe (Cloudflare Email Routing). Para mandar desde ahí sin caer en spam: SPF con Google + registro DMARC en Cloudflare. Mientras tanto, mandar desde radarbalcarce@gmail.com.
+
+**Decisiones de Hernán:**
+5. **Repositorio privado:** privado gasta ≈2.500 a 4.500 minutos de Actions por mes (gratis: 2.000). Opciones: a) pagar ≈US$ 10–20/mes; b) mover el armado de videos al repo público `radar-balcarce-render` (recomendada); c) seguir público limpiando datos personales.
+6. **Comercial** (`D:\BalcarDev\RadarMedia\comercial\`, fuera del repo): aprobar los 4 textos de mails, decidir el «paquete de evento» y si se arma la agenda nueva («Sumá tu evento», «Qué hacer este finde»).
+7. Revisar `docs/3-0/AUDITORIA-26-11.md` y `PLAN-COMERCIAL-26-11.md` (sin commitear: mirar que no tengan datos personales antes de subirlos).
+
+**Claude (sin depender de nadie):**
+8. Métricas de Facebook de los reels de Tevez e institucional (el 27/11 todavía daban 0) y comparación semanal con los números nuevos.
+9. Primer viral real con el bot o el panel: acompañarlo y corregir lo que falle (recorte de logo, subtítulos, nota).
+10. Claves que vencen: Threads (60 días) y Meta (no verificado).
+11. `v3/sitio/agenda.mjs`: sacar de `AGENDA_SUSPENDIDOS` la Fiesta del Postre (ya pasó).
+
 ## 0000. Lunes 23/11/2026 (mandan sobre todo lo de abajo)
 
 **Arreglado y desplegado hoy:** 1) Ningún posteo de notas salió de 7 a 11:30: las propias que no vencen (cambio del 22/11) volvían a elegirse aunque ya habían salido el día anterior, y el índice único las rechazaba en silencio. Ahora cada propia trae `yaPublicadaEn` (todas las fechas). 2) El pronóstico de otros medios no se publica (`pronostico-ajeno`; las alertas y temporales sí); se retiró la nota de Puntonueve `au6kgxl`. 3) Clima: con menos de 1 mm en el día no se habla de lluvia ni en la nota ni en el reel (el 23/11 dijeron «llovizna» y «Puede llover 57 %» con 0,2 mm a una hora). 4) Botones de la nota más chicos, con el texto arriba. 5) La nota de efemérides en el orden del reel. 6) Participá con cuatro formatos distintos (lun y vie, mar, mié, jue a las 17).
