@@ -19,7 +19,17 @@ export async function borrar(publicaciones, { token, fetchFn = fetch } = {}) {
   const r = [];
   for (const p of publicaciones) {
     try {
-      const res = await fetchFn(`${BASE}/${p.id}?access_token=${encodeURIComponent(token)}`, { method: 'DELETE' });
+      // Facebook pide la llave de la página para borrar un posteo (27/11/2026: «(#200) Page token is required»): se pide con la llave general y, si no viene, se usa ésta.
+      let llave = token;
+      const pagina = p.red === 'facebook' && p.id.includes('_') ? p.id.split('_')[0] : null;
+      if (pagina) {
+        try {
+          const rp = await fetchFn(`${BASE}/${pagina}?fields=access_token&access_token=${encodeURIComponent(token)}`);
+          const jp = await rp.json().catch(() => ({}));
+          if (jp?.access_token) llave = jp.access_token;
+        } catch { /* se sigue con la llave general */ }
+      }
+      const res = await fetchFn(`${BASE}/${p.id}?access_token=${encodeURIComponent(llave)}`, { method: 'DELETE' });
       const cuerpo = await res.json().catch(() => ({}));
       const ok = res.ok && (cuerpo.success === true || cuerpo === true);
       r.push({ ...p, ok, detalle: ok ? 'borrada' : String(cuerpo?.error?.message || `HTTP ${res.status}`).slice(0, 200) });
