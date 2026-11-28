@@ -59,6 +59,7 @@ Y no sale, aunque cumpla, si:
 - Es horóscopo, lotería, cotización del día o un sorteo comercial.
 - Es la efeméride de otro medio (Radar hace «Un día como hoy») o **el pronóstico de otro medio**, aunque sea de Balcarce (Radar tiene su nota diaria del clima;
   Hernán, 23/11/2026). Las alertas, los temporales y sus daños sí salen: son noticia. Motivos `efemerides-ajenas` y `pronostico-ajeno`.
+  Tampoco las **farmacias de turno** de otro medio: el sitio da la suya con el cronograma del Colegio (27/11/2026: salió la de Radio Gabal, con su placa, hasta en redes). Motivo `farmacia-de-turno-ajena`.
 - Ya hay una historia viva del mismo hecho (eso lo resuelve el punto 3; si falla y se descubre después, se unen y la nueva redirige).
 
 **Fin de semana (7/11):** sábados y domingos de Balcarce el mínimo de lo nacional baja a **3 medios** (`NUCLEO_MINIMO_NACIONAL_FINDE`, `minimoDelDia`): el sábado 7/11 salieron 34 notas y 485 historias quedaron afuera por pocos medios. El tope de 60 y las áreas chicas no cambian.

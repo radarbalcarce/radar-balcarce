@@ -18,7 +18,8 @@ const RE_HOROSCOPO = /\b(horoscopo|loteria|quiniela|quini ?6|loto|brinco|sorteo|
 const RE_EFEMERIDES = /\b(efemerides?|un dia como hoy|santoral|santo del dia|hoy se celebra el dia|dia internacional de)\b/;
 // El pronóstico de otros medios no sale (Hernán, 23/11/2026, caso «El pronóstico anticipa un fin de semana caluroso en Balcarce», de Punto Noticias): Radar tiene su nota
 // diaria del clima y sus reels. SÍ salen las alertas, los temporales y sus daños (son noticia, no pronóstico).
-const RE_PRONOSTICO = /\b(pronostico\w*|como (estara|sigue|viene|esta) el (tiempo|clima)|el (tiempo|clima) (para|de|en) (hoy|manana|el fin de semana|este fin de semana|esta semana|los proximos dias)|fin de semana (caluroso|frio|fresco|lluvioso|templado|agradable|inestable)|(calor|frio|lluvias?) para (hoy|manana|el fin de semana))\b/;
+const RE_FARMACIA_DE_TURNO = /\bfarmacias? (de turno|de guardia)\b|\bturnos? de (las )?farmacias?\b|\bfarmacias? (que )?(atienden|atenderan|abiertas)\b/;
+const RE_PRONOSTICO =/\b(pronostico\w*|como (estara|sigue|viene|esta) el (tiempo|clima)|el (tiempo|clima) (para|de|en) (hoy|manana|el fin de semana|este fin de semana|esta semana|los proximos dias)|fin de semana (caluroso|frio|fresco|lluvioso|templado|agradable|inestable)|(calor|frio|lluvias?) para (hoy|manana|el fin de semana))\b/;
 const RE_ALERTA_CLIMA = /\b(alertas?|temporal\w*|granizo|tornado|evacuad\w*|danos|destrozos|arboles caidos|inundac\w*|anegad\w*)\b/;
 
 // Países y lugares de afuera. Lista corta y conservadora: sólo descarta si el TÍTULO nombra uno de estos
@@ -154,6 +155,8 @@ export function elegir(historia, articulos, {
   if (RE_HOROSCOPO.test(titulos)) return no('horoscopo-loteria-cotizacion');
   if (RE_EFEMERIDES.test(titulos)) return no('efemerides-ajenas');
   if (RE_PRONOSTICO.test(titulos) && !RE_ALERTA_CLIMA.test(titulos)) return no('pronostico-ajeno');
+  // La farmacia de turno la da el sitio con el cronograma del Colegio: una nota de otro medio sobre el turno es repetida y trae su placa (27/11/2026: salió la de Radio Gabal hasta en redes).
+  if (RE_FARMACIA_DE_TURNO.test(titulos)) return no('farmacia-de-turno-ajena');
 
   const balcarce = esDeBalcarce(historia, articulos);
   const zona = !balcarce && esDeLaZona(historia, articulos);

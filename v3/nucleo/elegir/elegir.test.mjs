@@ -155,6 +155,15 @@ test('el pronóstico de otros medios no sale, ni de Balcarce; las alertas y los 
   }
 });
 
+test('las farmacias de turno de otros medios no salen: el sitio tiene la suya (caso real 27/11: Radio Gabal, con su placa, salió hasta en redes)', () => {
+  for (const t of ['Farmacias de turno: cuáles atenderán durante el fin de semana', 'El cronograma de farmacias de turno en Balcarce para este fin de semana', 'Turnos de farmacias del lunes 23 al domingo 29', 'Qué farmacias atienden este domingo en Balcarce']) {
+    const a = [art('Radio Gabal (FM 104.1)', t, { alcance: 'balcarce' })];
+    assert.deepEqual(elegir(hist(t), a, opc()), { sale: false, motivo: 'farmacia-de-turno-ajena' }, t);
+  }
+  const ok = 'Abrió una nueva farmacia en el barrio Norte';
+  assert.equal(elegir(hist(ok), [art('Radio Gabal (FM 104.1)', ok, { alcance: 'balcarce' })], opc()).sale, true);
+});
+
 test('las efemérides de otros medios no salen nunca, ni de Balcarce (caso real 3/11: «Efemérides del 3 de noviembre», Radio Gabal)', () => {
   for (const t of ['Efemérides del 3 de noviembre: un repaso por hitos históricos', 'Un día como hoy nacía Juan Manuel Fangio', 'Santoral: qué santo se celebra hoy']) {
     const a = [art('Radio Gabal (FM 104.1)', t, { alcance: 'balcarce' })];
