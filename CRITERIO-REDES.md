@@ -374,7 +374,7 @@ voice_o9gvvmtcpof4
 El locutor (versión 2, creado el 29/09/2026):
 
 <!-- VOZ:LOCUTOR:INICIO -->
-voice_tv1of8517179
+voice_fosd02dj6mfv
 <!-- VOZ:LOCUTOR:FIN -->
 
 Quién dice cada pieza (siempre la misma; los nombres son los de `redes/piezas.mjs`, y

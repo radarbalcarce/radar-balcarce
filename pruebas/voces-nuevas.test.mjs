@@ -32,7 +32,7 @@ test('crear-voces: "referencia" usa las voces de hoy, "recrear" hace VERSIONES v
   const bloque = codigo.slice(codigo.indexOf('async function compararConLaReferencia'), clave);
   assert.ok(!/\bapi\(|fetch\(/.test(bloque), 'comparar no llama a la red');
   // Lo que ya existía sigue: las dos voces de producción no se borran sin confirmar.
-  assert.match(codigo, /VOCES_DE_PRODUCCION = \['voice_o9gvvmtcpof4', 'voice_tv1of8517179'\]/);
+  assert.match(codigo, /VOCES_DE_PRODUCCION = \['voice_o9gvvmtcpof4', 'voice_fosd02dj6mfv'\]/);
 });
 
 test('el workflow "Crear voces" ofrece referencia, recrear y comparar, pasa las versiones y guarda la referencia entre los archivos', () => {

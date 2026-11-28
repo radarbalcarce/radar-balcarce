@@ -151,7 +151,7 @@ fs.mkdirSync(SALIDA, { recursive: true });
 
 // Las dos voces que usan las piezas (CRITERIO-REDES.md § 6). Una voz borrada no vuelve igual (Voice Design no repite la misma voz), así
 // que borrarlas pide escribir el id con ":borrar-de-produccion" al final (R-1, 8/10/2026).
-const VOCES_DE_PRODUCCION = ['voice_o9gvvmtcpof4', 'voice_tv1of8517179'];
+const VOCES_DE_PRODUCCION = ['voice_o9gvvmtcpof4', 'voice_fosd02dj6mfv'];
 const CONFIRMA_PRODUCCION = ':borrar-de-produccion';
 
 if (process.argv[2] === 'borrar') {
