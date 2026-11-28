@@ -11,7 +11,7 @@ export function leerIds(texto = '') {
   return String(texto).split(/[\s,]+/).map((x) => x.trim()).filter(Boolean).map((x) => {
     const [red, id] = x.split(':');
     return { red: String(red || '').toLowerCase(), id: String(id || '') };
-  }).filter((x) => ['facebook', 'instagram'].includes(x.red) && /^\d{5,}$/.test(x.id));
+  }).filter((x) => ['facebook', 'instagram'].includes(x.red) && /^\d{5,}(_\d{5,})?$/.test(x.id)); // Facebook guarda los posteos como «página_posteo» (27/11/2026: se ignoraba y no se borraba)
 }
 
 /** Pide a Meta que borre cada publicación. Devuelve [{ red, id, ok, detalle }]. */
