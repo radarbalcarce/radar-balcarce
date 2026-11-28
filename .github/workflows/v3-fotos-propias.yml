@@ -68,7 +68,7 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Pruebas de las copias
-        run: node --test v3/sitio/fotos-copia.test.mjs v3/sitio/scripts/copiar-fotos-de-notas.test.mjs
+        run: node --test v3/sitio/fotos-copia.test.mjs v3/sitio/scripts/copiar-fotos-de-notas.test.mjs v3/sitio/scripts/placas-de-titular.test.mjs
 
       - name: Copiar las fotos
         env:
@@ -80,6 +80,16 @@ jobs:
           [ "$SIMULAR" = "true" ] && args="$args --simular"
           [ "$REINTENTAR" = "true" ] && args="$args --forzar-reintentos"
           node v3/sitio/scripts/copiar-fotos-de-notas.mjs $args
+
+      # Las notas que siguen sin foto ni ilustración 3 horas después de publicadas reciben la placa con su titular (color de la sección; Hernán, 28/11/2026). Sin IA.
+      - name: Placas con titular
+        if: always()
+        env:
+          SIMULAR: ${{ inputs.automatico == 'true' && 'false' || inputs.simular }}
+        run: |
+          args=""
+          [ "$SIMULAR" = "true" ] && args="--simular"
+          node v3/sitio/scripts/placas-de-titular.mjs $args
 
       - name: Guardar el informe
         if: always()
