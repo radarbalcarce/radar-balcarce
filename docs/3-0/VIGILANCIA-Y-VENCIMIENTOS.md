@@ -45,7 +45,7 @@ La vigilancia avisa **por Telegram, una sola vez**, 30, 14, 7 y 1 días antes (e
 | Qué | Cuándo vence | Quién lo renueva | Cómo |
 |---|---|---|---|
 | Dominio `radarbalcarce.com` | **21/09/2027** | Hernán | Pagar la renovación en DonWeb. Si vence, se cae el sitio y los enlaces de las redes |
-| Las dos voces propias de Gemini | **29/09/2027** | Claude, con el visto bueno de Hernán | Crearlas de nuevo con «Crear voces» y cambiar los identificadores en `CRITERIO-REDES.md` § 6. Si vencen, los reels dejan de tener voz |
+| Las dos voces propias de Gemini | **28/11/2027** (recreadas el 28/11/2026 en el proyecto de la clave paga) | Claude, con el visto bueno de Hernán | Crearlas de nuevo con «Crear voces» y cambiar los identificadores en `CRITERIO-REDES.md` § 6. Si vencen, los reels dejan de tener voz |
 | `security.txt` del sitio | **7/11/2027** | Claude | Subir la fecha «Expires» en `v3/sitio/vistas/agentes.mjs` y desplegar el sitio |
 | Token de Threads (`THREADS_TOKEN`) | **Se renueva solo** (desde el 20/11/2026) | Nadie | El Worker `radar-redes` guarda el token vigente (cifrado, en su base) y lo renueva cada 30 días (`v3/redes/threads-token.mjs`, `v3/redes/REGLAS.md` § 25). La vigilancia avisa por Telegram si la renovación falla dos veces seguidas o si faltan menos de 10 días; sólo entonces habría que generar uno nuevo en la consola de Meta, pegarlo en el secreto `THREADS_TOKEN` de GitHub y subir «redes». El secreto de GitHub se deja cargado como respaldo |
 | Llave de GitHub del reloj (`RELOJ_GITHUB_TOKEN`) | **Desconocida** (ver punto 2) | Hernán | GitHub → Developer settings → Fine-grained tokens; si hace falta, crear otra con «Actions: lectura y escritura» sólo sobre este repositorio |

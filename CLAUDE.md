@@ -71,7 +71,7 @@ Todo es JavaScript sin dependencias, en Workers de Cloudflare; cada módulo de `
 - **Las palabras clave cortas engañan** y las secciones son catorce (Balcarce, Política, Policiales, Educación, Salud, Fútbol, Deportes, Automovilismo, Agro, Economía, Ciencia, Cultura, Tecnología, Argentina).
 - **El turno de farmacia dura hasta las 9:00 del día siguiente (como dice el Colegio).** Si Open-Meteo falla, el clima sale con su plantilla sin IA.
 - **Hora de Balcarce = UTC−3 todo el año.** Los crons de Cloudflare son UTC.
-- **Vencimientos** (tabla en `docs/3-0/VIGILANCIA-Y-VENCIMIENTOS.md`): voces propias 29/09/2027, dominio 21/09/2027, `security.txt` 7/11/2027, token de Threads (60 días, **renovar**), tokens de GitHub (el «Vigilante de Cloudflare (lectura)» venció el 14/11), token de Meta (**no verificado**).
+- **Vencimientos** (tabla en `docs/3-0/VIGILANCIA-Y-VENCIMIENTOS.md`): voces propias 28/11/2027, dominio 21/09/2027, `security.txt` 7/11/2027, token de Threads (60 días, **renovar**), tokens de GitHub (el «Vigilante de Cloudflare (lectura)» venció el 14/11), token de Meta (**no verificado**).
 - **Ahorro de IA:** Gemini texto (`gemini-3.1-flash-lite`, clave paga con freno mensual de US$ 7), Mistral de respaldo (gratis), Workers AI para huellas e ilustraciones. Claves de voz aparte (`GEMINI_API_KEY_REDES`).
 
 ## Dónde tocar cada cosa

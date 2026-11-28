@@ -21,7 +21,7 @@ export const VENCIMIENTOS = Object.freeze([
     fuente: 'CLAUDE.md (Cuentas) y docs/08-INFRAESTRUCTURA.md (Vencimientos)',
   },
   {
-    clave: 'voces-propias', nombre: 'Las dos voces propias de Gemini (locutora y locutor)', fecha: '2027-09-29', avisos: [60, 30, 14, 7, 1],
+    clave: 'voces-propias', nombre: 'Las dos voces propias de Gemini (locutora y locutor)', fecha: '2027-11-28', avisos: [60, 30, 14, 7, 1],
     que: 'Las voces de los reels, creadas con Voice Design; Google las borra a los 12 meses. Si vencen, las piezas con voz dejan de salir.',
     quien: 'Claude, con el visto bueno de Hernán', como: 'Crearlas de nuevo con «Crear voces» (reels/crear-voces.mjs) y cambiar los identificadores en CRITERIO-REDES.md § 6.',
     fuente: 'CLAUDE.md (claves de IA), docs/3-0/INFORME-REELS-DINAMICOS.md',

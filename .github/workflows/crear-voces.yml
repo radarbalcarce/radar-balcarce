@@ -32,11 +32,11 @@ on:
       voz_mujer:
         description: 'Para dialogo: el id de la locutora (voice_…)'
         type: string
-        default: 'voice_v8mf7jt16hch'
+        default: 'voice_o9gvvmtcpof4'
       voz_hombre:
         description: 'Para dialogo: el id del locutor (voice_…)'
         type: string
-        default: 'voice_cdljkn0jpmk6'
+        default: 'voice_tv1of8517179'
       versiones:
         description: 'Sólo para recrear: cuántas versiones de cada voz se crean (2 a 6); cada una gasta 2 audios del cupo'
         type: string
