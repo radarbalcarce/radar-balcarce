@@ -4,6 +4,38 @@
 
 **Estado al 17/11/2026:** 95 fuentes activas (de 126 en `fuentes.json`), unas 60 notas por día (el 17/11: 32 de Balcarce), redes publicando de verdad, gasto de IA del mes US$ 1,48 (freno US$ 7), repositorio todavía **público**. Pruebas: `node --test "v3/**/*.test.mjs"`, 1.059 pasan.
 
+## 000000. Estado al 28/11/2026 a la noche y lo que sigue (manda sobre todo lo de abajo)
+
+**Qué pasó el 28/11.** A las 13:17 GitHub detectó un «inicio de sesión sospechoso», forzó el cambio de contraseña, anuló las llaves y ocultó la cuenta: se frenaron reels, historias, fotos propias y despliegues. En el registro de seguridad no aparece ningún acceso ajeno (todo indica una falsa alarma). Hernán cambió la contraseña y activó el doble factor; se apeló (pedido #5072257) y **GitHub volvió solo a eso de las 20:40**. Mientras tanto los reels salieron desde la PC (plan B). Detalle en la carpeta `plan-b` de `D:/BalcarDev/RadarMedia` (`MANUAL-PLAN-B.md`, `AUDITORIA-28-11.md`).
+
+**Cómo quedó a la noche.**
+- GitHub arma y publica todo otra vez, con las **voces originales** (su llave vieja). **Decisión de Hernán: se sigue con las originales.**
+- En la PC quedaron **pausadas** las tareas `RadarPlanB-piezas`, `-efemeride` y `-placas` (se prenden con `Enable-ScheduledTask`); sigue `RadarPlanB-respaldo` (22:40) y hay un análisis completo del antivirus programado para las 23:20 del 28/11.
+- Las voces nuevas (clave paga «voces radar»: locutora `voice_o9gvvmtcpof4`, locutor `voice_fosd02dj6mfv`) NO están en el código: el cambio quedó guardado en `plan-b/voces-nuevas.patch`, por si hicieran falta. No aplicarlo sin cambiar antes el secreto `GEMINI_API_KEY_REDES` en GitHub.
+- Sin subir a GitHub (la sesión de `gh` en la PC está cerrada): este documento, `PLAN-4-0.md` y `PLAN-4-0-VERIFICACION.md`.
+- Hecho además: placa con titular para notas sin foto (variante B, en producción), llaves de Telegram, voces y Meta guardadas en `plan-b/llaves.env`, Cloudflare verificado en el panel (Workers Paid y R2 Paid).
+
+**Hernán avisó: los cambios grandes se hacen el jueves 3/12.** Hasta entonces no se toca producción; sólo se mira y se prepara.
+
+**Con Hernán (10 minutos, cuando esté en la PC):**
+1. Iniciar sesión de GitHub en la PC: `gh auth login -h github.com -p https -w`. Después Claude sube lo pendiente.
+2. Guardar las tres llaves de `llaves.env` en un gestor de contraseñas.
+3. Borrar el token de GitHub que quedó pegado en el chat el 28/11 (github.com → Settings → Developer settings → Fine-grained tokens), si no se borró.
+
+**Para el jueves 3/12 (con Hernán y Andrés):**
+4. **Plan 4.0** (`docs/3-0/PLAN-4-0.md`): aprobar o corregir. Puntos abiertos: dónde se arman los videos (Cloudflare principal, GitHub plan B, PC plan C), repositorio privado, redes en pausa en la PC, gestor de contraseñas.
+5. **Voces originales fuera de GitHub:** averiguar en qué proyecto de Google viven (la llave vieja sólo existe como secreto de GitHub y no se puede leer; no está en los proyectos de radarbalcarce@gmail.com que se ven, y «RadarGratis» está suspendido). Camino a probar: correr «Crear voces» en modo `listar` y `referencia` desde GitHub para ver a qué proyecto responde y guardar el audio de referencia; si el proyecto se puede pasar a pago, se sigue con las mismas voces sin tope de 10 audios; si no, se recrean comparando contra esa referencia.
+6. Contestar o no a Pablo Welinton (Feedback Spread, gacetilla de Mendel del 27/11).
+7. Siguen de la lista del 28/11: YouTube directo, DNS de contacto@ (SPF y DMARC), parte comercial (4 mails, «paquete de evento», agenda), revisar `AUDITORIA-26-11.md` y `PLAN-COMERCIAL-26-11.md` antes de subirlos.
+
+**Claude (sin tocar producción):**
+8. Mirar el resultado del antivirus (`plan-b/registro.log`) y que GitHub haya corrido bien toda la noche y la mañana.
+9. Prueba de una pieza en Cloudflare (contenedores) para medir el costo real; hoy la estimación es US$ 3 a 5 por mes, sin medir.
+10. Números reales de noviembre, todas las redes sumadas, para «Sumá tu marca» (el 30/11); quedan fijos todo diciembre.
+11. Ver cuándo publica el Colegio el cronograma de farmacias de diciembre y de enero (para las piezas preparadas).
+12. El programa de la PC cierra con «código 10» por un falso error de Windows: corregirlo para que el registro no confunda.
+13. De la lista del 28/11: métricas de Facebook de los reels, llaves de Threads y Meta en la tabla de vencimientos, sacar la Fiesta del Postre de `AGENDA_SUSPENDIDOS`.
+
 ## 00000. Para el sábado 28/11/2026 (anotado el 27/11 a la noche; manda sobre todo lo de abajo)
 
 **Hecho el 27/11** (en producción): reintento de Instagram ante errores pasajeros de Meta; farmacia que lee «(FERIADO)» y turno de 9:00 a 9:00; Bluesky pide el token de video para el PDS; 64 fotos de efemérides corregidas (dic a mar);
