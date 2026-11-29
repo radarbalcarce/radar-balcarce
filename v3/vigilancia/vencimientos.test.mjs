@@ -20,7 +20,7 @@ test('la tabla real: claves únicas, fechas ISO o una de las tres palabras, y ca
   }
   const f = (c) => VENCIMIENTOS.find((v) => v.clave === c);
   assert.equal(f('dominio').fecha, '2027-09-21');
-  assert.equal(f('voces-propias').fecha, '2027-11-28');
+  assert.equal(f('voces-propias').fecha, '2027-09-29');
   assert.equal(f('security-txt').fecha, '2027-11-07');
   assert.equal(f('reloj-github-token').fecha, 'desconocida');
   assert.ok(f('vigilante-github-token').retirado);

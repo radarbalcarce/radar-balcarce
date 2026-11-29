@@ -368,13 +368,13 @@ crearlas de nuevo con Actions → "Crear voces" (`docs/11-OPERACION.md`).
 La locutora (versión 2, creada el 29/09/2026):
 
 <!-- VOZ:LOCUTORA:INICIO -->
-voice_o9gvvmtcpof4
+voice_v8mf7jt16hch
 <!-- VOZ:LOCUTORA:FIN -->
 
 El locutor (versión 2, creado el 29/09/2026):
 
 <!-- VOZ:LOCUTOR:INICIO -->
-voice_tv1of8517179
+voice_cdljkn0jpmk6
 <!-- VOZ:LOCUTOR:FIN -->
 
 Quién dice cada pieza (siempre la misma; los nombres son los de `redes/piezas.mjs`, y
