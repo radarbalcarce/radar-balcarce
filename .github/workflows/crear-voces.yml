@@ -36,7 +36,7 @@ on:
       voz_hombre:
         description: 'Para dialogo: el id del locutor (voice_…)'
         type: string
-        default: 'voice_fosd02dj6mfv'
+        default: 'voice_tv1of8517179'
       versiones:
         description: 'Sólo para recrear: cuántas versiones de cada voz se crean (2 a 6); cada una gasta 2 audios del cupo'
         type: string

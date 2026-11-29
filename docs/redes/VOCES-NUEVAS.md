@@ -6,7 +6,7 @@ no se gastó ni un audio.** Quien lo corre es una persona (Hernán o Andrés), p
 
 ## Por qué hay que volver a crear las voces
 
-Las dos voces de Radar Balcarce (la **locutora**, `voice_o9gvvmtcpof4`, y el **locutor**, `voice_fosd02dj6mfv`; `CRITERIO-REDES.md` § 6) se crearon el 29/09
+Las dos voces de Radar Balcarce (la **locutora**, `voice_o9gvvmtcpof4`, y el **locutor**, `voice_tv1of8517179`; `CRITERIO-REDES.md` § 6) se crearon el 29/09
 con Voice Design de Gemini 3.8 **dentro del proyecto de Google de la clave gratis de redes**. Un identificador de voz sólo existe en el proyecto donde se creó:
 con una clave de **otro proyecto** (la paga) esos dos `voice_…` no existen y las piezas no podrían hablar. Y Voice Design **no devuelve dos veces la misma voz**:
 la misma descripción da una voz parecida, no igual. Por eso el camino es: crear varias versiones con las **mismas descripciones**, medir cuál se parece más a la
