@@ -341,3 +341,9 @@ Todo sale de `panel.mjs`, `panel-pedir.mjs` y `vistas/` (más `vistas/portada.mj
 - Hasta hoy una foto subida por nosotros (`/fotos-notas/`) se mostraba entera en la destacada y las tarjetas (clase `fotopropia`): una foto cuadrada o vertical quedaba enorme. Ahora se recorta 16:9 como todas (`imagenODePlaca`, `vistas/portada.mjs`).
 - Para verla entera: encuadre «entera» del panel (§ 34). Para cuidar la parte de arriba o de abajo: foco «arriba» o «abajo». Un flyer o placa (`esPlaca`) sigue sin recortarse. `foto.cubrir` queda sin efecto.
 - Adentro de la nota la foto sigue como estaba. Pruebas: `portada.test.mjs`, `panel-mejoras-03-12.test.mjs`. **Hay que desplegar sólo `sitio`.**
+
+## 37. Fotos de adentro de la nota: 16:9 e intercaladas (3/12/2026, Hernán: «que esas fotos también tengan el mismo formato» e «intercalá las fotos»)
+
+- **Formato.** La foto principal y las de adentro van 16:9 recortadas como en la portada (`figure.f169`, `recorta169` en `vistas/nota.mjs`); el foco «arriba»/«abajo» del panel también corre adentro. No se recortan: los gráficos, los flyers o placas (`esPlaca`) y las fotos marcadas «entera» (esas siguen con lo del § 35: verticales de a dos o al 60 %).
+- **Intercaladas.** Las fotos sin lugar fijo se reparten una por hueco entre párrafos, en orden (`repartirFotos`): con dos párrafos y dos fotos, una después de cada uno. Sólo si hay más fotos que párrafos se juntan. Las que traen `despuesDe` (`fotosEnCuerpo`) quedan donde están.
+- Pruebas: `panel-mejoras-03-12.test.mjs`, `avisos.test.mjs`, `portada.test.mjs`. **Hay que desplegar sólo `sitio`.**

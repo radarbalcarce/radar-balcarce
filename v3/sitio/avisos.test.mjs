@@ -185,13 +185,13 @@ test('la nota muestra todas sus fotos: la de portada arriba y las demás entre p
   sqlite.prepare("INSERT INTO sitio_notas (id, slug, publicada_en, origen, extra) VALUES (?,?,?,?,?)").run('multi01', 'con-fotos', '2026-11-02T20:00:00.000Z', 'redaccion', JSON.stringify({ fotos: [f('portada'), f('uno', { leyenda: 'Epígrafe uno' }), f('dos'), { url: 'javascript:x' }] }));
   insertarNota(sqlite, { id: 'solo001', titulo: 'Una foto', cuerpo });
   const h = await html(env, '/nota/con-fotos-multi01');
-  assert.equal((h.match(/<figure>/g) || []).length, 3, 'portada + dos de adentro, sin repetir la portada ni aceptar direcciones raras');
+  assert.equal((h.match(/<figure( class="f169")?>/g) || []).length, 3, 'portada + dos de adentro, sin repetir la portada ni aceptar direcciones raras');
   assert.match(h, /<figcaption>Crédito portada<\/figcaption>/);
   assert.match(h, /<figcaption>Epígrafe uno<\/figcaption>/);
   assert.match(h, /<figcaption>Crédito dos<\/figcaption>/);
   const ordenes = ['portada', 'P1.', 'uno.jpg', 'P2.', 'P3.', 'dos.jpg', 'P4.'].map((t) => h.indexOf(t.endsWith('.jpg') ? `fotos.example/${t}` : t === 'portada' ? '/foto-nota/multi01.jpg' : `<p>${t}</p>`));
   assert.deepEqual([...ordenes].sort((a, b) => a - b), ordenes, 'las fotos van intercaladas entre párrafos, en orden');
-  assert.equal(((await html(env, '/nota/una-foto-solo001')).match(/<figure>/g) || []).length, 1);
+  assert.equal(((await html(env, '/nota/una-foto-solo001')).match(/<figure( class="f169")?>/g) || []).length, 1);
 });
 
 test('/publicidad ya no tiene precios: redirige (301) a la nota del media kit', async () => {
@@ -232,7 +232,7 @@ test('la nota del media kit: el SQL corre sobre la base, la nota sale firmada po
   assert.ok(!/2027/.test(JSON.stringify(NOTA)) && !/2027/.test(textoParaLeer()), 'no promete nada para 2027');
   assert.match(h, /Espacio N2/, 'en la nota sin comercio fijo hay un solo aviso local, al pie');
   assert.ok(!h.includes('data-lugar="N1"'));
-  assert.equal((h.match(/<figure>/g) || []).length, 6, 'la portada y cinco láminas adentro');
+  assert.equal((h.match(/<figure( class="f169")?>/g) || []).length, 6, 'la portada y cinco láminas adentro');
   assert.match(h, /fotos-notas\/mediakit-portada\.png/);
   assert.ok(h.indexOf('mediakit-bienvenida') < h.indexOf('mediakit-clima') && h.indexOf('mediakit-clima') < h.indexOf('mediakit-lugares-tapa') && h.indexOf('mediakit-lugares-tapa') < h.indexOf('mediakit-lugares-paginas') && h.indexOf('mediakit-lugares-paginas') < h.indexOf('mediakit-donde'));
   assert.ok(!/\$ ?\d/.test(JSON.stringify([FOTO_DE_PORTADA, FOTOS_EN_CUERPO])), 'las imágenes no llevan precios');

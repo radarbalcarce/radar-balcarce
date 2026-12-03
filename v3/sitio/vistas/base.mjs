@@ -68,6 +68,7 @@ figcaption{margin-top:4px;font-size:13px;color:var(--suave)}
 .cuerpo figure img{max-height:70vh;object-fit:contain}
 .cuerpo figure.vert{width:60%;margin-left:auto;margin-right:auto}
 .cuerpo figure.vert img{max-height:80vh;width:auto;max-width:100%}
+figure.f169 img,.cuerpo figure.f169 img{width:100%;max-width:100%;height:auto;max-height:none;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#ddd}
 .fotos-par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 18px;align-items:start}
 .fotos-par figure,.cuerpo .fotos-par figure.vert{width:auto;margin:0}
 .fotos-par figure img{width:100%;height:auto;max-height:none;aspect-ratio:auto}

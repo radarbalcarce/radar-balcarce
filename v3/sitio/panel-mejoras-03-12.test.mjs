@@ -561,10 +561,12 @@ test('datos de la nota en un borrador: se piden al crear, se precargan al seguir
 
 // ------------------------------------------------------------------------------------------------------------ 7. Fotos verticales en el cuerpo
 
-test('fotos del cuerpo: dos o más verticales juntas van de a dos en una grilla; una sola vertical queda centrada y más grande; las horizontales como siempre', async () => {
+test('fotos del cuerpo (las marcadas «entera»; desde el 3/12 las demás van 16:9): dos o más verticales juntas van de a dos en una grilla; una sola vertical queda centrada y más grande; las horizontales como siempre', async () => {
   const { figurasAgrupadas, esVertical } = await import('./vistas/nota.mjs');
-  const V = (n) => ({ url: `https://radarbalcarce.com/fotos-notas/v${n}.jpg`, alt: `v${n}`, leyenda: `Epígrafe ${n}`, ancho: 720, alto: 1280 });
-  const H = { url: 'https://radarbalcarce.com/fotos-notas/h.jpg', alt: 'h', ancho: 1200, alto: 800 };
+  const V = (n) => ({ url: `https://radarbalcarce.com/fotos-notas/v${n}.jpg`, alt: `v${n}`, leyenda: `Epígrafe ${n}`, ancho: 720, alto: 1280, entera: true });
+  const H = { url: 'https://radarbalcarce.com/fotos-notas/h.jpg', alt: 'h', ancho: 1200, alto: 800, entera: true };
+  assert.match(figurasAgrupadas([{ ...V(1), entera: false }])[0], /^<figure class="f169"><img/, 'sin marcar entera, una vertical se recorta 16:9');
+  assert.match(figurasAgrupadas([{ ...V(1), entera: false, foco: 'arriba' }])[0], /object-position:center top/);
   assert.equal(esVertical(V(1)), true);
   assert.equal(esVertical(H), false);
   assert.equal(esVertical({ ancho: 1200, alto: 1490 }), false, 'una lámina casi cuadrada no es una foto vertical');
@@ -589,7 +591,7 @@ test('fotos del cuerpo: dos o más verticales juntas van de a dos en una grilla;
   assert.equal((h.match(/<div class="fotos-par">/g) || []).length, 1);
   assert.ok(!h.includes('GUION') && !h.includes("querySelector('article .cuerpo')"), 'con medidas guardadas no se agrega el guion');
   // Sin medidas: sale el guion que las detecta en el navegador.
-  t.sqlite.prepare('UPDATE sitio_notas SET extra = ? WHERE id = ?').run(JSON.stringify({ fotosEnCuerpo: [{ url: V(1).url, despuesDe: 1 }, { url: V(2).url, despuesDe: 1 }] }), 'vert123');
+  t.sqlite.prepare('UPDATE sitio_notas SET extra = ? WHERE id = ?').run(JSON.stringify({ fotosEnCuerpo: [{ url: V(1).url, despuesDe: 1, entera: true }, { url: V(2).url, despuesDe: 1, entera: true }] }), 'vert123');
   const sin = await (await t.ir('/nota/choque-vert123?x=1')).text();
   assert.ok(sin.includes("querySelector('article .cuerpo')") && !sin.includes('fotos-par">'));
 });
@@ -612,4 +614,16 @@ test('modo entrevista: un párrafo que es entero una pregunta va destacado, una 
   assert.match(html, /<p class="pregunta"><strong>¿Cómo viene la campaña\?<\/strong><\/p>/);
   assert.match(html, /pregunta"><strong>Este año hay diseño nuevo/);
   assert.doesNotMatch(html, /pregunta"><strong>Viene muy bien/);
+});
+
+test('fotos intercaladas (3/12): cada foto en un hueco distinto entre párrafos, en orden; sólo se juntan si hay más fotos que párrafos', async () => {
+  const { repartirFotos } = await import('./vistas/nota.mjs');
+  const lugares = (nf, np) => repartirFotos(Array.from({ length: nf }, (_, i) => ({ i })), np).map((f) => f.despuesDe);
+  assert.deepEqual(lugares(2, 2), [1, 2], 'nota corta de dos párrafos: una foto después de cada uno (el choque de 11 y 24)');
+  assert.deepEqual(lugares(2, 6), [2, 4]);
+  assert.deepEqual(lugares(3, 3), [1, 2, 3]);
+  assert.deepEqual(lugares(1, 5), [3]);
+  assert.deepEqual(lugares(3, 1), [1, 1, 1], 'más fotos que párrafos: van juntas');
+  const l = lugares(5, 3);
+  assert.ok(l.every((x, k) => k === 0 || x >= l[k - 1]) && l.at(-1) === 3, 'siempre en orden y nunca después del último párrafo');
 });

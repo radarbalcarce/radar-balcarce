@@ -536,7 +536,7 @@ test('la nota sin foto muestra una placa de su sección (color y nombre) en vez 
   assert.match(sin, /<div class="placa-nota" style="--pc:var\(--s-cultura\)" aria-hidden="true"><em>Cultura<\/em>/);
   const con = paginaDeNota({ ...base, foto: { url: 'https://img.test/a.jpg', credito: 'x' } }, { indexar: true, contexto: {}, seguir: [], contadas: [] });
   assert.ok(!con.includes('<div class="placa-nota"'));
-  assert.match(con, /<figure><img src="https:\/\/img\.test\/a\.jpg"/);
+  assert.match(con, /<figure( class="f169")?><img src="https:\/\/img\.test\/a\.jpg"/);
   assert.match(sin, /og:image" content="[^"]*og-seccion\/cultura\.png/);
   assert.ok(String(placaDeNota).length > 0);
 });

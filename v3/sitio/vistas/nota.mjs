@@ -75,6 +75,9 @@ export function bloquesDeFicha(ficha, { conLineaDeTiempo = false, seccion = 'Bal
 /** ¿Es una foto vertical? Sólo si se guardaron las medidas (ancho y alto) y es retrato de verdad (alto de 1,3 veces el ancho o más: 3:4, 9:16; una lámina casi cuadrada no cuenta). Sin medidas no se sabe: lo resuelve el guion de abajo en el navegador (3/12/2026). */
 export const esVertical = (f) => !f?.grafico && !f?.principal && Number(f?.ancho) > 0 && Number(f?.alto) >= Number(f.ancho) * 1.3;
 
+/** ¿Se recorta 16:9 como en la portada? (Hernán, 3/12/2026: «que esas fotos también tengan el mismo formato».) No: un gráfico, un flyer o placa (`esPlaca`) ni una foto marcada «entera» en el panel. */
+export const recorta169 = (f) => !f?.grafico && f?.esPlaca !== true && f?.entera !== true;
+
 function figura(f) {
   const url = urlSegura(f.url);
   if (!url) return '';
@@ -84,7 +87,9 @@ function figura(f) {
   const carga = f.principal ? 'fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"';
   // Un gráfico (grafico: true) trae sus botones: bajarlo y compartirlo (el de compartir sólo se muestra si el aparato sabe compartir archivos: lo prende el guion de base.mjs).
   const acciones = f.grafico ? `<div class="graf-acciones"><a class="graf-bajar" href="${esc(url)}" download="radar-balcarce-${esc(String(url).split('/').pop().split('?')[0] || 'grafico.png')}">Descargar gráfico</a><button type="button" class="graf-compartir" data-url="${esc(url)}" data-titulo="${esc(f.alt || 'Gráfico de Radar Balcarce')}" hidden>Compartir gráfico</button></div>` : '';
-  return `<figure${esVertical(f) ? ' class="vert"' : ''}><img src="${esc(url)}" alt="${esc(f.alt || '')}"${medidas} ${carga}>${leyenda ? `<figcaption>${esc(leyenda)}</figcaption>` : ''}${acciones}</figure>`;
+  const foco = recorta169(f) && (f.foco === 'arriba' || f.foco === 'abajo') ? ` style="object-position:center ${f.foco === 'arriba' ? 'top' : 'bottom'}"` : '';
+  const clase = recorta169(f) ? ' class="f169"' : esVertical(f) ? ' class="vert"' : '';
+  return `<figure${clase}><img${foco} src="${esc(url)}" alt="${esc(f.alt || '')}"${medidas} ${carga}>${leyenda ? `<figcaption>${esc(leyenda)}</figcaption>` : ''}${acciones}</figure>`;
 }
 
 /**
@@ -92,7 +97,7 @@ function figura(f) {
  * una vertical sola queda más grande y centrada (CSS de `figure.vert`); las horizontales, como siempre. Devuelve una lista de textos HTML.
  */
 export function figurasAgrupadas(lista) {
-  const items = lista.map((f) => ({ html: figura(f), vertical: esVertical(f) })).filter((x) => x.html);
+  const items = lista.map((f) => ({ html: figura(f), vertical: esVertical(f) && !recorta169(f) })).filter((x) => x.html);
   const salida = [];
   for (let i = 0; i < items.length;) {
     if (!items[i].vertical) { salida.push(items[i++].html); continue; }
@@ -106,7 +111,7 @@ export function figurasAgrupadas(lista) {
 }
 
 // Fotos sin medidas guardadas (las que sube el panel): cuando cargan, las que resultan verticales se marcan y las seguidas se juntan de a dos. Sin JavaScript queda la foto entera, centrada y con alto contenido.
-const GUION_FOTOS = "(function(){var c=document.querySelector('article .cuerpo');if(!c)return;function mar(i){if(i.naturalHeight>=i.naturalWidth*1.3&&i.parentNode.tagName==='FIGURE'&&!i.parentNode.classList.contains('vert')){i.parentNode.classList.add('vert');juntar()}}function juntar(){var h=c.children,k=0;while(k<h.length){if(h[k].tagName==='FIGURE'&&h[k].classList.contains('vert')){var j=k,t=[];while(j<h.length&&h[j].tagName==='FIGURE'&&h[j].classList.contains('vert')){t.push(h[j]);j++}if(t.length>1){var d=document.createElement('div');d.className='fotos-par';c.insertBefore(d,t[0]);t.forEach(function(x){d.appendChild(x)});k=Array.prototype.indexOf.call(h,d)+1;continue}}k++}}c.querySelectorAll('figure>img[loading]').forEach(function(i){if(i.hasAttribute('width'))return;if(i.complete)mar(i);else i.addEventListener('load',function(){mar(i)})})})()";
+const GUION_FOTOS = "(function(){var c=document.querySelector('article .cuerpo');if(!c)return;function mar(i){if(i.naturalHeight>=i.naturalWidth*1.3&&i.parentNode.tagName==='FIGURE'&&!i.parentNode.classList.contains('vert')){i.parentNode.classList.add('vert');juntar()}}function juntar(){var h=c.children,k=0;while(k<h.length){if(h[k].tagName==='FIGURE'&&h[k].classList.contains('vert')){var j=k,t=[];while(j<h.length&&h[j].tagName==='FIGURE'&&h[j].classList.contains('vert')){t.push(h[j]);j++}if(t.length>1){var d=document.createElement('div');d.className='fotos-par';c.insertBefore(d,t[0]);t.forEach(function(x){d.appendChild(x)});k=Array.prototype.indexOf.call(h,d)+1;continue}}k++}}c.querySelectorAll('figure:not(.f169)>img[loading]').forEach(function(i){if(i.hasAttribute('width'))return;if(i.complete)mar(i);else i.addEventListener('load',function(){mar(i)})})})()";
 
 /** Las fotos de una nota además de la de portada (nota.fotos, si es una lista), sin repetir la de portada y sólo con dirección válida. */
 export function fotosExtra(n) {
@@ -159,9 +164,24 @@ export function videoLd(n, v) {
   return { '@context': 'https://schema.org', '@type': 'VideoObject', name: v.titulo, description: n.bajada || v.titulo, thumbnailUrl: `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`, uploadDate: n.publicada, embedUrl: `https://www.youtube-nocookie.com/embed/${v.id}`, url: `https://www.youtube.com/watch?v=${v.id}` };
 }
 
+/**
+ * Reparte las fotos de adentro entre los párrafos, intercaladas (Hernán, 3/12/2026: «intercalá las fotos entre los párrafos»): cada foto en un hueco distinto,
+ * parejo a lo largo de la nota y respetando el orden; sólo si hay más fotos que párrafos caen dos o más en el mismo lugar (y ahí las verticales van de a dos).
+ */
+export function repartirFotos(fotos, nParrafos) {
+  const p = Math.max(1, nParrafos);
+  let anterior = 0;
+  return fotos.map((f, i) => {
+    const base = Math.max(1, Math.round(((i + 1) * p) / (fotos.length + 1)));
+    const despuesDe = Math.min(p, Math.max(base, anterior + 1));
+    anterior = despuesDe;
+    return { ...f, despuesDe };
+  });
+}
+
 function cuerpoHtml(n, parrafos, contexto, { conGrafico = false } = {}) {
   const fijas = Array.isArray(n.extra?.fotosEnCuerpo) ? n.extra.fotosEnCuerpo : [];
-  const fotos = fijas.length ? fijas : fotosExtra(n).map((f, i, todas) => ({ ...f, despuesDe: Math.max(1, Math.round(((i + 1) * parrafos.length) / (todas.length + 1))) }));
+  const fotos = fijas.length ? fijas : repartirFotos(fotosExtra(n), parrafos.length);
   const sinAnuncio = n.seccion === 'Policiales';
   const salida = [];
   const video = videoDeNota(n);
