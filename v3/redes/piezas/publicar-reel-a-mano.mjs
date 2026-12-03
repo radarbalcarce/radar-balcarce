@@ -30,6 +30,7 @@ import { textoDePieza, textoParaBuffer, tituloDeYoutube, publicarPieza, publicar
 import { textosDe, revisarTexto, GRAVE } from './revisar-textos.mjs';
 import { enlaceDeNota } from '../texto.mjs';
 import { textoDeVideo, publicarVideosSociales, REDES_DE_VIDEO } from './videos-sociales.mjs';
+import { normalizarProgramacion, horaDeBalcarce } from '../youtube.mjs';
 import { reelsValidos } from '../piezas-plan.mjs';
 import { contrasenaDelWebhook } from '../redes.mjs';
 import { DIRECCION_DE_LAS_REDES } from '../placa-clave.mjs';
@@ -230,6 +231,8 @@ export function accionesDeLaPieza(def) {
 export function elegirAcciones(todas, solo) {
   const pedidas = String(solo ?? '').split(/[\s,]+/).filter(Boolean);
   if (!pedidas.length) return todas;
+  // SOLO=youtube pedido a propósito (3/12/2026): va a YouTube aunque `buffer` de pieza.json no lo traiga.
+  if (pedidas.includes('youtube') && !todas.some((a) => a.clave === 'youtube')) todas = [...todas, { clave: 'youtube', red: 'youtube', tipo: 'VIDEO', buffer: true }];
   const raras = pedidas.filter((p) => !todas.some((a) => a.clave === p));
   if (raras.length) throw new Error(`SOLO pide acciones que esta pieza no tiene: ${raras.join(', ')} (hay: ${todas.map((a) => a.clave).join(', ')})`);
   return todas.filter((a) => pedidas.includes(a.clave));
@@ -331,6 +334,7 @@ export async function historiaEnFacebook(cliente, { imagenUrl, paginaId }) {
 export async function publicarReelAMano({ def, carpeta, publicar = false, solo = '', deps = {}, ahora = new Date() }) {
   const log = deps.log ?? (() => {});
   const colaboradores = normalizarColaboradores(def.colaboradores); // tira antes de publicar nada
+  const youtubeProgramado = normalizarProgramacion(def.youtubeProgramado, ahora); // ídem: fecha inválida o pasada, error antes de publicar nada
   const textos = textosDeLaPieza(def);
   const todas = accionesDeLaPieza(def);
   const hacer = elegirAcciones(todas, solo);
@@ -339,6 +343,7 @@ export async function publicarReelAMano({ def, carpeta, publicar = false, solo =
 
   if (!publicar) {
     for (const a of hacer) poner(a, { estado: 'simulada' });
+    if (youtubeProgramado && hacer.some((a) => a.clave === 'youtube')) log(`youtube: programado para ${horaDeBalcarce(youtubeProgramado)} (hora de Balcarce)`);
     if (colaboradores.length && hacer.some((a) => a.clave === 'instagram:REELS')) log(`instagram:REELS: invitaría como colaboradores a ${colaboradores.map((c) => `@${c}`).join(', ')}`);
     return salida;
   }
@@ -399,11 +404,11 @@ export async function publicarReelAMano({ def, carpeta, publicar = false, solo =
     if (quedan.length) {
       const rs = await publicarPorBuffer({
         pieza, item: { ...item, buffer: quedan.map((c) => c.red) }, mp4, huella, duracion: def.duracion ?? null,
-        subirVideo: subirUnaVez, publicarEnBuffer: conBuffer ? deps.publicarEnBuffer : null, publicarEnYoutube: conYoutube ? deps.publicarEnYoutube : null, sinSecreto,
+        subirVideo: subirUnaVez, publicarEnBuffer: conBuffer ? deps.publicarEnBuffer : null, publicarEnYoutube: conYoutube ? deps.publicarEnYoutube : null, youtubeProgramado, sinSecreto,
       });
       for (const a of quedan) {
         const r = rs.find((x) => x.red === a.red) ?? { estado: 'error', error: 'Buffer no contestó por ese canal' };
-        poner(a, { estado: r.estado, id: r.id ?? null, url: r.url, via: r.via, aviso: r.aviso, falloDirecto: r.falloDirecto, error: r.error });
+        poner(a, { estado: r.estado, id: r.id ?? null, url: r.url, via: r.via, aviso: r.aviso, programado: r.programado, falloDirecto: r.falloDirecto, error: r.error });
       }
     }
   }

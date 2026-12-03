@@ -262,7 +262,7 @@ export const accionesDeBuffer = (item) => (item.buffer ?? []).map((red) => ({ re
  * vencido, red) cae a Buffer como siempre y la acción lo cuenta en `aviso` y `falloDirecto`. Un video que YouTube dejó sin publicar queda `ok` con su `aviso`. Sigue aunque un canal falle.
  * @returns {Promise<{ red, tipo, estado: 'ok'|'error'|'omitida', id?, url?, via?, aviso?, falloDirecto?, error? }[]>}
  */
-export async function publicarPorBuffer({ pieza, item, mp4, huella, duracion = null, subirVideo, publicarEnBuffer, publicarEnYoutube = null, sinSecreto = (t) => t }) {
+export async function publicarPorBuffer({ pieza, item, mp4, huella, duracion = null, subirVideo, publicarEnBuffer, publicarEnYoutube = null, youtubeProgramado = null, sinSecreto = (t) => t }) {
   const todas = (item.buffer ?? []);
   if (!todas.length) return [];
   // Un Short dura hasta 180 s: si el video es más largo, YouTube queda afuera (anotado como «omitida», no cuenta para el tope del día) y los demás canales salen igual.
@@ -273,16 +273,20 @@ export async function publicarPorBuffer({ pieza, item, mp4, huella, duracion = n
   // 1. YouTube directo (si se puede). Lo que sale bien no pasa por Buffer; lo que falla cae a Buffer con el motivo anotado.
   const directas = {};
   const falloDirecto = {};
+  // Programado (youtubeProgramado, ISO UTC): sólo la subida directa sabe programar; Buffer no. Si falla o no hay directo, NO se cae a Buffer (saldría ya, no a la hora pedida): queda en error con el motivo.
+  const errorProgramado = {};
+  if (youtubeProgramado && redes.includes('youtube') && !publicarEnYoutube) errorProgramado.youtube = 'programado para YouTube pero faltan los secretos de YouTube directo: Buffer no sabe programar, no se publica';
   if (publicarEnYoutube && redes.includes('youtube')) {
     try {
-      const r = await publicarEnYoutube({ mp4, titulo: tituloDeYoutube(item), descripcion: textoParaBuffer(pieza, item, 'youtube') });
-      directas.youtube = { red: 'youtube', tipo: 'VIDEO', estado: 'ok', id: r?.id ?? null, ...(r?.url ? { url: r.url } : {}), via: 'youtube-directo', ...(r?.aviso ? { aviso: sinSecreto(String(r.aviso)).slice(0, 300) } : {}) };
+      const r = await publicarEnYoutube({ mp4, titulo: tituloDeYoutube(item), descripcion: textoParaBuffer(pieza, item, 'youtube'), ...(youtubeProgramado ? { programado: youtubeProgramado } : {}) });
+      directas.youtube = { red: 'youtube', tipo: 'VIDEO', estado: 'ok', id: r?.id ?? null, ...(r?.url ? { url: r.url } : {}), via: 'youtube-directo', ...(youtubeProgramado ? { programado: youtubeProgramado } : {}), ...(r?.aviso ? { aviso: sinSecreto(String(r.aviso)).slice(0, 300) } : {}) };
     } catch (e) {
-      falloDirecto.youtube = sinSecreto(String(e?.message ?? e)).slice(0, 300);
+      const motivo = sinSecreto(String(e?.message ?? e)).slice(0, 300);
+      if (youtubeProgramado) errorProgramado.youtube = `la subida programada a YouTube falló (${motivo}); no se cae a Buffer porque no puede programar`; else falloDirecto.youtube = motivo;
     }
   }
   // 2. Buffer, para el resto (y para YouTube si el directo falló o no hay).
-  const aBuffer = redes.filter((r) => !directas[r]);
+  const aBuffer = redes.filter((r) => !directas[r] && !errorProgramado[r]);
   let url = null;
   let falloDeSubida = null;
   if (aBuffer.length && publicarEnBuffer) {
@@ -293,6 +297,7 @@ export async function publicarPorBuffer({ pieza, item, mp4, huella, duracion = n
   const salida = [...omitidas];
   for (const red of redes) {
     if (directas[red]) { salida.push(directas[red]); continue; }
+    if (errorProgramado[red]) { salida.push({ red, tipo: 'VIDEO', estado: 'error', error: errorProgramado[red].slice(0, 400) }); continue; }
     const previo = falloDirecto[red] ? { falloDirecto: falloDirecto[red] } : {};
     const conPrevio = (x) => (falloDirecto[red] ? { ...x, ...previo, ...(x.estado === 'ok' ? { aviso: `YouTube directo falló (${falloDirecto[red]}); salió por Buffer` } : { error: `${x.error} · YouTube directo también falló: ${falloDirecto[red]}`.slice(0, 400) }) } : x);
     if (!publicarEnBuffer) { salida.push(conPrevio({ red, tipo: 'VIDEO', estado: 'error', error: 'sin BUFFER_API_KEY: no se puede publicar por Buffer' })); continue; }

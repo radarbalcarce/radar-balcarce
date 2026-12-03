@@ -133,3 +133,13 @@ Si una pieza ya publicada salió mal (por ejemplo la efeméride con una foto equ
 - `pieza.json` puede traer `"colaboradores": ["loboderuta"]`: usuarios de Instagram, sin @, hasta 3, sin repetidos (letras, números, punto y guion bajo, hasta 30). Algo inválido corta con un error en castellano **antes de publicar nada** (`normalizarColaboradores`).
 - Sólo se usa en el **reel de Instagram** (no en historias ni en Facebook): el contenedor del reel lleva `collaborators` (lista JSON) y la cuenta invitada acepta la invitación («Collab») desde su app. Si no acepta, el reel igual sale con la cuenta de Radar.
 - En ENSAYO (`PUBLICAR` distinto de «si») el programa escribe a quién invitaría. El parámetro se manda en `redes/meta.mjs` (`publicarVideoEnInstagram`).
+
+## 10. YouTube programado y SOLO=youtube en el reel a mano (3/12/2026, pedido de Hernán)
+
+- Para subir reels viejos a YouTube «de a uno o dos por día», `pieza.json` puede traer `"youtubeProgramado": "2026-12-05T10:00:00-03:00"`: fecha y hora ISO 8601 **con zona** (`-03:00` es Balcarce; también vale `Z`). La subida directa a YouTube (`youtube.mjs`) sale con `privacyStatus: private` y `publishAt` (la misma hora en UTC): YouTube lo publica solo a esa hora.
+- Si la fecha no se entiende, no trae zona o ya pasó, el programa falla con un mensaje claro **antes de publicar nada** (también en ENSAYO).
+- Buffer no sabe programar: si la subida directa falla (cuota, token, red) o no están los secretos de YouTube, la acción queda en **error** con el motivo y **no se cae a Buffer** (saldría ya, a destiempo). Para reintentar: `SOLO=youtube`.
+- Mientras espera su hora el video queda «privado» a propósito: no se avisa como problema; la acción dice «programado para dd/mm/aaaa hh:mm (hora de Balcarce)».
+- En ENSAYO (`PUBLICAR` distinto de «sí») se escribe «youtube: programado para <fecha hora de Balcarce>» y no se llama a nadie.
+- `SOLO=youtube` publica **sólo** en YouTube para cualquier carpeta, aunque su `pieza.json` no traiga `youtube` en `buffer` (o `buffer` esté vacío): pedido a propósito, va. No toca Meta, Buffer ni las historias.
+- Uso: poner `youtubeProgramado` en la `pieza.json` de la carpeta, subir el cambio y correr el workflow del reel a mano con `pieza = <carpeta>`, `solo = youtube` y publicar = si (primero en ensayo).

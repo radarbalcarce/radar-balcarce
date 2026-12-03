@@ -34,6 +34,28 @@ export function descripcionDeShort(texto) {
   return `${base ? `${base}\n\n` : ''}#Shorts`.slice(0, MAXIMO_DE_LA_DESCRIPCION);
 }
 
+/** Hora de Balcarce (UTC-3 todo el año) de un instante: «dd/mm/aaaa hh:mm». */
+export function horaDeBalcarce(fecha) {
+  const d = new Date(new Date(fecha).getTime() - 3 * 3600 * 1000);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+}
+
+/**
+ * Programación nativa de YouTube (3/12/2026): `youtubeProgramado` de pieza.json, un ISO 8601 con zona (p. ej. «2026-12-05T10:00:00-03:00» o «…Z»). Devuelve el instante en ISO UTC
+ * (lo que YouTube pide en `status.publishAt`) o `null` si no hay valor. Tira con un mensaje claro si no se entiende, no trae zona o ya pasó.
+ */
+export function normalizarProgramacion(valor, ahora = new Date()) {
+  if (valor === undefined || valor === null || valor === '') return null;
+  const t = String(valor).trim();
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(t) || Number.isNaN(Date.parse(t))) {
+    throw new Error(`youtubeProgramado «${t}» no es una fecha válida: tiene que ser ISO 8601 con zona, p. ej. «2026-12-05T10:00:00-03:00»`);
+  }
+  const cuando = new Date(t);
+  if (cuando.getTime() <= ahora.getTime()) throw new Error(`youtubeProgramado «${t}» ya pasó (son las ${horaDeBalcarce(ahora)} en Balcarce): poné una fecha futura`);
+  return cuando.toISOString();
+}
+
 /** Saca de un texto cualquier valor secreto (para que no queden en un error o un log). */
 function sinSecretos(texto, secretos) {
   return secretos.filter(Boolean).reduce((s, x) => s.split(x).join('[secreto]'), String(texto));
@@ -81,12 +103,12 @@ export async function refrescarToken({ clientId, clientSecret, refreshToken, fet
 /**
  * Sube un mp4 como Short. `mp4` es un Buffer (o Uint8Array). Devuelve { id, url, privacidad }; `privacidad` es lo que contestó YouTube (`public`, `private`, `unlisted`).
  */
-export async function subirShort({ accessToken, mp4, titulo, descripcion, fetchFn = fetch, privacidad = 'public' }) {
+export async function subirShort({ accessToken, mp4, titulo, descripcion, fetchFn = fetch, privacidad = 'public', programado = null }) {
   const bytes = Buffer.isBuffer(mp4) ? mp4 : Buffer.from(mp4);
   if (!bytes.length) throw new ErrorDeYoutube('rechazado', 'YouTube: el video está vacío');
   const cuerpo = {
     snippet: { title: tituloDeShort(titulo), description: descripcionDeShort(descripcion), categoryId: '25' }, // 25 = Noticias y política
-    status: { privacyStatus: privacidad, selfDeclaredMadeForKids: false, embeddable: true },
+    status: { privacyStatus: programado ? 'private' : privacidad, ...(programado ? { publishAt: programado } : {}), selfDeclaredMadeForKids: false, embeddable: true }, // con publishAt YouTube lo deja privado y lo publica solo a esa hora
   };
   let inicio;
   try {
@@ -106,7 +128,7 @@ export async function subirShort({ accessToken, mp4, titulo, descripcion, fetchF
   const j = await leerJson(subida);
   if (!subida.ok) throw errorDeLaApi(subida.status, j);
   if (!j?.id) throw new ErrorDeYoutube('rechazado', 'YouTube no devolvió el id del video');
-  return { id: j.id, url: `https://www.youtube.com/shorts/${j.id}`, privacidad: j?.status?.privacyStatus ?? null };
+  return { id: j.id, url: `https://www.youtube.com/shorts/${j.id}`, privacidad: j?.status?.privacyStatus ?? null, ...(programado ? { programado } : {}) };
 }
 
 /**
@@ -117,10 +139,11 @@ export function crearClienteDeYoutube({ env = process.env, fetchFn = fetch } = {
   if (!hayCredencialesDeYoutube(env)) throw new ErrorDeYoutube('sin-credenciales', 'faltan YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET o YOUTUBE_REFRESH_TOKEN');
   const secretos = [env.YOUTUBE_CLIENT_ID, env.YOUTUBE_CLIENT_SECRET, env.YOUTUBE_REFRESH_TOKEN].map((s) => String(s).trim());
   return {
-    async publicarShort({ mp4, titulo, descripcion }) {
+    async publicarShort({ mp4, titulo, descripcion, programado = null }) {
       try {
         const accessToken = await refrescarToken({ clientId: secretos[0], clientSecret: secretos[1], refreshToken: secretos[2], fetchFn });
-        const r = await subirShort({ accessToken, mp4, titulo, descripcion, fetchFn });
+        const r = await subirShort({ accessToken, mp4, titulo, descripcion, fetchFn, programado });
+        if (programado) return { ...r, programado, aviso: `programado para ${horaDeBalcarce(programado)} (hora de Balcarce); queda privado hasta entonces: ${r.url}` };
         const aviso = r.privacidad && r.privacidad !== 'public'
           ? `el video quedó «${r.privacidad}» en YouTube, no público (si el proyecto de Google sigue sin auditar, falta el formulario de auditoría; ver docs/3-0/YOUTUBE-DIRECTO.md): ${r.url}`
           : null;

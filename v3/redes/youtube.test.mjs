@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  hayCredencialesDeYoutube, tituloDeShort, descripcionDeShort, refrescarToken, subirShort, crearClienteDeYoutube, errorDeLaApi, ErrorDeYoutube, SUBIDAS_POR_DIA_DE_LA_API,
+  hayCredencialesDeYoutube, tituloDeShort, descripcionDeShort, refrescarToken, subirShort, crearClienteDeYoutube, errorDeLaApi, ErrorDeYoutube, SUBIDAS_POR_DIA_DE_LA_API, normalizarProgramacion, horaDeBalcarce,
 } from './youtube.mjs';
 import { parDePkce, direccionDeAutorizacion, canjearCodigo, PERMISOS } from './youtube-autorizar.mjs';
 import { publicarPorBuffer } from './piezas/publicar.mjs';
@@ -165,4 +165,59 @@ test('Integración: un video de más de 180 s no va a YouTube directo (queda «o
   const r = await publicarPorBuffer({ pieza, item, mp4: MP4, huella: 'h', duracion: 195, subirVideo: async () => 'u', publicarEnBuffer: buffer([]), publicarEnYoutube: async () => { llamado = true; return { id: 'x' }; } });
   assert.equal(llamado, false);
   assert.deepEqual(r.map((a) => `${a.red}/${a.estado}`), ['youtube/omitida', 'tiktok/ok', 'twitter/ok']);
+});
+
+// ------------------------------------------------------------------ programación nativa (3/12/2026)
+
+const AHORA = new Date('2026-12-03T15:00:00Z');
+
+test('Programado: normalizarProgramacion devuelve ISO UTC y rechaza lo inválido, sin zona o pasado', () => {
+  assert.equal(normalizarProgramacion(undefined, AHORA), null);
+  assert.equal(normalizarProgramacion('', AHORA), null);
+  assert.equal(normalizarProgramacion('2026-12-05T10:00:00-03:00', AHORA), '2026-12-05T13:00:00.000Z');
+  assert.equal(normalizarProgramacion('2026-12-05T13:00:00Z', AHORA), '2026-12-05T13:00:00.000Z');
+  assert.throws(() => normalizarProgramacion('mañana a las 10', AHORA), /no es una fecha válida/);
+  assert.throws(() => normalizarProgramacion('2026-12-05T10:00:00', AHORA), /con zona/);
+  assert.throws(() => normalizarProgramacion('2026-12-02T10:00:00-03:00', AHORA), /ya pasó/);
+  assert.throws(() => normalizarProgramacion('2026-12-03T12:00:00-03:00', AHORA), /ya pasó/); // justo ahora
+  assert.equal(horaDeBalcarce('2026-12-05T13:00:00.000Z'), '05/12/2026 10:00');
+});
+
+test('Programado: la subida directa manda privacyStatus private y publishAt, y no avisa «privado» como problema', async () => {
+  const { fetchFn, pedidos } = youtubeFalso({ privacidad: 'private' });
+  const r = await crearClienteDeYoutube({ env: ENV, fetchFn }).publicarShort({ mp4: MP4, titulo: 'T', descripcion: 'D', programado: '2026-12-05T13:00:00.000Z' });
+  const cuerpo = JSON.parse(pedidos[1].body);
+  assert.equal(cuerpo.status.privacyStatus, 'private');
+  assert.equal(cuerpo.status.publishAt, '2026-12-05T13:00:00.000Z');
+  assert.equal(r.programado, '2026-12-05T13:00:00.000Z');
+  assert.match(r.aviso, /^programado para 05\/12\/2026 10:00/);
+  assert.doesNotMatch(r.aviso, /no público/);
+  // sin programar, nada cambia: público y sin publishAt
+  const normal = youtubeFalso();
+  await crearClienteDeYoutube({ env: ENV, fetchFn: normal.fetchFn }).publicarShort({ mp4: MP4, titulo: 'T', descripcion: 'D' });
+  const c2 = JSON.parse(normal.pedidos[1].body);
+  assert.equal(c2.status.privacyStatus, 'public');
+  assert.equal('publishAt' in c2.status, false);
+});
+
+test('Programado: si la subida directa falla NO cae a Buffer (queda en error con el motivo); sin YouTube directo tampoco', async () => {
+  const pedidos = [];
+  const prog = '2026-12-05T13:00:00.000Z';
+  const r = await publicarPorBuffer({
+    pieza, item: { ...item, buffer: ['youtube'] }, mp4: MP4, huella: 'h', subirVideo: async () => 'https://publico/v.mp4', publicarEnBuffer: buffer(pedidos), youtubeProgramado: prog,
+    publicarEnYoutube: async () => { throw new ErrorDeYoutube('cuota', 'YouTube: se acabó la cuota'); },
+  });
+  assert.equal(r[0].estado, 'error');
+  assert.match(r[0].error, /cuota/);
+  assert.match(r[0].error, /no se cae a Buffer/);
+  assert.deepEqual(pedidos, []);
+  const sin = await publicarPorBuffer({ pieza, item: { ...item, buffer: ['youtube'] }, mp4: MP4, huella: 'h', subirVideo: async () => 'u', publicarEnBuffer: buffer(pedidos), publicarEnYoutube: null, youtubeProgramado: prog });
+  assert.equal(sin[0].estado, 'error');
+  assert.deepEqual(pedidos, []);
+  // y cuando sale bien, le pasa la fecha al cliente directo y la anota
+  const pasadas = [];
+  const ok = await publicarPorBuffer({ pieza, item: { ...item, buffer: ['youtube'] }, mp4: MP4, huella: 'h', subirVideo: async () => 'u', publicarEnBuffer: buffer(pedidos), youtubeProgramado: prog, publicarEnYoutube: async (o) => { pasadas.push(o); return { id: 'yt9', url: 'https://www.youtube.com/shorts/yt9' }; } });
+  assert.equal(ok[0].estado, 'ok');
+  assert.equal(ok[0].programado, prog);
+  assert.equal(pasadas[0].programado, prog);
 });
