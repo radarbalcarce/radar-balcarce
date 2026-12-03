@@ -321,3 +321,17 @@ Todo sale de `panel.mjs`, `panel-pedir.mjs` y `vistas/` (más `vistas/portada.mj
   al armador dos veces en menos de 10 minutos (la hora queda en `notas.redes.despertada`). Sólo ayuda a reels, historias y placas de posteos: los posteos de siempre siguen en la vuelta de las redes. Desde el 3/12/2026 (Hernán) el reel de nota propia no tiene horario: sale a cualquier hora (`reel-nota` en
   `v3/redes/piezas-del-dia.mjs`, ventana de 24 h).
 - **Hay que desplegar sólo `sitio`.**
+
+## 35. Editar «Los datos» y «Qué falta saber», y fotos verticales en la nota (3/12/2026, Hernán)
+
+- **Datos de la nota editables.** En «Cargar una nota», «Seguir editando» y «Texto» de una nota publicada hay un bloque «Los datos y «Qué falta saber»» con Qué pasó, Quién, Dónde, Cuándo (hasta 300 letras cada uno) y «Qué falta saber»
+  (un punto por renglón, hasta 6 de 160 letras). Vienen precargados con lo que hay. Viven en `notas.ficha` (`que`, `quien`, `donde`, `cuando`, `faltaSaber`). Un pedido que no trae el campo no lo toca; **vacío saca ese renglón**
+  y, si quedan todos vacíos, el cuadro no se muestra. En una nota publicada cada cambio queda en `ficha.correcciones` (campos `dato_que`, `dato_quien`, `dato_donde`, `dato_cuando`, `falta_saber`) y se purga la caché.
+  Al guardar puntos propios se prende `faltaSaberSelectivo` (sin eso la nota no muestra «Qué falta saber»); la nota muestra hasta 6 puntos. Código: `leerDatosDeFicha` y `aplicarDatosAFicha` en `panel-pedir.mjs`, `datosBloque` en `vistas/panel.mjs`.
+- **Otros textos de la nota que el panel todavía no edita:** la línea de tiempo / cronología (`ficha.cronologia`), las cifras (`ficha.numeros`), el epígrafe y el texto alternativo de cada foto de adentro, y las etiquetas. Lo que sí se edita: título, bajada, «En dos líneas»,
+  cuerpo, sección, firma, fuente, video, gráfico, los datos y los puntos de arriba, y el crédito de las fotos.
+- **Fotos verticales en el cuerpo (sólo la página de la nota; no toca portada, reels ni redes).** Una foto es vertical si tiene `ancho` y `alto` guardados y el alto es 1,3 veces el ancho o más (3:4, 9:16); una lámina casi cuadrada o la portada no cuentan.
+  Dos o más verticales que caen en el mismo lugar (sin párrafo en medio) van **de a dos lado a lado**, cada una con su epígrafe (`.fotos-par`; si sobra una, queda sola, centrada). Una vertical sola va centrada, al 60 % de la columna y hasta 80 % del alto de la pantalla, sin recortarla.
+  **En celular (hasta 600 px) la grilla sigue de a dos** (cada foto queda de unos 170 px de ancho, bien legible, y ocupa la mitad del alto que en una columna) y la vertical sola pasa a todo el ancho. Las demás fotos, como siempre, ahora con alto máximo de 70 % de la pantalla y sin deformarse.
+  Las fotos subidas desde el panel no guardan medidas: ahí un guion chico del navegador mira la foto cuando carga, la marca como vertical y junta las seguidas (sin JavaScript queda entera, centrada y con alto contenido). `esPlaca`, `entera` y `foco` (§ 34) no cambian.
+- Pruebas: `panel-mejoras-03-12.test.mjs`. **Hay que desplegar sólo `sitio`.**

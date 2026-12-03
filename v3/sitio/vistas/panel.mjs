@@ -78,6 +78,22 @@ export const selectorDeEncuadre = (nombre, valor) => `<label for="${nombre}">Enc
 export const casillaYa = (marcada = false) => `<label class="sala"><input type="checkbox" name="ya" value="si"${marcada ? ' checked' : ''} style="width:22px;height:22px;flex:0 0 22px"> Que salga ya (no esperar a la vuelta de cada hora)</label>
 <p class="nota-chica">Pone a armar las piezas enseguida: tarda unos 15 a 30 minutos. Sólo cuenta si pedís algo para las redes; si no se puede, sale en la vuelta de la próxima hora y lo pedido queda guardado igual.</p>`;
 
+/**
+ * «Los datos» y «Qué falta saber» (3/12/2026): lo que muestran los cuadros de la nota, editable. Vacío saca el renglón; si quedan todos vacíos el cuadro no se muestra.
+ * `v`: { datoQue, datoQuien, datoDonde, datoCuando, faltaSaber (un punto por renglón) }. Lo usan «Cargar una nota», «Seguir editando» y la edición de una nota publicada.
+ */
+export function datosBloque(v = {}) {
+  const lleno = !!(v.datoQue || v.datoQuien || v.datoDonde || v.datoCuando || String(v.faltaSaber || '').trim());
+  const campo = (id, nombre, rotulo, valor) => `<label for="${id}">${rotulo}</label><input type="text" id="${id}" name="${nombre}" value="${esc(valor ?? '')}" maxlength="300">`;
+  return `<details class="caja" id="datos-nota"${lleno ? ' open' : ''}><summary>Los datos y «Qué falta saber» (opcional)</summary>
+<p class="nota-chica">Son los cuadros «Los datos» y «Qué falta saber» de la nota. Dejá vacío lo que no quieras mostrar; si vaciás todo, el cuadro no sale.</p>
+${campo('ficha_que', 'ficha_que', 'Qué pasó', v.datoQue)}
+${campo('ficha_quien', 'ficha_quien', 'Quién', v.datoQuien)}
+${campo('ficha_donde', 'ficha_donde', 'Dónde', v.datoDonde)}
+${campo('ficha_cuando', 'ficha_cuando', 'Cuándo', v.datoCuando)}
+<label for="ficha_falta">Qué falta saber: un punto por renglón (hasta 6, de 160 letras cada uno)</label><textarea id="ficha_falta" name="ficha_falta">${esc(v.faltaSaber ?? '')}</textarea></details>`;
+}
+
 /** «Gráfico propio» (opcional, sin IA): se abre solo si ya hay algo escrito. Las filas, una por línea: «Etiqueta: valor». Lo usan «Cargar una nota» y la edición de una nota publicada. */
 export function graficoBloque(v) {
   const lleno = !!(v.graficoTitulo || v.graficoUnidad || v.graficoFuente || String(v.graficoFilas || '').trim());
@@ -265,6 +281,9 @@ export const MENSAJES_ERROR = {
   'muchas-fotos-reel': 'Un reel lleva 5 fotos como mucho.',
   'titulo-puntos': 'El título tiene que estar entero: no puede terminar en «…» ni en puntos suspensivos.',
   'bajada-vacia': 'Falta la bajada (hasta 600 letras).',
+  'dato-largo': 'Cada dato de «Los datos» (qué, quién, dónde, cuándo) puede tener como mucho 300 letras.',
+  'falta-puntos': '«Qué falta saber» admite hasta 6 puntos (uno por renglón).',
+  'falta-largo': 'Cada punto de «Qué falta saber» puede tener como mucho 160 letras.',
   'dos-lineas': 'El resumen «En dos líneas» puede tener como mucho 400 letras.',
   'redes-sin-formato': 'Elegiste que salga en redes pero no marcaste ningún formato (posteo, historia o reel). Marcá uno, o elegí «Sólo el sitio».',
   'pocos-parrafos': 'La nota necesita al menos 3 párrafos (dejá una línea en blanco entre uno y otro).',
@@ -358,6 +377,7 @@ ${nota.fuentesTotal > 1 ? `<p class="nota-chica">Esta nota tiene ${esc(String(no
 <label for="video">Video de YouTube propio (opcional): pegá la dirección</label><input type="text" id="video" name="video" value="${esc(nota.video ?? '')}" maxlength="200" inputmode="url">
 <label for="video_titulo">Título del video (opcional)</label><input type="text" id="video_titulo" name="video_titulo" value="${esc(nota.videoTitulo ?? '')}" maxlength="120">
 <p class="nota-chica">Sólo videos del canal de Radar o de Se hace. Se guarda nada más que el código del video; sale después del primer párrafo.</p>
+${datosBloque(nota.datosValores ?? {})}
 ${graficoBloque(nota.graficoValores ?? {})}
 <button type="submit">Guardar el texto</button>
 <p class="nota-chica">La dirección de la nota no cambia aunque cambies el título. Lo que había queda anotado.</p>

@@ -492,3 +492,113 @@ test('que salga ya al crear la nota: se despierta una vez al publicar, con lo pe
   assert.equal(redes.despertada, AHORA.toISOString());
   assert.ok((await (await t.ir(r.headers.get('location'), { cookie: s.cookie })).text()).includes('Listo: se está armando'));
 });
+
+// ------------------------------------------------------------------------------------------------------------ 6. «Los datos» y «Qué falta saber» editables
+
+const FICHA_DATOS = JSON.stringify({ que: 'Choque en la esquina', quien: 'Dos autos', donde: '11 y 34', cuando: 'Anoche', faltaSaber: ['Si hubo heridos'], faltaSaberSelectivo: true });
+
+test('datos de la nota en una nota publicada: precargados, se guardan, quedan anotados, vacío saca el renglón y el cuadro, sin el campo no se toca', async () => {
+  const t = montar();
+  insertarNota(t.sqlite, { ficha: FICHA_DATOS });
+  const s = await t.sesion();
+  const h = await (await t.ir(NOTA, { cookie: s.cookie })).text();
+  assert.match(h, /name="ficha_que" value="Choque en la esquina"/);
+  assert.match(h, /name="ficha_donde" value="11 y 34"/);
+  assert.match(h, /id="ficha_falta" name="ficha_falta">Si hubo heridos<\/textarea>/);
+  // Sin los campos: no se toca nada.
+  let r = await t.post(`${NOTA}/texto`, s, TEXTO());
+  assert.equal(JSON.parse(t.fila().ficha).que, 'Choque en la esquina');
+  // Cambiar un dato y los puntos.
+  r = await t.post(`${NOTA}/texto`, s, { ...TEXTO(), ficha_que: 'Choque sin heridos', ficha_quien: 'Dos autos', ficha_donde: '11 y 34', ficha_cuando: 'Anoche', ficha_falta: 'Daños en un auto\r\n\r\n  Qué pasó con el conductor  \n' });
+  assert.equal(r.headers.get('location'), `${NOTA}?ok=texto`);
+  const f = JSON.parse(t.fila().ficha);
+  assert.equal(f.que, 'Choque sin heridos');
+  assert.deepEqual(f.faltaSaber, ['Daños en un auto', 'Qué pasó con el conductor']);
+  assert.equal(f.faltaSaberSelectivo, true);
+  assert.deepEqual(f.correcciones.map((c) => [c.campo, c.antes, c.despues]), [['dato_que', 'Choque en la esquina', 'Choque sin heridos'], ['falta_saber', 'Si hubo heridos', 'Daños en un auto\nQué pasó con el conductor']]);
+  assert.ok(t.cache.borradas.length > 0, 'se purga la caché');
+  const pagina = await (await t.ir(`/nota/se-inauguro-la-nueva-sala-del-hospital-abc1234`)).text();
+  assert.match(pagina, /<dd>Choque sin heridos<\/dd>/);
+  assert.match(pagina, /<li>Qué pasó con el conductor<\/li>/);
+  // Todo vacío: se quitan los renglones y los cuadros no se muestran.
+  r = await t.post(`${NOTA}/texto`, s, { ...TEXTO(), ficha_que: '', ficha_quien: ' ', ficha_donde: '', ficha_cuando: '', ficha_falta: '' });
+  assert.equal(r.headers.get('location'), `${NOTA}?ok=texto`);
+  const v = JSON.parse(t.fila().ficha);
+  assert.equal(v.que, undefined);
+  assert.deepEqual(v.faltaSaber, []);
+  const vacia = await (await t.ir(`/nota/se-inauguro-la-nueva-sala-del-hospital-abc1234`)).text();
+  assert.ok(!vacia.includes('id="los-datos"') && !vacia.includes('id="que-falta-saber"'));
+  // Límites: más de 6 puntos, un punto de más de 160 letras, un dato de más de 300.
+  for (const [campos, error] of [[{ ficha_falta: 'a\nb\nc\nd\ne\nf\ng' }, 'falta-puntos'], [{ ficha_falta: 'x'.repeat(161) }, 'falta-largo'], [{ ficha_que: 'x'.repeat(301) }, 'dato-largo']]) {
+    r = await t.post(`${NOTA}/texto`, s, { ...TEXTO(), ...campos });
+    assert.equal(r.headers.get('location'), `${NOTA}?error=${error}`);
+  }
+  r = await t.post(`${NOTA}/texto`, s, { ...TEXTO(), ficha_falta: 'a\nb\nc\nd\ne\nf' });
+  assert.equal(JSON.parse(t.fila().ficha).faltaSaber.length, 6, 'seis puntos entran');
+});
+
+test('datos de la nota en un borrador: se piden al crear, se precargan al seguir editando y se cambian', async () => {
+  const t = montar();
+  const s = await t.sesion();
+  const id = idDe(await t.post('/panel/pedir', s, NOTA_OK({ ficha_que: 'Inauguración', ficha_cuando: 'El lunes', ficha_falta: 'Cuánto costó\nQuién pagó' })));
+  let f = JSON.parse(t.fila(id).ficha);
+  assert.equal(f.que, 'Inauguración');
+  assert.equal(f.quien, undefined);
+  assert.deepEqual(f.faltaSaber, ['Cuánto costó', 'Quién pagó']);
+  const editar = await (await t.ir(`/panel/borrador/${id}/editar`, { cookie: s.cookie })).text();
+  assert.match(editar, /name="ficha_que" value="Inauguración"/);
+  assert.match(editar, /id="ficha_falta" name="ficha_falta">Cuánto costó\nQuién pagó<\/textarea>/);
+  await t.post(`/panel/borrador/${id}/editar`, s, NOTA_OK({ ficha_que: 'Otra cosa', ficha_cuando: '', ficha_falta: 'Un solo punto' }));
+  f = JSON.parse(t.fila(id).ficha);
+  assert.equal(f.que, 'Otra cosa');
+  assert.equal(f.cuando, undefined);
+  assert.deepEqual(f.faltaSaber, ['Un solo punto']);
+  const mal = await t.post(`/panel/borrador/${id}/editar`, s, NOTA_OK({ ficha_falta: 'a\nb\nc\nd\ne\nf\ng' }));
+  assert.match(await mal.text(), /hasta 6 puntos/);
+  assert.deepEqual(JSON.parse(t.fila(id).ficha).faltaSaber, ['Un solo punto']);
+});
+
+// ------------------------------------------------------------------------------------------------------------ 7. Fotos verticales en el cuerpo
+
+test('fotos del cuerpo: dos o más verticales juntas van de a dos en una grilla; una sola vertical queda centrada y más grande; las horizontales como siempre', async () => {
+  const { figurasAgrupadas, esVertical } = await import('./vistas/nota.mjs');
+  const V = (n) => ({ url: `https://radarbalcarce.com/fotos-notas/v${n}.jpg`, alt: `v${n}`, leyenda: `Epígrafe ${n}`, ancho: 720, alto: 1280 });
+  const H = { url: 'https://radarbalcarce.com/fotos-notas/h.jpg', alt: 'h', ancho: 1200, alto: 800 };
+  assert.equal(esVertical(V(1)), true);
+  assert.equal(esVertical(H), false);
+  assert.equal(esVertical({ ancho: 1200, alto: 1490 }), false, 'una lámina casi cuadrada no es una foto vertical');
+  assert.equal(esVertical({ url: 'x' }), false, 'sin medidas no se sabe: lo resuelve el navegador');
+  assert.equal(esVertical({ ...V(1), principal: true }), false, 'la portada no se toca');
+  const dos = figurasAgrupadas([V(1), V(2)]);
+  assert.equal(dos.length, 1);
+  assert.match(dos[0], /^<div class="fotos-par"><figure class="vert">.*Epígrafe 1.*<\/figure><figure class="vert">.*Epígrafe 2.*<\/figure><\/div>$/);
+  const sola = figurasAgrupadas([V(1)]);
+  assert.match(sola[0], /^<figure class="vert">/);
+  assert.ok(!sola[0].includes('fotos-par'));
+  const mezcla = figurasAgrupadas([H, V(1), V(2), V(3), H]);
+  assert.equal(mezcla.length, 3);
+  assert.match(mezcla[0], /^<figure><img/);
+  assert.equal((mezcla[1].match(/<figure class="vert">/g) || []).length, 3, 'tres seguidas: una grilla de dos columnas, la última sola al medio');
+  assert.match(mezcla[2], /^<figure><img/);
+  // En la página: las dos verticales caen en el mismo lugar y salen juntas; con medidas no hace falta el guion del navegador.
+  const t = montar();
+  insertarNota(t.sqlite, { id: 'vert123' });
+  t.sqlite.prepare('INSERT INTO sitio_notas (id, slug, publicada_en, origen, extra) VALUES (?, ?, ?, ?, ?)').run('vert123', 'choque', '2026-11-02T20:00:00.000Z', 'redaccion', JSON.stringify({ fotosEnCuerpo: [{ ...V(1), despuesDe: 1 }, { ...V(2), despuesDe: 1 }] }));
+  const h = await (await t.ir('/nota/choque-vert123')).text();
+  assert.equal((h.match(/<div class="fotos-par">/g) || []).length, 1);
+  assert.ok(!h.includes('GUION') && !h.includes("querySelector('article .cuerpo')"), 'con medidas guardadas no se agrega el guion');
+  // Sin medidas: sale el guion que las detecta en el navegador.
+  t.sqlite.prepare('UPDATE sitio_notas SET extra = ? WHERE id = ?').run(JSON.stringify({ fotosEnCuerpo: [{ url: V(1).url, despuesDe: 1 }, { url: V(2).url, despuesDe: 1 }] }), 'vert123');
+  const sin = await (await t.ir('/nota/choque-vert123?x=1')).text();
+  assert.ok(sin.includes("querySelector('article .cuerpo')") && !sin.includes('fotos-par">'));
+});
+
+test('el CSS de las fotos del cuerpo: vertical sola al 60 % (100 % en celular), grilla de dos columnas, alto contenido', async () => {
+  const { ESTILOS } = await import('./vistas/base.mjs');
+  const css = String(ESTILOS);
+  assert.match(css, /\.cuerpo figure\.vert\{width:60%/);
+  assert.match(css, /\.cuerpo figure\.vert img\{max-height:80vh/);
+  assert.match(css, /\.fotos-par\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css, /@media \(max-width:600px\)\{\.cuerpo figure\.vert\{width:100%\}/);
+  assert.match(css, /object-fit:contain/);
+});

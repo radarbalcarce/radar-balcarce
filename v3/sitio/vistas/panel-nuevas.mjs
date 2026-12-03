@@ -1,7 +1,7 @@
 // Las pantallas nuevas del panel (etapas 2, 4 y 5 del plan): «Redes de hoy», «Estado» y «Cargar una nota» (formulario, vista previa de un borrador).
 // Mismas reglas que vistas/panel.mjs: HTML armado en el servidor, todo lo que viene de la base o del formulario pasa por `esc`, botones de 44 px, nada de afuera.
 import { esc, SECCIONES, fechaCorta } from '../util.mjs';
-import { marco, aviso, opciones, fotoMostrable, badge, DESTINOS_DEL_REEL, campoDeFotos, casillaDePlaca, selectorDeEncuadre, graficoBloque, casillaYa } from './panel.mjs';
+import { marco, aviso, opciones, fotoMostrable, badge, DESTINOS_DEL_REEL, campoDeFotos, casillaDePlaca, selectorDeEncuadre, graficoBloque, datosBloque, casillaYa } from './panel.mjs';
 import { nombreDeRed } from '../panel-redes.mjs';
 import { REGLAS_PIEZAS } from '../../redes/piezas-plan.mjs';
 import { graficoHtml } from './grafico-nota.mjs';
@@ -148,6 +148,7 @@ function formulario({ csrf, accion, valores, borrador = null }) {
 <label for="video">Video de YouTube propio (opcional): pegá la dirección</label><input type="text" id="video" name="video" value="${esc(v.video)}" maxlength="200" inputmode="url">
 <label for="video_titulo">Título del video (opcional)</label><input type="text" id="video_titulo" name="video_titulo" value="${esc(v.videoTitulo)}" maxlength="120">
 <p class="nota-chica">Sólo videos del canal de Radar o de Se hace. Se guarda nada más que el código del video; sale después del primer párrafo.</p>
+${datosBloque(v)}
 ${graficoBloque(v)}
 ${redesBloque(v.redes ?? VALORES_REDES_VACIOS)}
 <label class="sala"><input type="checkbox" name="pide_criterio" value="si"${v.pideCriterio ? ' checked' : ''} ${CASILLA}> Pasarla por el criterio de Radar (IA)</label>
@@ -160,7 +161,7 @@ ${redesBloque(v.redes ?? VALORES_REDES_VACIOS)}
 <p class="nota-chica">Se guarda como borrador: no se ve en el sitio, ni en el mapa del sitio, ni sale a las redes hasta que toques «Publicar».</p></form>`;
 }
 
-export const VALORES_VACIOS = Object.freeze({ titulo: '', bajada: '', enDosLineas: '', redes: VALORES_REDES_VACIOS, seccion: 'Balcarce', cuerpo: '', firma: 'Hernán Accomo', fuenteMedio: '', fuenteUrl: '', video: '', videoTitulo: '', pideCriterio: false, graficoTipo: 'barras', graficoTitulo: '', graficoUnidad: '', graficoFuente: '', graficoFilas: '' });
+export const VALORES_VACIOS = Object.freeze({ titulo: '', bajada: '', enDosLineas: '', redes: VALORES_REDES_VACIOS, seccion: 'Balcarce', cuerpo: '', firma: 'Hernán Accomo', fuenteMedio: '', fuenteUrl: '', video: '', videoTitulo: '', pideCriterio: false, datoQue: '', datoQuien: '', datoDonde: '', datoCuando: '', faltaSaber: '', graficoTipo: 'barras', graficoTitulo: '', graficoUnidad: '', graficoFuente: '', graficoFilas: '' });
 
 /** GET /panel/pedir (y el mismo formulario con error): nota nueva. `borradores`: los que quedaron a medias. */
 export function paginaPedir({ csrf, rol = 'dueno', valores = VALORES_VACIOS, error = null, ok = null, borradores = [] }) {
@@ -259,7 +260,7 @@ ${fotos}`;
 
 /** Seguir editando un borrador: el mismo formulario, con lo ya escrito. */
 export function paginaEditarBorrador({ b, valores = null, csrf, rol = 'dueno', error = null }) {
-  const v = valores ?? { titulo: b.titulo, bajada: b.bajada, enDosLineas: b.enDosLineas && b.enDosLineas !== b.bajada ? b.enDosLineas : '', redes: valoresDeRedes(b.pedidoRedes), seccion: b.seccion, cuerpo: b.parrafos.join('\n\n'), firma: b.firma, fuenteMedio: b.fuenteMedio, fuenteUrl: b.fuenteUrl, video: b.video, videoTitulo: b.videoTitulo, pideCriterio: b.pideCriterio, ...valoresDeGrafico(b.grafico) };
+  const v = valores ?? { titulo: b.titulo, bajada: b.bajada, enDosLineas: b.enDosLineas && b.enDosLineas !== b.bajada ? b.enDosLineas : '', redes: valoresDeRedes(b.pedidoRedes), seccion: b.seccion, cuerpo: b.parrafos.join('\n\n'), firma: b.firma, fuenteMedio: b.fuenteMedio, fuenteUrl: b.fuenteUrl, video: b.video, videoTitulo: b.videoTitulo, pideCriterio: b.pideCriterio, ...b.datosValores, ...valoresDeGrafico(b.grafico) };
   const cuerpo = `<p><a href="/panel/borrador/${encodeURIComponent(b.id)}">← Volver a la vista previa</a></p>
 <h1>Seguir editando</h1>
 ${aviso(null, error)}

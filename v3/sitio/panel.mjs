@@ -5,7 +5,7 @@
 import { BASE, SECCIONES, slugDe, jsonONull, parrafosDe, ranuraDe } from './util.mjs';
 import { paginaSinSesion, paginaEntrar, paginaEnlaceVencido, paginaPanelError, paginaLista, paginaNota, paginaReel, DESTINOS_DEL_REEL } from './vistas/panel.mjs';
 import { paginaRedesDeHoy, paginaEstado, paginaPedir, paginaBorrador, paginaEditarBorrador, paginaCrudo } from './vistas/panel-nuevas.mjs';
-import { valoresDeGrafico } from './panel-pedir.mjs';
+import { valoresDeGrafico, leerDatosDeFicha, aplicarDatosAFicha, valoresDeDatos } from './panel-pedir.mjs';
 import { normalizarGrafico } from '../nucleo/redactar/grafico.mjs';
 import { despertar } from '../redes/disparar-acciones.mjs';
 import { validarCrudo, armarNotaDesdeCrudo } from './panel-crudo.mjs';
@@ -188,6 +188,7 @@ function notaParaVer(f) {
   const extra = objeto(analizar(f.s_extra, {}));
   const grafico = normalizarGrafico(objeto(analizar(f.ficha, {})).grafico).grafico ?? null;
   return {
+    datosValores: valoresDeDatos(objeto(analizar(f.ficha, {}))),
     enDosLineas: f.en_dos_lineas && f.en_dos_lineas !== f.bajada ? f.en_dos_lineas : '',
     fuenteMedio: String(fuentes[0]?.medio ?? ''), fuenteUrl: String(fuentes[0]?.url ?? ''), fuentesTotal: fuentes.length,
     video: String(extra.video?.youtube ?? ''), videoTitulo: String(extra.video?.titulo ?? ''), graficoValores: valoresDeGrafico(grafico),
@@ -326,6 +327,9 @@ async function cambiarTexto(env, f, form, ahora, ctx = CTX_DUENO) {
     if (rc.error) return { error: rc.error };
     comp = rc.datos;
   }
+  // «Los datos» y «Qué falta saber» (3/12/2026): cada campo sólo se toca si el formulario lo trae.
+  const dFicha = leerDatosDeFicha(form);
+  if (dFicha.error) return { error: dFicha.error };
   const antesCuerpo = parrafosDe(f.cuerpo);
   const cambios = [];
   const base = objeto(analizar(f.ficha, {}));
@@ -361,6 +365,7 @@ async function cambiarTexto(env, f, form, ahora, ctx = CTX_DUENO) {
       if (comp.grafico) base.grafico = comp.grafico; else delete base.grafico;
     }
   }
+  cambios.push(...aplicarDatosAFicha(base, dFicha.datos));
   if (titulo !== (f.titulo ?? '')) cambios.push({ campo: 'titulo', antes: f.titulo ?? '', despues: titulo });
   if (bajada !== (f.bajada ?? '')) cambios.push({ campo: 'bajada', antes: f.bajada ?? '', despues: bajada });
   if (JSON.stringify(parrafos) !== JSON.stringify(antesCuerpo)) cambios.push({ campo: 'cuerpo', antes: antesCuerpo.join('\n\n'), despues: parrafos.join('\n\n') });

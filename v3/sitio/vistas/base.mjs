@@ -65,6 +65,14 @@ p.meta{margin:0 0 16px;font-size:14px}
 figure{margin:0 0 18px}
 figure img{display:block;width:auto;max-width:100%;height:auto;max-height:50vh;margin:0 auto}
 figcaption{margin-top:4px;font-size:13px;color:var(--suave)}
+.cuerpo figure img{max-height:70vh;object-fit:contain}
+.cuerpo figure.vert{width:60%;margin-left:auto;margin-right:auto}
+.cuerpo figure.vert img{max-height:80vh;width:auto;max-width:100%}
+.fotos-par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 18px;align-items:start}
+.fotos-par figure,.cuerpo .fotos-par figure.vert{width:auto;margin:0}
+.fotos-par figure img{width:100%;height:auto;max-height:none;aspect-ratio:auto}
+.fotos-par figure:last-child:nth-child(odd){grid-column:1/-1;width:60%;justify-self:center}
+@media (max-width:600px){.cuerpo figure.vert{width:100%}.fotos-par{gap:8px}.fotos-par figure:last-child:nth-child(odd){width:100%}.fotos-par figcaption{font-size:12px}}
 .graf-acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .graf-acciones a,.graf-acciones button{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 14px;border:1.5px solid var(--tinta);border-radius:17px;background:var(--papel);color:var(--tinta);-webkit-text-fill-color:var(--tinta);font:700 13px var(--sans);cursor:pointer;text-decoration:none}
 .cuerpo .graf-acciones a{text-decoration:none}

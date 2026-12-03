@@ -98,11 +98,75 @@ export function revisarComplementos(v, titulo) {
   return { datos: { firma: v.firma, fuentes: fuente ? [fuente] : [], video, grafico } };
 }
 
+/**
+ * «Los datos» (Qué / Quién / Dónde / Cuándo) y «Qué falta saber» de la nota (3/12/2026): se editan desde el panel y viven en la ficha (`notas.ficha`: que, quien, donde, cuando, faltaSaber).
+ * Cada campo sólo se toca si el formulario lo trae; vacío = se quita ese renglón. «Qué falta saber»: un punto por renglón, hasta 6 de 160 letras.
+ */
+export const MAX_DATO = 300;
+export const MAX_FALTA_PUNTOS = 6;
+export const MAX_FALTA_LETRAS = 160;
+const CAMPOS_DE_DATOS = [['que', 'ficha_que', 'datoQue'], ['quien', 'ficha_quien', 'datoQuien'], ['donde', 'ficha_donde', 'datoDonde'], ['cuando', 'ficha_cuando', 'datoCuando']];
+
+/** Los puntos de «Qué falta saber» que se ven en la nota (sólo salen en las notas con `faltaSaberSelectivo`; hasta 6). Lo que se precarga en el formulario. */
+export const faltaVisible = (ficha) => (ficha?.faltaSaberSelectivo && Array.isArray(ficha.faltaSaber) ? ficha.faltaSaber : []).filter((x) => typeof x === 'string' && x.trim()).slice(0, MAX_FALTA_PUNTOS);
+
+/** Los valores del formulario a partir de una ficha (para precargar). */
+export function valoresDeDatos(ficha) {
+  const f = ficha && typeof ficha === 'object' ? ficha : {};
+  return { datoQue: String(f.que ?? ''), datoQuien: String(f.quien ?? ''), datoDonde: String(f.donde ?? ''), datoCuando: String(f.cuando ?? ''), faltaSaber: faltaVisible(f).join('\n') };
+}
+
+/** Lee esos campos. Devuelve { valores (para volver a dibujar), datos (sólo lo que el formulario trajo) } o además { error }. */
+export function leerDatosDeFicha(form) {
+  const valores = {};
+  const datos = {};
+  let error = null;
+  for (const [clave, campo, valor] of CAMPOS_DE_DATOS) {
+    const crudo = form.get(campo);
+    valores[valor] = crudo === null ? '' : unaLinea(crudo);
+    if (crudo !== null) { datos[clave] = valores[valor]; if (valores[valor].length > MAX_DATO) error ??= 'dato-largo'; }
+  }
+  const falta = form.get('ficha_falta');
+  const puntos = falta === null ? [] : limpio(falta).split('\n').map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  valores.faltaSaber = puntos.join('\n');
+  if (falta !== null) {
+    datos.faltaSaber = puntos;
+    if (puntos.length > MAX_FALTA_PUNTOS) error ??= 'falta-puntos';
+    else if (puntos.some((x) => x.length > MAX_FALTA_LETRAS)) error ??= 'falta-largo';
+  }
+  return error ? { error, valores, datos } : { valores, datos };
+}
+
+/**
+ * Pone esos datos en la ficha (la muta). Devuelve los cambios [{ campo, antes, despues }] para `ficha.correcciones` (campos dato_que, dato_quien, dato_donde, dato_cuando, falta_saber).
+ * Vacío saca el renglón; si quedan todos vacíos, el cuadro no se muestra. Los puntos de «Qué falta saber» activan `faltaSaberSelectivo` (si no, la nota no los muestra).
+ */
+export function aplicarDatosAFicha(ficha, datos) {
+  const cambios = [];
+  for (const [clave] of CAMPOS_DE_DATOS) {
+    if (!(clave in datos)) continue;
+    const antes = String(ficha[clave] ?? '').trim();
+    if (datos[clave] === antes) continue;
+    cambios.push({ campo: `dato_${clave}`, antes, despues: datos[clave] });
+    if (datos[clave]) ficha[clave] = datos[clave]; else delete ficha[clave];
+  }
+  if ('faltaSaber' in datos) {
+    const antes = faltaVisible(ficha);
+    if (JSON.stringify(antes) !== JSON.stringify(datos.faltaSaber)) {
+      cambios.push({ campo: 'falta_saber', antes: antes.join('\n'), despues: datos.faltaSaber.join('\n') });
+      if (datos.faltaSaber.length) { ficha.faltaSaber = datos.faltaSaber; ficha.faltaSaberSelectivo = true; } else { ficha.faltaSaber = []; }
+    }
+  }
+  return cambios;
+}
+
 export function validarNota(form, { minParrafos = MIN_PARRAFOS } = {}) {
   const v = {
     titulo: unaLinea(form.get('titulo')), bajada: unaLinea(form.get('bajada')), enDosLineas: unaLinea(form.get('en_dos_lineas')), seccion: String(form.get('seccion') ?? ''), cuerpo: limpio(form.get('cuerpo')),
     pideCriterio: String(form.get('pide_criterio') ?? '') === 'si', ...leerComplementos(form),
   };
+  const dFicha = leerDatosDeFicha(form);
+  Object.assign(v, dFicha.valores);
   const error = (e) => ({ error: e, valores: v });
   if (v.titulo.length < 3 || v.titulo.length > 300) return error('titulo');
   if (/(…|\.{2,})\s*$/.test(v.titulo)) return error('titulo-puntos');
@@ -115,8 +179,9 @@ export function validarNota(form, { minParrafos = MIN_PARRAFOS } = {}) {
   if (parrafos.length < minParrafos) return error('pocos-parrafos');
   const c = revisarComplementos(v, v.titulo);
   if (c.error) return error(c.error);
+  if (dFicha.error) return error(dFicha.error);
   const { firma, fuentes, video, grafico } = c.datos;
-  return { datos: { titulo: v.titulo, bajada: v.bajada, enDosLineas: form.get('en_dos_lineas') === null ? null : v.enDosLineas, seccion: v.seccion, parrafos, firma, fuentes, video, pideCriterio: v.pideCriterio, grafico }, valores: v };
+  return { datos: { fichaDatos: dFicha.datos, titulo: v.titulo, bajada: v.bajada, enDosLineas: form.get('en_dos_lineas') === null ? null : v.enDosLineas, seccion: v.seccion, parrafos, firma, fuentes, video, pideCriterio: v.pideCriterio, grafico }, valores: v };
 }
 
 /** Cuántas fotos puede llevar el reel de una nota (hasta 5 desde el 25/11/2026, Hernán; lo mismo que v3/redes/piezas/variables.mjs NOTA_PROPIA.fotosMax). */
@@ -198,6 +263,7 @@ export function borradorParaVer(f) {
     pedidoRedes: pedidoGuardado(f.redes),
     enDosLineas: f.en_dos_lineas || '',
     ficha: { que: ficha.que ?? '', quien: ficha.quien ?? '', donde: ficha.donde ?? '', cuando: ficha.cuando ?? '', numeros: Array.isArray(ficha.numeros) ? ficha.numeros : [], faltaSaber: Array.isArray(ficha.faltaSaber) ? ficha.faltaSaber : [] },
+    datosValores: valoresDeDatos(ficha),
     crudo: ficha.crudo && typeof ficha.crudo === 'object' ? ficha.crudo : null,
   };
 }
@@ -230,6 +296,7 @@ export async function crearBorrador(env, form, { por, ahora, subirFotos, pedidoR
   const { datos } = v;
   const ficha = { pideCriterio: datos.pideCriterio, carga: { por, cuando: ahora.toISOString() } };
   if (datos.grafico) ficha.grafico = datos.grafico;
+  aplicarDatosAFicha(ficha, datos.fichaDatos);
   const id = await insertarBorrador(env, { datos, ficha, dosLineas: datos.enDosLineas || datos.bajada, verificacion: { oracionesQuitadas: [], reescrita: false, propia: true, panel: true }, pedidos: 0, pedidoPanel: pedidoRedes }, { ahora });
   let fotos = null;
   const elegidas = fotosDelFormulario(form);
@@ -251,6 +318,7 @@ export async function guardarBorrador(env, f, form, { por, ahora, pedidoRedes })
   // Editar y guardar es revisar: levanta el freno de «la verificación marcó algo» (la persona vio el texto y lo dejó como quiso).
   if (ficha.crudo?.verificacion?.marcadas?.length && !ficha.crudo.aceptada) ficha.crudo = { ...ficha.crudo, aceptada: { por, cuando: ahora.toISOString(), como: 'edicion' } };
   if (datos.grafico) ficha.grafico = datos.grafico; else delete ficha.grafico;
+  aplicarDatosAFicha(ficha, datos.fichaDatos);
   ficha.editada = { por, cuando: ahora.toISOString() };
   // El slug (dirección) se fija a gusto mientras es borrador: sigue al título.
   const slug = slugDeNota(datos.titulo);

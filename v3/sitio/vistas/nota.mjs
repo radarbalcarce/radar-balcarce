@@ -65,12 +65,15 @@ export function bloquesDeFicha(ficha, { conLineaDeTiempo = false, seccion = 'Bal
   }
   // La fuente al lado de cada cifra no se muestra (Hernán, 3/11: «no aporta»; las fuentes siguen en «Fuentes (N)»). «Qué falta saber»
   // sale sólo en las notas escritas con la regla de «sólo cuando aporta» (`faltaSaberSelectivo`, 3/11) y si la IA dejó algo.
-  const falta = ficha.faltaSaberSelectivo ? (Array.isArray(ficha.faltaSaber) ? ficha.faltaSaber : []).filter(lleno).slice(0, 3) : [];
+  const falta = ficha.faltaSaberSelectivo ? (Array.isArray(ficha.faltaSaber) ? ficha.faltaSaber : []).filter(lleno).slice(0, 6) : [];
   if (falta.length) {
     partes.push(`<section class="bloque" id="que-falta-saber"><h2>Qué falta saber</h2><ul>${falta.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>`);
   }
   return partes.join('\n');
 }
+
+/** ¿Es una foto vertical? Sólo si se guardaron las medidas (ancho y alto) y es retrato de verdad (alto de 1,3 veces el ancho o más: 3:4, 9:16; una lámina casi cuadrada no cuenta). Sin medidas no se sabe: lo resuelve el guion de abajo en el navegador (3/12/2026). */
+export const esVertical = (f) => !f?.grafico && !f?.principal && Number(f?.ancho) > 0 && Number(f?.alto) >= Number(f.ancho) * 1.3;
 
 function figura(f) {
   const url = urlSegura(f.url);
@@ -81,8 +84,29 @@ function figura(f) {
   const carga = f.principal ? 'fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"';
   // Un gráfico (grafico: true) trae sus botones: bajarlo y compartirlo (el de compartir sólo se muestra si el aparato sabe compartir archivos: lo prende el guion de base.mjs).
   const acciones = f.grafico ? `<div class="graf-acciones"><a class="graf-bajar" href="${esc(url)}" download="radar-balcarce-${esc(String(url).split('/').pop().split('?')[0] || 'grafico.png')}">Descargar gráfico</a><button type="button" class="graf-compartir" data-url="${esc(url)}" data-titulo="${esc(f.alt || 'Gráfico de Radar Balcarce')}" hidden>Compartir gráfico</button></div>` : '';
-  return `<figure><img src="${esc(url)}" alt="${esc(f.alt || '')}"${medidas} ${carga}>${leyenda ? `<figcaption>${esc(leyenda)}</figcaption>` : ''}${acciones}</figure>`;
+  return `<figure${esVertical(f) ? ' class="vert"' : ''}><img src="${esc(url)}" alt="${esc(f.alt || '')}"${medidas} ${carga}>${leyenda ? `<figcaption>${esc(leyenda)}</figcaption>` : ''}${acciones}</figure>`;
 }
+
+/**
+ * Las fotos que caen en el mismo lugar del cuerpo (sin un párrafo en medio): dos o más verticales seguidas van de a dos lado a lado en una grilla (`.fotos-par`, cada una con su epígrafe);
+ * una vertical sola queda más grande y centrada (CSS de `figure.vert`); las horizontales, como siempre. Devuelve una lista de textos HTML.
+ */
+export function figurasAgrupadas(lista) {
+  const items = lista.map((f) => ({ html: figura(f), vertical: esVertical(f) })).filter((x) => x.html);
+  const salida = [];
+  for (let i = 0; i < items.length;) {
+    if (!items[i].vertical) { salida.push(items[i++].html); continue; }
+    let j = i;
+    while (j < items.length && items[j].vertical) j += 1;
+    const tira = items.slice(i, j);
+    salida.push(tira.length >= 2 ? `<div class="fotos-par">${tira.map((x) => x.html).join('')}</div>` : tira[0].html);
+    i = j;
+  }
+  return salida;
+}
+
+// Fotos sin medidas guardadas (las que sube el panel): cuando cargan, las que resultan verticales se marcan y las seguidas se juntan de a dos. Sin JavaScript queda la foto entera, centrada y con alto contenido.
+const GUION_FOTOS = "(function(){var c=document.querySelector('article .cuerpo');if(!c)return;function mar(i){if(i.naturalHeight>=i.naturalWidth*1.3&&i.parentNode.tagName==='FIGURE'&&!i.parentNode.classList.contains('vert')){i.parentNode.classList.add('vert');juntar()}}function juntar(){var h=c.children,k=0;while(k<h.length){if(h[k].tagName==='FIGURE'&&h[k].classList.contains('vert')){var j=k,t=[];while(j<h.length&&h[j].tagName==='FIGURE'&&h[j].classList.contains('vert')){t.push(h[j]);j++}if(t.length>1){var d=document.createElement('div');d.className='fotos-par';c.insertBefore(d,t[0]);t.forEach(function(x){d.appendChild(x)});k=Array.prototype.indexOf.call(h,d)+1;continue}}k++}}c.querySelectorAll('figure>img[loading]').forEach(function(i){if(i.hasAttribute('width'))return;if(i.complete)mar(i);else i.addEventListener('load',function(){mar(i)})})})()";
 
 /** Las fotos de una nota además de la de portada (nota.fotos, si es una lista), sin repetir la de portada y sólo con dirección válida. */
 export function fotosExtra(n) {
@@ -141,7 +165,7 @@ function cuerpoHtml(n, parrafos, contexto, { conGrafico = false } = {}) {
   const sinAnuncio = n.seccion === 'Policiales';
   const salida = [];
   const video = videoDeNota(n);
-  const colocar = (despuesDe) => { if (video && Math.min(video.despuesDe, parrafos.length) === despuesDe) salida.push(videoHtml(video)); for (const f of fotos) if ((f.despuesDe ?? parrafos.length) === despuesDe) salida.push(figura(f)); };
+  const colocar = (despuesDe) => { if (video && Math.min(video.despuesDe, parrafos.length) === despuesDe) salida.push(videoHtml(video)); salida.push(...figurasAgrupadas(fotos.filter((f) => (f.despuesDe ?? parrafos.length) === despuesDe))); };
   // El gráfico propio (ficha.grafico; interruptor NOTAS_CON_GRAFICO del sitio): después del segundo párrafo, o al final si la nota tiene menos.
   const grafico = conGrafico ? graficoDeNota(n) : null;
   const graficoAca = grafico ? Math.min(2, parrafos.length) : -1;
@@ -152,7 +176,9 @@ function cuerpoHtml(n, parrafos, contexto, { conGrafico = false } = {}) {
     if (i + 1 === graficoAca) salida.push(graficoHtml(grafico, { seccion: n.seccion }));
     if (i === 2 && parrafos.length >= 4 && !sinAnuncio) salida.push(bloqueAdsense(contexto, 'nota'));
   });
-  for (const f of fotos) if ((f.despuesDe ?? 0) > parrafos.length) salida.push(figura(f));
+  salida.push(...figurasAgrupadas(fotos.filter((f) => (f.despuesDe ?? 0) > parrafos.length)));
+  // El guion sólo va si hay fotos de adentro sin medidas guardadas.
+  if (fotos.some((f) => !f.grafico && !(Number(f.ancho) > 0 && Number(f.alto) > 0))) salida.push(`<script>${GUION_FOTOS}</script>`);
   return salida.filter(Boolean).join('\n');
 }
 
