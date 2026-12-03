@@ -65,14 +65,41 @@ details.caja[open]>summary{margin-bottom:8px}
 export const DESTINOS_DEL_REEL = [['instagram', 'Instagram'], ['facebook', 'Facebook'], ['tiktok', 'TikTok'], ['youtube', 'YouTube'], ['twitter', 'X'], ['threads', 'Threads'], ['bluesky', 'Bluesky']];
 
 /**
+ * El encuadre de una foto en el sitio (3/12/2026): cómo se ve en la portada y en las listas. `centro` es lo de siempre (no guarda nada); `arriba` y `abajo` la recortan 16:9 cuidando esa zona
+ * (`foco` en la foto); `entera` la muestra sin recortar (`entera: true`). Una placa o un flyer (`esPlaca`) sigue mandando: va entera con el color de su sección.
+ */
+export const ENCUADRES = [['centro', 'Recortada al centro'], ['arriba', 'Recortada, foco arriba'], ['abajo', 'Recortada, foco abajo'], ['entera', 'Entera (sin recortar)']];
+/** El encuadre guardado en una foto (la que viene de la base): 'entera', 'arriba', 'abajo' o 'centro'. */
+export const encuadreDe = (foto) => (foto?.entera === true ? 'entera' : foto?.foco === 'arriba' || foto?.foco === 'abajo' ? foto.foco : 'centro');
+/** El selector de encuadre de una foto ya guardada (formulario «Guardar las fotos»). `nombre` es fijo del código: `encuadre_<lugar>`. */
+export const selectorDeEncuadre = (nombre, valor) => `<label for="${nombre}">Encuadre en el sitio</label><select id="${nombre}" name="${nombre}">${opciones(ENCUADRES, valor || 'centro')}</select>`;
+
+/** La casilla «Que salga ya» (3/12/2026): después de guardar, despierta al armador de piezas en GitHub en vez de esperar la vuelta de la hora. Sólo vale si se pidió algo para las redes. */
+export const casillaYa = (marcada = false) => `<label class="sala"><input type="checkbox" name="ya" value="si"${marcada ? ' checked' : ''} style="width:22px;height:22px;flex:0 0 22px"> Que salga ya (no esperar a la vuelta de cada hora)</label>
+<p class="nota-chica">Pone a armar las piezas enseguida: tarda unos 15 a 30 minutos. Sólo cuenta si pedís algo para las redes; si no se puede, sale en la vuelta de la próxima hora y lo pedido queda guardado igual.</p>`;
+
+/** «Gráfico propio» (opcional, sin IA): se abre solo si ya hay algo escrito. Las filas, una por línea: «Etiqueta: valor». Lo usan «Cargar una nota» y la edición de una nota publicada. */
+export function graficoBloque(v) {
+  const lleno = !!(v.graficoTitulo || v.graficoUnidad || v.graficoFuente || String(v.graficoFilas || '').trim());
+  return `<details class="caja" id="grafico"${lleno ? ' open' : ''}><summary>Gráfico propio (opcional)</summary>
+<p class="nota-chica">Un gráfico de Radar con tus cifras, que sale después del segundo párrafo. Sin IA: escribís vos los datos (de 3 a 8, con la misma unidad) y la fuente.</p>
+<label for="grafico_titulo">Título del gráfico</label><input type="text" id="grafico_titulo" name="grafico_titulo" value="${esc(v.graficoTitulo ?? '')}" maxlength="90">
+<label for="grafico_tipo">Tipo</label><select id="grafico_tipo" name="grafico_tipo">${opciones([['barras', 'Barras (comparar cosas)'], ['linea', 'Línea (cómo cambia en el tiempo)']], v.graficoTipo || 'barras')}</select>
+<label for="grafico_unidad">Unidad (por ejemplo $, % o personas; puede quedar vacía)</label><input type="text" id="grafico_unidad" name="grafico_unidad" value="${esc(v.graficoUnidad ?? '')}" maxlength="24">
+<label for="grafico_fuente">Fuente de los datos</label><input type="text" id="grafico_fuente" name="grafico_fuente" value="${esc(v.graficoFuente ?? '')}" maxlength="90">
+<label for="grafico_filas">Datos: una fila por línea, «etiqueta: valor» (de 3 a 8)</label><textarea id="grafico_filas" name="grafico_filas" maxlength="2000" placeholder="Carpa toda la temporada: 2.350.000&#10;Carpa sólo enero: 1.700.000&#10;Carpa quince días: 1.050.000">${esc(v.graficoFilas ?? '')}</textarea>
+<p class="nota-chica">Para sacar el gráfico, vaciá todos estos campos. Los números van como en el texto: 60.000 o 12,5.</p></details>`;
+}
+
+/**
  * El campo para subir fotos (27/11/2026): al elegirlas aparece, por cada una, la casilla «Es flyer o placa» (`placa` = su lugar, 0, 1, 2…; la lee fotosDelFormulario en panel-pedir.mjs).
  * Sin JavaScript no aparece, pero se puede marcar después en «Fotos». `id` es fijo del código (nunca viene de afuera).
  */
 export function campoDeFotos(id, etiqueta) {
   return `<label for="${id}">${etiqueta}</label><input type="file" id="${id}" name="fotos" accept="image/jpeg,image/png,image/webp" multiple>
 <div class="placas" id="${id}-placas"></div>
-<p class="nota-chica">Si una foto es un flyer, un afiche o una placa con texto, marcá «Es flyer o placa»: se muestra entera, sin recortar ni con texto encima, en el sitio y en los reels.</p>
-<script>(function(){var i=document.getElementById('${id}'),c=document.getElementById('${id}-placas');if(!i||!c)return;i.addEventListener('change',function(){c.textContent='';for(var k=0;k<i.files.length;k++){var l=document.createElement('label');l.className='sala';var x=document.createElement('input');x.type='checkbox';x.name='placa';x.value=String(k);x.style.width='22px';x.style.height='22px';x.style.flex='0 0 22px';l.appendChild(x);l.appendChild(document.createTextNode(' Foto '+(k+1)+' ('+i.files[k].name+'): es flyer o placa'));c.appendChild(l);}});})();</script>`;
+<p class="nota-chica">Si una foto es un flyer, un afiche o una placa con texto, marcá «Es flyer o placa»: se muestra entera, sin recortar ni con texto encima, en el sitio y en los reels. Con «Encuadre» elegís cómo se ve cada foto en la portada y las listas del sitio (no cambia los reels).</p>
+<script>(function(){var E=${JSON.stringify(ENCUADRES)};var i=document.getElementById('${id}'),c=document.getElementById('${id}-placas');if(!i||!c)return;i.addEventListener('change',function(){c.textContent='';for(var k=0;k<i.files.length;k++){var l=document.createElement('label');l.className='sala';var x=document.createElement('input');x.type='checkbox';x.name='placa';x.value=String(k);x.style.width='22px';x.style.height='22px';x.style.flex='0 0 22px';l.appendChild(x);l.appendChild(document.createTextNode(' Foto '+(k+1)+' ('+i.files[k].name+'): es flyer o placa'));c.appendChild(l);var b=document.createElement('label');b.className='sala';b.appendChild(document.createTextNode('Encuadre de la foto '+(k+1)+': '));var s=document.createElement('select');s.name='encuadre';s.style.width='auto';for(var j=0;j<E.length;j++){var o=document.createElement('option');o.value=E[j][0];o.textContent=E[j][1];s.appendChild(o);}b.appendChild(s);c.appendChild(b);}});})();</script>`;
 }
 
 /** La casilla «Es flyer o placa» de una foto ya guardada (formulario «Guardar las fotos»). */
@@ -238,6 +265,8 @@ export const MENSAJES_ERROR = {
   'muchas-fotos-reel': 'Un reel lleva 5 fotos como mucho.',
   'titulo-puntos': 'El título tiene que estar entero: no puede terminar en «…» ni en puntos suspensivos.',
   'bajada-vacia': 'Falta la bajada (hasta 600 letras).',
+  'dos-lineas': 'El resumen «En dos líneas» puede tener como mucho 400 letras.',
+  'redes-sin-formato': 'Elegiste que salga en redes pero no marcaste ningún formato (posteo, historia o reel). Marcá uno, o elegí «Sólo el sitio».',
   'pocos-parrafos': 'La nota necesita al menos 3 párrafos (dejá una línea en blanco entre uno y otro).',
   firma: 'La firma no puede quedar vacía ni tener más de 80 letras.',
   'fuente-medio': 'El nombre del medio de la fuente puede tener hasta 80 letras.',
@@ -266,6 +295,22 @@ export function aviso(ok, error) {
   return '';
 }
 
+const MENSAJES_YA = {
+  listo: 'Listo: se está armando, sale en unos 15 a 30 minutos.',
+  repetida: 'Ya se había pedido hace unos minutos: se está armando, sale en unos 15 a 30 minutos.',
+  no: 'No se pudo adelantar: sale en la vuelta de la próxima hora.',
+};
+/** El aviso de «Que salga ya» (`ya` viene en la dirección: sólo códigos conocidos). */
+export function avisoYa(ya) {
+  const t = MENSAJES_YA[ya];
+  return t ? `<p class="${ya === 'no' ? 'error' : 'ok'}" role="status">${esc(t)}</p>` : '';
+}
+/** La nota se publicó pero lo de las redes no se pudo anotar (`codigo` de MENSAJES_ERROR, sólo conocidos). */
+export function avisoRedesError(codigo) {
+  const t = MENSAJES_ERROR[codigo];
+  return t ? `<p class="error" role="alert">La nota quedó publicada, pero no se pudo pedir lo de las redes: ${esc(t)} Pedilo desde «Redes» o «Que salga en reel» en esta misma pantalla.</p>` : '';
+}
+
 const ESTADO_DE_PIEZA = { publicada: ['salió', 'ok'], lista: ['armada en ensayo (no se publica)', 'ensayo'], 'en-curso': ['se está armando', ''], error: ['falló', 'mal'], 'sin-datos': ['sin datos', 'mal'], 'sin-cupo': ['sin cupo de voz', 'mal'] };
 /** Las piezas de video de una nota (su reel o sus fotos, y los repasos donde entró), para «¿Qué salió de esta nota?». */
 export function piezasDeLaNota(piezas) {
@@ -285,7 +330,7 @@ const REDES = [['posteo', 'Posteo'], ['historia', 'Historia'], ['reel', 'Reel']]
  * La página de una nota. `nota`: { id, titulo, bajada, parrafos, seccion, estado, noPublicar, fotos: [{url, credito}], redes: { lista, repaso, menciones }, url, origen, fecha, firma }.
  * `publicaciones`: [{ red, cuando, estado, simulado }] (lo que ya salió en redes; vacío si no hay o no se pudo leer).
  */
-export function paginaNota({ nota, csrf, ok, error, publicaciones = [], piezas = [], abrir = null, rol = 'dueno' }) {
+export function paginaNota({ nota, csrf, ok, error, publicaciones = [], piezas = [], abrir = null, rol = 'dueno', ya = null, redesError = null }) {
   const base = `/panel/nota/${encodeURIComponent(nota.id)}`;
   const oculto = `<input type="hidden" name="csrf" value="${esc(csrf)}">`;
   const portada = fotoMostrable(nota.fotos[0]?.url);
@@ -301,8 +346,19 @@ ${nota.noPublicar ? `<p class="nota-chica">Freno: ${esc(nota.noPublicar.motivo ?
 <form method="post" action="${base}/texto">${oculto}
 <label for="titulo">Título</label><input type="text" id="titulo" name="titulo" value="${esc(nota.titulo)}" maxlength="300" required>
 <label for="bajada">Bajada</label><textarea class="bajada" id="bajada" name="bajada" maxlength="600">${esc(nota.bajada)}</textarea>
+<label for="en-dos-lineas">En dos líneas (opcional)</label><textarea class="bajada" id="en-dos-lineas" name="en_dos_lineas" maxlength="400">${esc(nota.enDosLineas ?? '')}</textarea>
+<p class="nota-chica">Resumen que aparece en el cuadro "En dos líneas" de la nota y en el texto de Facebook. Si lo dejás vacío se usa la bajada.</p>
 <label for="cuerpo">Cuerpo <span class="nota-chica">(dejá una línea en blanco entre párrafos)</span></label><textarea id="cuerpo" name="cuerpo" maxlength="40000">${esc(nota.parrafos.join('\n\n'))}</textarea>
 <label for="seccion-nota">Sección</label><select id="seccion-nota" name="seccion">${opciones(SECCIONES.map((s) => [s.nombre, s.nombre]), nota.seccion)}</select>
+<input type="hidden" name="complementos" value="si">
+<label for="firma">Firma</label><input type="text" id="firma" name="firma" value="${esc(nota.firma ?? '')}" maxlength="80" required>
+<label for="fuente_medio">Fuente (opcional): medio</label><input type="text" id="fuente_medio" name="fuente_medio" value="${esc(nota.fuenteMedio ?? '')}" maxlength="80">
+<label for="fuente_url">Fuente (opcional): enlace</label><input type="text" id="fuente_url" name="fuente_url" value="${esc(nota.fuenteUrl ?? '')}" maxlength="500" inputmode="url" placeholder="https://…">
+${nota.fuentesTotal > 1 ? `<p class="nota-chica">Esta nota tiene ${esc(String(nota.fuentesTotal))} fuentes: acá se cambia la primera; las otras quedan como están.</p>` : ''}
+<label for="video">Video de YouTube propio (opcional): pegá la dirección</label><input type="text" id="video" name="video" value="${esc(nota.video ?? '')}" maxlength="200" inputmode="url">
+<label for="video_titulo">Título del video (opcional)</label><input type="text" id="video_titulo" name="video_titulo" value="${esc(nota.videoTitulo ?? '')}" maxlength="120">
+<p class="nota-chica">Sólo videos del canal de Radar o de Se hace. Se guarda nada más que el código del video; sale después del primer párrafo.</p>
+${graficoBloque(nota.graficoValores ?? {})}
 <button type="submit">Guardar el texto</button>
 <p class="nota-chica">La dirección de la nota no cambia aunque cambies el título. Lo que había queda anotado.</p>
 </form></details>`;
@@ -341,6 +397,7 @@ ${REDES.map(([clave, etiqueta]) => `<label><input type="checkbox" name="lista" v
 <label for="menciones" style="display:block;font-weight:600;font-size:14px">Cuentas que se nombran (@fulano @otra)</label>
 <input type="text" id="menciones" name="menciones" value="${esc(nota.redes.menciones.join(' '))}" maxlength="400">
 <p class="nota-chica">Lo que marques sale aunque no la cuenten otros medios; la ley, el tono y la foto siguen valiendo. El reel pide al menos una foto. Se suma @radarbalcarce.</p>
+${casillaYa()}
 <button type="submit">Guardar redes</button>
 </form></details>`;
 
@@ -350,6 +407,7 @@ ${nota.fotos.map((f, i) => { const u = fotoMostrable(f.url); return `<div class=
 <label class="chequeos" style="margin:0"><span><input type="radio" name="portada" value="${i}"${i === 0 ? ' checked' : ''}> De portada</span></label>
 <label for="credito-${i}">Crédito</label><input type="text" id="credito-${i}" name="credito_${i}" value="${esc(f.credito)}" maxlength="200">
 ${casillaDePlaca(i, f.esPlaca)}
+${selectorDeEncuadre(`encuadre_${i}`, f.encuadre)}
 <label class="chequeos" style="margin:0"><span><input type="checkbox" name="borrar_${i}" value="si"> Sacar esta foto</span></label></div>`; }).join('\n')}
 <button type="submit">Guardar las fotos</button></form>`
     : '<p>Esta nota no tiene fotos: sale con la placa de su sección.</p>';
@@ -361,7 +419,7 @@ ${campoDeFotos('nuevas', 'Sumar fotos (JPG, PNG o WEBP; la nota lleva hasta 10 e
 <button type="submit">Subir</button></form></details>`;
 
   return marco(nota.titulo || 'Nota', `<p><a href="/panel">← Todas las notas</a></p>
-${aviso(ok, error)}
+${aviso(ok, error)}${avisoYa(ya)}${avisoRedesError(redesError)}
 ${vista}
 ${rapidas}
 ${quePaso}
@@ -409,6 +467,7 @@ ${[['locutora', 'La locutora de siempre'], ['locutor', 'El locutor (voz de hombr
 <section class="caja"><h2>¿Cuándo sale?</h2>
 <p>El reloj de las piezas lo arma en su próxima vuelta (de 8 a 23 h) y respeta el cupo de voz del día (15 audios). Una nota tiene un solo reel.</p>
 <p class="nota-chica">El reloj de las piezas respeta las redes y las fotos que elijas acá al armar el reel.</p>
+${casillaYa()}
 ${usables.length ? '<button type="submit">🎬 Pedir el reel</button>' : ''}
 </section>
 </form>`;

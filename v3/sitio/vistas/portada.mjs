@@ -60,8 +60,12 @@ export function imagenODePlaca(n, { ancho, alto, cargar = 'lazy', prioridad = fa
     // `foto.cubrir`: una foto propia (no un gráfico) que se recorta 16:9 como las demás (la vertical del cometa de «Un día como hoy» se veía altísima: 12/11).
     let propia = /\/fotos-notas\//.test(url) && !foto.cubrir ? ' class="fotopropia"' : '';
     // `foto.esPlaca`: un gráfico o una placa con texto (la portada de una entrada de Se hace): nunca se recorta; entera, con el color de su sección (o `foto.fondo`) en los costados (20/11).
+    let estilo = '';
     if (esPlaca(foto)) propia = ` class="fotoplaca" style="background:${fondoDePlaca(foto, n)}"`;
-    return `<img${propia} src="${esc(url)}" alt="${esc(foto.alt || '')}" width="${ancho}" height="${alto}" loading="${cargar}" decoding="async"${prioridad ? ' fetchpriority="high"' : ''}>`;
+    // Encuadre elegido en el panel (3/12/2026): `entera` la muestra sin recortar (como una foto propia); `foco` arriba o abajo la recorta 16:9 cuidando esa zona. Sin marca = como siempre. Una placa manda sobre las dos.
+    else if (foto.entera === true) propia = ' class="fotopropia"';
+    else if (foto.foco === 'arriba' || foto.foco === 'abajo') { propia = ''; estilo = ` style="object-position:center ${foto.foco === 'arriba' ? 'top' : 'bottom'}"`; }
+    return `<img${propia}${estilo} src="${esc(url)}" alt="${esc(foto.alt || '')}" width="${ancho}" height="${alto}" loading="${cargar}" decoding="async"${prioridad ? ' fetchpriority="high"' : ''}>`;
   }
   return `<div class="placa" style="--pc:${colorDe(ranuraDe(n.seccion))}" aria-hidden="true"><em>${esc(nombreDe(n))}</em><b>Radar<i>Balcarce</i></b></div>`;
 }

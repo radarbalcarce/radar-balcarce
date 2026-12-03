@@ -5,10 +5,13 @@
 import { BASE, SECCIONES, slugDe, jsonONull, parrafosDe, ranuraDe } from './util.mjs';
 import { paginaSinSesion, paginaEntrar, paginaEnlaceVencido, paginaPanelError, paginaLista, paginaNota, paginaReel, DESTINOS_DEL_REEL } from './vistas/panel.mjs';
 import { paginaRedesDeHoy, paginaEstado, paginaPedir, paginaBorrador, paginaEditarBorrador, paginaCrudo } from './vistas/panel-nuevas.mjs';
+import { valoresDeGrafico } from './panel-pedir.mjs';
+import { normalizarGrafico } from '../nucleo/redactar/grafico.mjs';
+import { despertar } from '../redes/disparar-acciones.mjs';
 import { validarCrudo, armarNotaDesdeCrudo } from './panel-crudo.mjs';
 import { datosDeRedesDeHoy, datosDeEstado, piezasDeLaNota } from './panel-redes.mjs';
 import { configuracionDeAccess, verificarAccess, CABECERA_ACCESS } from './panel-acceso.mjs';
-import { crearBorrador, guardarBorrador, publicarBorrador, descartarBorrador, filaDeBorrador, borradoresRecientes, borradorParaVer, compartirBorrador, dejarDeCompartirBorrador, fotosDelFormulario, fotoParaElPanel, MAX_FOTOS_REEL } from './panel-pedir.mjs';
+import { crearBorrador, guardarBorrador, publicarBorrador, descartarBorrador, filaDeBorrador, borradoresRecientes, borradorParaVer, compartirBorrador, dejarDeCompartirBorrador, fotosDelFormulario, fotoParaElPanel, MAX_FOTOS_REEL, MAX_DOS_LINEAS, leerComplementos, revisarComplementos, conEncuadre, validarNota } from './panel-pedir.mjs';
 import { normalizarVoz, vozDeLaNota } from '../redes/voz-de-nota.mjs';
 import { atenderViral } from './panel-viral.mjs';
 
@@ -168,17 +171,26 @@ export async function listarParaPanel(env, { q = '', estado = '', seccion = '', 
 }
 
 async function filaDeNota(env, id) {
-  return env.DB.prepare(`SELECT n.id, n.titulo, n.bajada, n.cuerpo, n.seccion, n.estado, n.no_publicar, n.foto, n.ficha, n.redes, n.firma, n.creada, n.publicada_en,
-      COALESCE(n.origen, s.origen, 'nucleo') AS origen, s.slug AS s_slug, COALESCE(s.publicada_en, n.publicada_en, n.creada) AS fecha
+  return env.DB.prepare(`SELECT n.id, n.titulo, n.bajada, n.en_dos_lineas, n.cuerpo, n.seccion, n.estado, n.no_publicar, n.foto, n.ficha, n.fuentes, n.redes, n.firma, n.creada, n.publicada_en,
+      COALESCE(n.origen, s.origen, 'nucleo') AS origen, s.slug AS s_slug, s.extra AS s_extra, COALESCE(s.publicada_en, n.publicada_en, n.creada) AS fecha
     FROM notas n LEFT JOIN sitio_notas s ON s.id = n.id WHERE n.id = ?`).bind(id).first();
 }
 
 const slugPublico = (f) => f.s_slug || slugDe(f.titulo);
 const rutaPublica = (f) => `/nota/${slugPublico(f)}-${f.id}`;
 
+const listaDe = (x) => (Array.isArray(x) ? x.filter((e) => e && typeof e === 'object') : []);
+
 function notaParaVer(f) {
   const redes = objeto(analizar(f.redes, {}));
+  // Lo que se edita además del texto (3/12/2026): «En dos líneas», fuente, video de YouTube y gráfico propio, con el valor que tienen ahora.
+  const fuentes = listaDe(analizar(f.fuentes, []));
+  const extra = objeto(analizar(f.s_extra, {}));
+  const grafico = normalizarGrafico(objeto(analizar(f.ficha, {})).grafico).grafico ?? null;
   return {
+    enDosLineas: f.en_dos_lineas && f.en_dos_lineas !== f.bajada ? f.en_dos_lineas : '',
+    fuenteMedio: String(fuentes[0]?.medio ?? ''), fuenteUrl: String(fuentes[0]?.url ?? ''), fuentesTotal: fuentes.length,
+    video: String(extra.video?.youtube ?? ''), videoTitulo: String(extra.video?.titulo ?? ''), graficoValores: valoresDeGrafico(grafico),
     id: f.id, titulo: f.titulo || '', bajada: f.bajada || '', parrafos: parrafosDe(f.cuerpo), seccion: f.seccion || 'Argentina', estado: f.estado,
     noPublicar: analizar(f.no_publicar, null), fotos: listaDeFotos(f.foto).map(fotoParaElPanel),
     redes: {
@@ -299,11 +311,62 @@ async function cambiarTexto(env, f, form, ahora, ctx = CTX_DUENO) {
   if (bajada.length > 600) return { error: 'bajada' };
   if (!parrafos.length || crudoCuerpo.length > 40000) return { error: 'cuerpo' };
   if (!NOMBRES_DE_SECCION.includes(seccion)) return { error: 'seccion' };
+  // «En dos líneas» (3/12/2026): el resumen del cuadro de la nota y del texto de Facebook. Vacío = se usa la bajada. Sin el campo en el pedido, no se toca.
+  const dosCrudo = form.get('en_dos_lineas');
+  const dosViejo = f.en_dos_lineas ?? '';
+  const dosForm = dosCrudo === null ? null : limpio(dosCrudo).replace(/\s+/g, ' ').trim();
+  if (dosForm !== null && dosForm.length > MAX_DOS_LINEAS) return { error: 'dos-lineas' };
+  const dosNuevo = dosForm === null ? dosViejo : (dosForm || bajada);
+  // Firma, fuente, video de YouTube y gráfico propio (3/12/2026): las mismas reglas que en el borrador (panel-pedir.mjs). Sólo se tocan si el formulario trae la marca `complementos`.
+  const valoresComp = String(form.get('complementos') ?? '') === 'si' ? leerComplementos(form) : null;
+  let comp = null;
+  if (valoresComp) {
+    if (!String(form.get('firma') ?? '').trim()) return { error: 'firma' };
+    const rc = revisarComplementos(valoresComp, titulo);
+    if (rc.error) return { error: rc.error };
+    comp = rc.datos;
+  }
   const antesCuerpo = parrafosDe(f.cuerpo);
   const cambios = [];
+  const base = objeto(analizar(f.ficha, {}));
+  let firmaNueva = null;
+  let fuentesNuevas = null;
+  let extraNuevo = null;
+  if (comp) {
+    if (comp.firma !== (f.firma ?? '')) { cambios.push({ campo: 'firma', antes: f.firma ?? '', despues: comp.firma }); firmaNueva = comp.firma; }
+    // Fuente: se edita la primera (las demás de una nota automática quedan como están). Se compara con lo escrito, no con la dirección normalizada.
+    const fuentesAntes = listaDe(analizar(f.fuentes, []));
+    const primera = fuentesAntes[0] ?? {};
+    if (valoresComp.fuenteMedio !== String(primera.medio ?? '') || valoresComp.fuenteUrl !== String(primera.url ?? '')) {
+      const nueva = comp.fuentes[0] ?? null;
+      fuentesNuevas = [...(nueva ? [nueva] : []), ...fuentesAntes.slice(1)];
+      const texto = (x) => (x ? [x.medio, x.url].filter(Boolean).join(' · ') : '');
+      cambios.push({ campo: 'fuente', antes: texto(fuentesAntes[0]), despues: texto(nueva) });
+    }
+    // Video: vive en sitio_notas.extra.video (como en el borrador).
+    const extra = objeto(analizar(f.s_extra, {}));
+    const videoAntes = extra.video && typeof extra.video === 'object' ? extra.video : null;
+    const mismoVideo = (videoAntes?.youtube ?? '') === (comp.video?.youtube ?? '') && (!comp.video || valoresComp.videoTitulo === (videoAntes?.titulo ?? ''));
+    if (!mismoVideo) {
+      const texto = (x) => (x ? `${x.youtube}${x.titulo ? ` (${x.titulo})` : ''}` : '');
+      cambios.push({ campo: 'video', antes: texto(videoAntes), despues: texto(comp.video) });
+      if (comp.video) extra.video = comp.video; else delete extra.video;
+      extraNuevo = extra;
+    }
+    // Gráfico propio: vive en ficha.grafico (como en el borrador).
+    const graficoAntes = normalizarGrafico(base.grafico).grafico ?? null;
+    if (JSON.stringify(graficoAntes) !== JSON.stringify(comp.grafico)) {
+      const texto = (g) => (g ? `${g.titulo} (${g.datos.length} filas)` : '');
+      cambios.push({ campo: 'grafico', antes: texto(graficoAntes), despues: texto(comp.grafico) });
+      if (comp.grafico) base.grafico = comp.grafico; else delete base.grafico;
+    }
+  }
   if (titulo !== (f.titulo ?? '')) cambios.push({ campo: 'titulo', antes: f.titulo ?? '', despues: titulo });
   if (bajada !== (f.bajada ?? '')) cambios.push({ campo: 'bajada', antes: f.bajada ?? '', despues: bajada });
   if (JSON.stringify(parrafos) !== JSON.stringify(antesCuerpo)) cambios.push({ campo: 'cuerpo', antes: antesCuerpo.join('\n\n'), despues: parrafos.join('\n\n') });
+  // Si el resumen seguía a la bajada (o estaba vacío) y el campo queda vacío, sigue a la bajada nueva sin anotar nada; si no, el cambio queda anotado.
+  const dosSeguiaBajada = !dosViejo || dosViejo === (f.bajada ?? '');
+  if (dosForm !== null && dosNuevo !== dosViejo && !(dosForm === '' && dosSeguiaBajada)) cambios.push({ campo: 'en_dos_lineas', antes: dosViejo, despues: dosNuevo });
   const otraSeccion = seccion !== f.seccion;
   if (!cambios.length && !otraSeccion) return { ok: 'sin-cambios' };
   // La dirección no cambia con el título: si la nota todavía no tenía su titular fijado en sitio_notas, se fija ahora con el de antes.
@@ -312,11 +375,15 @@ async function cambiarTexto(env, f, form, ahora, ctx = CTX_DUENO) {
       .bind(f.id, slugDe(f.titulo), f.publicada_en || f.creada, f.origen === 'redaccion' ? 'redaccion' : 'nucleo').run();
   }
   // Cada corrección queda anotada en ficha.correcciones, como /corregir del bot (el cambio de sección no se anota, como /seccion).
-  const base = objeto(analizar(f.ficha, {}));
   const cuando = ahora.toISOString();
   const ficha = cambios.length ? { ...base, correcciones: [...(Array.isArray(base.correcciones) ? base.correcciones : []), ...cambios.map((c) => ({ cuando, ...c, por: ctx.por }))] } : null;
-  await env.DB.prepare('UPDATE notas SET titulo = ?, bajada = ?, cuerpo = ?, seccion = ?, ficha = COALESCE(?, ficha) WHERE id = ?')
-    .bind(titulo, bajada, JSON.stringify(parrafos), seccion, ficha ? JSON.stringify(ficha) : null, f.id).run();
+  await env.DB.prepare('UPDATE notas SET titulo = ?, bajada = ?, cuerpo = ?, seccion = ?, en_dos_lineas = COALESCE(?, en_dos_lineas), firma = COALESCE(?, firma), fuentes = COALESCE(?, fuentes), ficha = COALESCE(?, ficha) WHERE id = ?')
+    .bind(titulo, bajada, JSON.stringify(parrafos), seccion, dosForm === null ? null : dosNuevo, firmaNueva, fuentesNuevas ? JSON.stringify(fuentesNuevas) : null, ficha ? JSON.stringify(ficha) : null, f.id).run();
+  if (extraNuevo) {
+    // La fila de sitio_notas fija la dirección: si todavía no existía, se crea con el titular de antes (la dirección no cambia).
+    await env.DB.prepare('INSERT INTO sitio_notas (id, slug, publicada_en, origen, extra) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET extra = excluded.extra')
+      .bind(f.id, slugPublico(f), f.publicada_en || f.creada, f.origen === 'redaccion' ? 'redaccion' : 'nucleo', Object.keys(extraNuevo).length ? JSON.stringify(extraNuevo) : null).run();
+  }
   return { ok: 'texto', purgar: rutasAPurgar(f, f.seccion, otraSeccion ? seccion : null) };
 }
 
@@ -353,7 +420,7 @@ async function cambiarRedes(env, f, form, ahora) {
   // «Sin historia» (27/11/2026): con el reel marcado y la historia no, sale el reel solo (v3/redes/piezas-carruseles.mjs, sinHistoriaPedida). La casilla siempre está en el formulario: desmarcada, se saca.
   if (String(form.get('sin_historia') ?? '') === 'si') redes.sinHistoria = true; else delete redes.sinHistoria;
   await env.DB.prepare('UPDATE notas SET redes = ? WHERE id = ?').bind(JSON.stringify(redes), f.id).run();
-  return { ok: 'redes' };
+  return { ok: 'redes', pide };
 }
 
 /**
@@ -404,7 +471,104 @@ async function pedirReel(env, f, form, ahora) {
   // La locutora es la de siempre: no se anota (queda sin la clave); sólo el locutor y la voz de Hernán se guardan. La marca vieja «sinAviso» se limpia: ya no cambia nada.
   if (formato !== 'posteo') { if (voz.voz === 'mia' || voz.voz === 'locutor') redes.voz = voz.voz; else delete redes.voz; delete redes.sinAviso; }
   await env.DB.prepare('UPDATE notas SET redes = ? WHERE id = ?').bind(JSON.stringify(redes), f.id).run();
-  return { ok: formato !== 'posteo' && voz.voz === 'mia' ? 'reel-pedido-voz-propia' : 'reel-pedido' };
+  return { ok: formato !== 'posteo' && voz.voz === 'mia' ? 'reel-pedido-voz-propia' : 'reel-pedido', pide: true };
+}
+
+// ------------------------------------------------------------------------------------------------------------ «Que salga ya» y las redes en «Cargar una nota» (3/12/2026)
+
+/** El workflow que arma las piezas de video (reels e historias) y las placas de los posteos. Con `automatico: 'false'` y nada más, arma lo que toca ahora (nunca `solo`, `rehacer` ni `ahora`). */
+export const WORKFLOW_DE_PIEZAS = 'v3-piezas.yml';
+/** Una nota no despierta al armador dos veces en menos de estos minutos. */
+export const MINUTOS_ENTRE_DESPERTARES = 10;
+
+/**
+ * «Que salga ya»: después de guardar lo pedido a las redes, pone a correr el armador de piezas en GitHub en vez de esperar la vuelta de la hora.
+ * Devuelve 'listo' (se pidió), 'repetida' (ya se había pedido hace menos de 10 minutos: no se despierta de nuevo) o 'no' (falta el token o GitHub no contestó: la nota y las redes quedaron guardadas igual).
+ * La hora del último despertar queda en `notas.redes.despertada`. Nunca lanza `rehacer` ni `solo`.
+ */
+export async function adelantarSalida(env, id, ahora, traerGithub = globalThis.fetch) {
+  const f = await filaDeNota(env, id);
+  if (!f) return 'no';
+  const redes = objeto(analizar(f.redes, {}));
+  const antes = Date.parse(redes.despertada ?? '');
+  if (Number.isFinite(antes) && ahora.getTime() >= antes && ahora.getTime() - antes < MINUTOS_ENTRE_DESPERTARES * 60000) return 'repetida';
+  const token = env.GITHUB_TOKEN_ACCIONES;
+  if (!token) return 'no';
+  const r = await despertar({ archivo: WORKFLOW_DE_PIEZAS, inputs: { automatico: 'false' } }, token, traerGithub);
+  if (!r.ok) return 'no';
+  redes.despertada = ahora.toISOString();
+  await env.DB.prepare('UPDATE notas SET redes = ? WHERE id = ?').bind(JSON.stringify(redes), id).run();
+  return 'listo';
+}
+
+/**
+ * El bloque de redes del formulario «Cargar una nota» (y de «Seguir editando»), sin guardar nada: `redes_modo` ('solo-web' por defecto o 'elegidas'), `lista` (posteo, historia, reel), `destinos`,
+ * `reel_fotos` (cuántas de las primeras fotos), `voz`, `sin_historia`, `repaso`, `menciones` y `ya`. Devuelve { pedido, valores } o { error, valores } (código de MENSAJES_ERROR).
+ * `pedido` es null para «Sólo el sitio» y `undefined` si el formulario no trae el bloque (entonces no se toca lo que ya había).
+ */
+export function pedidoDeRedesDelFormulario(form) {
+  const modoCrudo = form.get('redes_modo');
+  const modo = String(modoCrudo ?? 'solo-web') === 'elegidas' ? 'elegidas' : 'solo-web';
+  const marcadas = form.getAll('lista').map(String);
+  const lista = REDES_ELEGIBLES.filter((c) => marcadas.includes(c));
+  const destinosCrudos = form.getAll('destinos').map(String);
+  const destinos = CLAVES_DE_DESTINO.filter((c) => destinosCrudos.includes(c));
+  const fotos = Math.min(MAX_FOTOS_REEL, Math.max(MIN_FOTOS_REEL, Math.trunc(Number(form.get('reel_fotos'))) || 1));
+  const voz = normalizarVoz({ voz: form.get('voz') });
+  const valores = {
+    modo, lista, destinos, fotos: String(fotos), voz: voz.voz ?? 'locutora', sinHistoria: String(form.get('sin_historia') ?? '') === 'si',
+    repaso: String(form.get('repaso') ?? '') === 'si', menciones: String(form.get('menciones') ?? '').slice(0, 400), ya: String(form.get('ya') ?? '') === 'si',
+  };
+  if (modoCrudo === null) return { pedido: undefined, valores };
+  if (modo === 'solo-web') return { pedido: null, valores };
+  if (!lista.length) return { error: 'redes-sin-formato', valores };
+  const conVideo = lista.includes('reel') || lista.includes('historia');
+  if (conVideo) {
+    if (destinosCrudos.some((d) => !CLAVES_DE_DESTINO.includes(d))) return { error: 'destino', valores };
+    if (!destinos.length) return { error: 'sin-destinos', valores };
+    if (voz.error) return { error: 'voz', valores };
+  }
+  const pedido = {
+    lista, ...(conVideo ? { destinos, fotos, voz: voz.voz } : {}),
+    // «Sin historia» sólo vale con el reel y sin la historia marcada (si se piden las dos, la historia sale).
+    ...(valores.sinHistoria && lista.includes('reel') && !lista.includes('historia') ? { sinHistoria: true } : {}),
+    ...(valores.repaso ? { repaso: true } : {}), ...(valores.menciones.trim() ? { menciones: valores.menciones.trim() } : {}), ...(valores.ya ? { ya: true } : {}),
+  };
+  return { pedido, valores };
+}
+
+/**
+ * Aplica a una nota ya publicada lo que se pidió para las redes en el formulario de un borrador, con las MISMAS funciones de siempre: `cambiarRedes` (la lista de formatos, el repaso, las menciones,
+ * «sin historia») y `pedirReel` (destinos, fotos y voz de la historia y del reel). Después, si estaba marcado «Que salga ya», `adelantarSalida`.
+ * Devuelve { ok: true, ya } o { error } (código de MENSAJES_ERROR). Si falla, la nota queda publicada igual (sólo para el sitio).
+ */
+export async function aplicarPedidoDeRedes(env, id, pedido, ahora, traerGithub = globalThis.fetch) {
+  const lista = Array.isArray(pedido?.lista) ? pedido.lista : [];
+  if (!lista.length) return { ok: true, ya: null };
+  const fd = new FormData();
+  for (const c of lista) fd.append('lista', c);
+  if (pedido.sinHistoria) fd.set('sin_historia', 'si');
+  if (pedido.repaso) fd.set('repaso', 'si');
+  if (pedido.menciones) fd.set('menciones', String(pedido.menciones));
+  let r = await cambiarRedes(env, await filaDeNota(env, id), fd, ahora);
+  if (r.error) return { error: r.error };
+  let pide = r.pide === true;
+  for (const formato of ['historia', 'reel'].filter((c) => lista.includes(c))) {
+    const fila = await filaDeNota(env, id);
+    const usables = listaDeFotos(fila.foto).map((x, i) => [i, x]).filter(([, x]) => fotoConDireccionPublica(x)).map(([i]) => i).slice(0, Math.min(MAX_FOTOS_REEL, Math.max(MIN_FOTOS_REEL, Number(pedido.fotos) || 1)));
+    const fd2 = new FormData();
+    fd2.set('formato', formato);
+    for (const d of pedido.destinos ?? []) fd2.append('destinos', d);
+    for (const n of usables) fd2.append('fotos', String(n));
+    fd2.set('voz', pedido.voz ?? 'locutora');
+    if (formato === 'reel' && pedido.sinHistoria) fd2.set('sin_historia', 'si');
+    if (pedido.repaso) fd2.set('repaso', 'si');
+    r = await pedirReel(env, fila, fd2, ahora);
+    if (r.error) return { error: r.error };
+    pide = true;
+  }
+  const ya = pedido.ya && pide ? await adelantarSalida(env, id, ahora, traerGithub) : null;
+  return { ok: true, ya };
 }
 
 async function cambiarFotos(env, f, form, ahora) {
@@ -420,6 +584,9 @@ async function cambiarFotos(env, f, form, ahora) {
       // «Es flyer o placa» (27/11/2026): se muestra entera, sin recortar ni texto encima, en el sitio y en los reels. Desmarcada, se saca la marca.
       const foto = { ...actuales[i], credito: credito || actuales[i].credito || 'Radar Balcarce', alt: f.titulo || actuales[i].alt || '' };
       if (String(form.get(`placa_${i}`) ?? '') === 'si') foto.esPlaca = true; else delete foto.esPlaca;
+      // Encuadre en el sitio (3/12/2026): centro (lo de siempre), foco arriba o abajo, o entera. Sin el campo en el pedido, la foto queda como estaba.
+      const encuadre = form.get(`encuadre_${i}`);
+      if (encuadre !== null) conEncuadre(foto, String(encuadre));
       quedan.push({ i, foto });
     }
     const primera = quedan.findIndex((x) => x.i === portada);
@@ -448,21 +615,21 @@ async function cambiarFotos(env, f, form, ahora) {
     if (credito.length > 200) return { error: 'credito' };
     // Primero se revisan todas; si una no sirve, no se sube ninguna.
     const listas = [];
-    for (const { archivo: a, esPlaca } of elegidas) {
+    for (const { archivo: a, esPlaca, encuadre } of elegidas) {
       const bytes = new Uint8Array(await a.arrayBuffer());
       if (bytes.length > MAX_BYTES_FOTO) return { error: 'foto-grande' };
       const tipo = tipoDeImagen(bytes);
       if (!tipo) return { error: 'foto-formato' };
-      listas.push({ bytes, tipo, esPlaca });
+      listas.push({ bytes, tipo, esPlaca, encuadre });
     }
     if (!env.FOTOS) return { error: 'sin-deposito' };
     const sello = ahora.getTime().toString(36);
     const nuevas = [];
-    for (const [n, { bytes, tipo, esPlaca }] of listas.entries()) {
+    for (const [n, { bytes, tipo, esPlaca, encuadre }] of listas.entries()) {
       const nombre = `redaccion-${f.id}-p${sello}-${n + 1}.${tipo.ext}`;
       const clave = `fotos-notas/${nombre}`;
       await env.FOTOS.put(clave, bytes, { httpMetadata: { contentType: tipo.mime } });
-      nuevas.push({ url: `${BASE}/fotos-notas/${nombre}`, credito, alt: f.titulo || '', ancho: null, alto: null, r2: clave, pendiente: false, ...(esPlaca ? { esPlaca: true } : {}) });
+      nuevas.push(conEncuadre({ url: `${BASE}/fotos-notas/${nombre}`, credito, alt: f.titulo || '', ancho: null, alto: null, r2: clave, pendiente: false, ...(esPlaca ? { esPlaca: true } : {}) }, encuadre));
     }
     await env.DB.prepare('UPDATE notas SET foto = ? WHERE id = ?').bind(JSON.stringify([...actuales, ...nuevas]), f.id).run();
     return { ok: 'subidas', purgar: rutasAPurgar(f, f.seccion) };
@@ -482,7 +649,7 @@ const TOPE_DEL_PEDIDO = MAX_FOTOS * MAX_BYTES_FOTO + 1024 * 1024;
 async function subirAlBorrador(env, fila, elegidas, credito, ahora) {
   const fd = new FormData();
   fd.set('accion', 'subir');
-  for (const [k, e] of elegidas.entries()) { fd.append('fotos', e.archivo); if (e.esPlaca) fd.append('placa', String(k)); }
+  for (const [k, e] of elegidas.entries()) { fd.append('fotos', e.archivo); if (e.esPlaca) fd.append('placa', String(k)); fd.append('encuadre', e.encuadre ?? 'centro'); }
   fd.set('credito', credito);
   return cambiarFotos(env, { id: fila.id, titulo: fila.titulo, foto: fila.foto }, fd, ahora);
 }
@@ -500,7 +667,7 @@ async function revisarFotos(env, form) {
 
 const rutaDelBorrador = (id) => `/panel/borrador/${encodeURIComponent(id)}`;
 
-async function atenderBorradores(env, ruta, metodo, form, { url, csrf, ahora, cache, ctx, textos, ia, traerIA }) {
+async function atenderBorradores(env, ruta, metodo, form, { url, csrf, ahora, cache, ctx, textos, ia, traerIA, traerGithub }) {
   const rol = ctx.rol;
   // «Nota desde el material crudo»: el formulario (GET) y el armado con IA (POST). Siempre termina en un BORRADOR: nunca publica.
   if (ruta === '/panel/crudo') {
@@ -522,8 +689,11 @@ async function atenderBorradores(env, ruta, metodo, form, { url, csrf, ahora, ca
   }
   if (ruta === '/panel/pedir') {
     if (metodo === 'GET') return html(paginaPedir({ csrf, rol, borradores: await borradoresRecientes(env), ok: url.searchParams.get('ok'), error: url.searchParams.get('error') }));
-    const r = await crearBorrador(env, form, { por: ctx.por, ahora, subirFotos: (fila, archivos, credito) => subirAlBorrador(env, fila, archivos, credito, ahora) });
-    if (r.error) return html(paginaPedir({ csrf, rol, valores: r.valores, error: r.error, borradores: await borradoresRecientes(env) }), 400);
+    // El bloque de redes del formulario (3/12/2026): se revisa antes de guardar nada y queda en el borrador hasta que se publica.
+    const rp = pedidoDeRedesDelFormulario(form);
+    if (rp.error) return html(paginaPedir({ csrf, rol, valores: { ...validarNota(form).valores, redes: rp.valores }, error: rp.error, borradores: await borradoresRecientes(env) }), 400);
+    const r = await crearBorrador(env, form, { por: ctx.por, ahora, pedidoRedes: rp.pedido ?? null, subirFotos: (fila, archivos, credito) => subirAlBorrador(env, fila, archivos, credito, ahora) });
+    if (r.error) return html(paginaPedir({ csrf, rol, valores: { ...r.valores, redes: rp.valores }, error: r.error, borradores: await borradoresRecientes(env) }), 400);
     return irA(`${rutaDelBorrador(r.id)}?${r.fotos?.error ? 'error=fotos-no-subidas' : 'ok=borrador-guardado'}`);
   }
   const m = /^\/panel\/borrador\/([^/]+)(?:\/(editar|publicar|descartar|fotos|compartir|dejar-de-compartir))?$/.exec(ruta);
@@ -540,8 +710,10 @@ async function atenderBorradores(env, ruta, metodo, form, { url, csrf, ahora, ca
     return irA(rutaDelBorrador(id));
   }
   if (accion === 'editar') {
-    const r = await guardarBorrador(env, f, form, { por: ctx.por, ahora });
-    if (r.error) return html(paginaEditarBorrador({ b, valores: r.valores, csrf, rol, error: r.error }), 400);
+    const rp = pedidoDeRedesDelFormulario(form);
+    if (rp.error) return html(paginaEditarBorrador({ b, valores: { ...validarNota(form).valores, redes: rp.valores }, csrf, rol, error: rp.error }), 400);
+    const r = await guardarBorrador(env, f, form, { por: ctx.por, ahora, pedidoRedes: rp.pedido });
+    if (r.error) return html(paginaEditarBorrador({ b, valores: { ...r.valores, redes: rp.valores }, csrf, rol, error: r.error }), 400);
     return irA(`${rutaDelBorrador(id)}?ok=${r.ok}`);
   }
   if (accion === 'fotos') {
@@ -549,10 +721,12 @@ async function atenderBorradores(env, ruta, metodo, form, { url, csrf, ahora, ca
     return irA(r.error ? `${rutaDelBorrador(id)}?error=${r.error}` : `${rutaDelBorrador(id)}?ok=${r.ok}`);
   }
   if (accion === 'publicar') {
-    const r = await publicarBorrador(env, f, { por: ctx.por, ahora, aceptado: String(form.get('acepto') ?? '') === 'si' });
+    const r = await publicarBorrador(env, f, { por: ctx.por, ahora, aceptado: String(form.get('acepto') ?? '') === 'si', aplicarRedes: (pedido) => aplicarPedidoDeRedes(env, f.id, pedido, ahora, traerGithub) });
     if (r.error) return irA(`${rutaDelBorrador(id)}?error=${r.error}`);
     await purgar(cache, url.origin, rutasAPurgar({ id: f.id, titulo: f.titulo, s_slug: r.slug }, f.seccion));
-    return irA(`/panel/nota/${encodeURIComponent(id)}?ok=${r.ok}`);
+    // Lo de las redes: si no se pudo anotar, la nota quedó publicada igual y se avisa el motivo; si se marcó «Que salga ya», se avisa cómo salió.
+    const avisoRedes = r.redes?.error ? `&redes_error=${r.redes.error}` : r.redes?.ya ? `&ya=${r.redes.ya}` : '';
+    return irA(`/panel/nota/${encodeURIComponent(id)}?ok=${r.ok}${avisoRedes}`);
   }
   if (accion === 'compartir') {
     const r = await compartirBorrador(env, f, { por: ctx.por, ahora });
@@ -656,7 +830,7 @@ async function atender(pedido, env, { ahora, cache, traer, textos, ia, traerIA, 
   }
 
   if (ruta === '/panel/pedir' || ruta === '/panel/crudo' || ruta.startsWith('/panel/borrador/')) {
-    const r = await atenderBorradores(env, ruta, metodo, form, { url, csrf, ahora, cache, ctx, textos, ia, traerIA });
+    const r = await atenderBorradores(env, ruta, metodo, form, { url, csrf, ahora, cache, ctx, textos, ia, traerIA, traerGithub });
     if (r) return r;
   }
 
@@ -676,7 +850,7 @@ async function atender(pedido, env, { ahora, cache, traer, textos, ia, traerIA, 
     if (metodo === 'GET' && !m[2]) {
       const ok = url.searchParams.get('ok');
       const error = url.searchParams.get('error');
-      return html(paginaNota({ nota: notaParaVer(f), csrf, rol, ok, error, publicaciones: await publicacionesDe(env, f.id), piezas: await piezasDeLaNota(env, f.id), abrir: url.searchParams.get('abrir') }));
+      return html(paginaNota({ nota: notaParaVer(f), csrf, rol, ok, error, publicaciones: await publicacionesDe(env, f.id), piezas: await piezasDeLaNota(env, f.id), abrir: url.searchParams.get('abrir'), ya: url.searchParams.get('ya'), redesError: url.searchParams.get('redes_error') }));
     }
     if (metodo === 'GET' && m[2] === 'reel') {
       return html(paginaReel({ nota: notaParaVer(f), csrf, rol, error: url.searchParams.get('error') }));
@@ -684,11 +858,13 @@ async function atender(pedido, env, { ahora, cache, traer, textos, ia, traerIA, 
     if (metodo === 'POST' && m[2]) {
       const r = await CAMBIOS[m[2]](env, f, form, ahora, ctx);
       if (r.purgar) await purgar(cache, url.origin, r.purgar);
+      // «Que salga ya» (3/12/2026): si se pidió algo para las redes y la casilla está marcada, se despierta al armador de piezas (y se anota la hora para no repetirlo en 10 minutos).
+      const ya = !r.error && r.pide && (m[2] === 'redes' || m[2] === 'reel') && String(form.get('ya') ?? '') === 'si' ? await adelantarSalida(env, f.id, ahora, traerGithub) : '';
       // Los botones de la lista (Ocultar, Mostrar) vuelven a la lista, con el mismo filtro y página; el pedido de reel, a su pantalla si falló.
       const lista = String(form.get('volver') ?? '');
       if (m[2] === 'estado' && VOLVER_VALIDO.test(lista)) return irA(`${lista}${lista.includes('?') ? '&' : '?'}${r.error ? `error=${r.error}` : `ok=${r.ok}`}`);
       const volver = `/panel/nota/${encodeURIComponent(f.id)}${m[2] === 'reel' && r.error ? '/reel' : ''}`;
-      return irA(r.error ? `${volver}?error=${r.error}` : `${volver}?ok=${r.ok}`);
+      return irA(r.error ? `${volver}?error=${r.error}` : `${volver}?ok=${r.ok}${ya ? `&ya=${ya}` : ''}`);
     }
   }
   return html(paginaPanelError('Esa página del panel no existe.', { csrf, rol }), 404);

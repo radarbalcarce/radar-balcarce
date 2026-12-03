@@ -1,7 +1,7 @@
 // Las pantallas nuevas del panel (etapas 2, 4 y 5 del plan): «Redes de hoy», «Estado» y «Cargar una nota» (formulario, vista previa de un borrador).
 // Mismas reglas que vistas/panel.mjs: HTML armado en el servidor, todo lo que viene de la base o del formulario pasa por `esc`, botones de 44 px, nada de afuera.
 import { esc, SECCIONES, fechaCorta } from '../util.mjs';
-import { marco, aviso, opciones, fotoMostrable, badge, DESTINOS_DEL_REEL, campoDeFotos, casillaDePlaca } from './panel.mjs';
+import { marco, aviso, opciones, fotoMostrable, badge, DESTINOS_DEL_REEL, campoDeFotos, casillaDePlaca, selectorDeEncuadre, graficoBloque, casillaYa } from './panel.mjs';
 import { nombreDeRed } from '../panel-redes.mjs';
 import { REGLAS_PIEZAS } from '../../redes/piezas-plan.mjs';
 import { graficoHtml } from './grafico-nota.mjs';
@@ -84,17 +84,52 @@ export function paginaEstado({ datos, csrf, rol = 'dueno' }) {
 
 const CASILLA = 'style="width:22px;height:22px"';
 
-/** «Gráfico propio» (opcional, sin IA): se abre solo si ya hay algo escrito. Las filas, una por línea: «Etiqueta: valor». */
-function graficoBloque(v) {
-  const lleno = !!(v.graficoTitulo || v.graficoUnidad || v.graficoFuente || String(v.graficoFilas || '').trim());
-  return `<details class="caja" id="grafico"${lleno ? ' open' : ''}><summary>Gráfico propio (opcional)</summary>
-<p class="nota-chica">Un gráfico de Radar con tus cifras, que sale después del segundo párrafo. Sin IA: escribís vos los datos (de 3 a 8, con la misma unidad) y la fuente.</p>
-<label for="grafico_titulo">Título del gráfico</label><input type="text" id="grafico_titulo" name="grafico_titulo" value="${esc(v.graficoTitulo ?? '')}" maxlength="90">
-<label for="grafico_tipo">Tipo</label><select id="grafico_tipo" name="grafico_tipo">${opciones([['barras', 'Barras (comparar cosas)'], ['linea', 'Línea (cómo cambia en el tiempo)']], v.graficoTipo || 'barras')}</select>
-<label for="grafico_unidad">Unidad (por ejemplo $, % o personas; puede quedar vacía)</label><input type="text" id="grafico_unidad" name="grafico_unidad" value="${esc(v.graficoUnidad ?? '')}" maxlength="24">
-<label for="grafico_fuente">Fuente de los datos</label><input type="text" id="grafico_fuente" name="grafico_fuente" value="${esc(v.graficoFuente ?? '')}" maxlength="90">
-<label for="grafico_filas">Datos: una fila por línea, «etiqueta: valor» (de 3 a 8)</label><textarea id="grafico_filas" name="grafico_filas" maxlength="2000" placeholder="Carpa toda la temporada: 2.350.000&#10;Carpa sólo enero: 1.700.000&#10;Carpa quince días: 1.050.000">${esc(v.graficoFilas ?? '')}</textarea>
-<p class="nota-chica">Para sacar el gráfico, vaciá todos estos campos. Los números van como en el texto: 60.000 o 12,5.</p></details>`;
+/** Lo que se pidió para las redes por defecto: sólo el sitio (3/12/2026). */
+export const VALORES_REDES_VACIOS = Object.freeze({ modo: 'solo-web', lista: [], destinos: ['instagram', 'facebook', 'tiktok', 'youtube'], fotos: '1', voz: 'locutora', sinHistoria: false, repaso: false, menciones: '', ya: false });
+
+/** El pedido de redes guardado en un borrador (`redes.pedidoPanel`) → los valores del bloque de redes del formulario. */
+export function valoresDeRedes(p) {
+  if (!p) return VALORES_REDES_VACIOS;
+  return { modo: 'elegidas', lista: p.lista, destinos: Array.isArray(p.destinos) && p.destinos.length ? p.destinos : VALORES_REDES_VACIOS.destinos, fotos: String(p.fotos ?? 1), voz: p.voz ?? 'locutora', sinHistoria: p.sinHistoria === true, repaso: p.repaso === true, menciones: p.menciones ?? '', ya: p.ya === true };
+}
+
+const NOMBRES_DE_FORMATO = { posteo: 'posteo', historia: 'historia', reel: 'reel' };
+/** Lo que se pidió para las redes, en una frase para personas (vista previa y cuadro de confirmación de «Publicar»). */
+export function resumenDelPedido(p) {
+  const conVideo = p.lista.includes('reel') || p.lista.includes('historia');
+  const dest = (p.destinos ?? []).map((d) => (DESTINOS_DEL_REEL.find(([c]) => c === d) ?? [d, d])[1]);
+  const partes = [p.lista.map((c) => NOMBRES_DE_FORMATO[c] ?? c).join(', ')];
+  if (conVideo && dest.length) partes.push(`en ${dest.join(', ')}`);
+  if (conVideo) partes.push(`${Number(p.fotos) || 1} foto${(Number(p.fotos) || 1) === 1 ? '' : 's'}`);
+  if (conVideo) partes.push(`voz: ${NOMBRE_DE_VOZ[p.voz] ?? NOMBRE_DE_VOZ.locutora}`);
+  if (p.sinHistoria) partes.push('sin historia');
+  if (p.repaso) partes.push('al próximo repaso');
+  if (p.ya) partes.push('que salga ya');
+  return partes.join(' · ');
+}
+
+/**
+ * El bloque de redes de «Cargar una nota» y «Seguir editando» (3/12/2026): «Sólo el sitio» por defecto. Lo elegido se guarda en el borrador y se aplica al tocar «Publicar», con las mismas reglas de
+ * «Redes» y «Que salga en reel» de la nota (panel.mjs, aplicarPedidoDeRedes). `r`: valores (VALORES_REDES_VACIOS).
+ */
+function redesBloque(r) {
+  const elegidas = r.modo === 'elegidas';
+  const casilla = (nombre, valor, etiqueta, marcada) => `<label class="sala"><input type="checkbox" name="${nombre}" value="${esc(valor)}"${marcada ? ' checked' : ''} ${CASILLA}> ${etiqueta}</label>`;
+  return `<details class="caja" id="redes"${elegidas ? ' open' : ''}><summary>Redes: qué sale cuando publiques</summary>
+<label class="sala"><input type="radio" name="redes_modo" value="solo-web"${elegidas ? '' : ' checked'} ${CASILLA}> Sólo el sitio (no sale a las redes)</label>
+<label class="sala"><input type="radio" name="redes_modo" value="elegidas"${elegidas ? ' checked' : ''} ${CASILLA}> Que salga en las redes que elijo acá abajo</label>
+<p><strong>Formato</strong></p>
+${[['posteo', 'Posteo'], ['historia', 'Historia'], ['reel', 'Reel']].map(([c, t]) => casilla('lista', c, esc(t), r.lista.includes(c))).join('\n')}
+<p><strong>¿Dónde sale el reel o la historia?</strong></p>
+${DESTINOS_DEL_REEL.map(([c, t]) => casilla('destinos', c, esc(t), r.destinos.includes(c))).join('\n')}
+<label for="reel-fotos-nota">Fotos del reel y la historia (las primeras de las que subas)</label><select id="reel-fotos-nota" name="reel_fotos">${opciones([['1', '1 foto'], ['2', '2 fotos'], ['3', '3 fotos'], ['4', '4 fotos'], ['5', '5 fotos']], String(r.fotos))}</select>
+<p><strong>¿Con qué voz habla? (reel e historia)</strong></p>
+${[['locutora', 'La locutora de siempre'], ['locutor', 'El locutor (voz de hombre)'], ['mia', 'La voz de Hernán (clonada)']].map(([v, t]) => `<label class="sala"><input type="radio" name="voz" value="${v}"${r.voz === v ? ' checked' : ''} ${CASILLA}> ${esc(t)}</label>`).join('\n')}
+${casilla('sin_historia', 'si', 'Sin historia: con el reel solo, no sale la historia de Instagram y Facebook', r.sinHistoria)}
+${casilla('repaso', 'si', 'Sumarla al próximo repaso en video (10, 15 o 21 h)', r.repaso)}
+<label for="menciones-nota">Cuentas que se nombran (@fulano @otra)</label><input type="text" id="menciones-nota" name="menciones" value="${esc(r.menciones)}" maxlength="400">
+${casillaYa(r.ya)}
+<p class="nota-chica">Nada sale mientras sea borrador: se pide recién cuando tocás «Publicar». El reel y la historia necesitan al menos una foto de las que subas. Con la voz de Hernán la máquina no arma el video.</p></details>`;
 }
 
 /** El formulario de una nota (nueva o un borrador). `valores`: lo escrito. `borrador`: { id, fotos } si se está editando uno. */
@@ -103,6 +138,8 @@ function formulario({ csrf, accion, valores, borrador = null }) {
   const campos = `<input type="hidden" name="csrf" value="${esc(csrf)}">
 <label for="titulo">Título (entero, sin «…» al final)</label><input type="text" id="titulo" name="titulo" value="${esc(v.titulo)}" maxlength="300" required>
 <label for="bajada">Bajada</label><textarea class="bajada" id="bajada" name="bajada" maxlength="600" required>${esc(v.bajada)}</textarea>
+<label for="en-dos-lineas">En dos líneas (opcional)</label><textarea class="bajada" id="en-dos-lineas" name="en_dos_lineas" maxlength="400">${esc(v.enDosLineas ?? '')}</textarea>
+<p class="nota-chica">Resumen que aparece en el cuadro "En dos líneas" de la nota y en el texto de Facebook. Si lo dejás vacío se usa la bajada.</p>
 <label for="seccion-nota">Sección</label><select id="seccion-nota" name="seccion">${opciones(SECCIONES.map((s) => [s.nombre, s.nombre]), v.seccion)}</select>
 <label for="cuerpo">Cuerpo <span class="nota-chica">(al menos 3 párrafos; dejá una línea en blanco entre uno y otro)</span></label><textarea id="cuerpo" name="cuerpo" maxlength="40000" required>${esc(v.cuerpo)}</textarea>
 <label for="firma">Firma</label><input type="text" id="firma" name="firma" value="${esc(v.firma)}" maxlength="80" required>
@@ -112,6 +149,7 @@ function formulario({ csrf, accion, valores, borrador = null }) {
 <label for="video_titulo">Título del video (opcional)</label><input type="text" id="video_titulo" name="video_titulo" value="${esc(v.videoTitulo)}" maxlength="120">
 <p class="nota-chica">Sólo videos del canal de Radar o de Se hace. Se guarda nada más que el código del video; sale después del primer párrafo.</p>
 ${graficoBloque(v)}
+${redesBloque(v.redes ?? VALORES_REDES_VACIOS)}
 <label class="sala"><input type="checkbox" name="pide_criterio" value="si"${v.pideCriterio ? ' checked' : ''} ${CASILLA}> Pasarla por el criterio de Radar (IA)</label>
 <p class="nota-chica">Esta casilla todavía no llama a la IA: sólo queda anotada. Si querés que la IA arme la nota con tu criterio y la verifique, usá «Nota con IA» (arriba).</p>`;
   const fotos = borrador ? '' : `${campoDeFotos('fotos-nuevas', 'Fotos (opcional; JPG, PNG o WEBP, hasta 10, de 8 MB cada una; la primera es la de portada)')}
@@ -122,7 +160,7 @@ ${graficoBloque(v)}
 <p class="nota-chica">Se guarda como borrador: no se ve en el sitio, ni en el mapa del sitio, ni sale a las redes hasta que toques «Publicar».</p></form>`;
 }
 
-export const VALORES_VACIOS = Object.freeze({ titulo: '', bajada: '', seccion: 'Balcarce', cuerpo: '', firma: 'Hernán Accomo', fuenteMedio: '', fuenteUrl: '', video: '', videoTitulo: '', pideCriterio: false, graficoTipo: 'barras', graficoTitulo: '', graficoUnidad: '', graficoFuente: '', graficoFilas: '' });
+export const VALORES_VACIOS = Object.freeze({ titulo: '', bajada: '', enDosLineas: '', redes: VALORES_REDES_VACIOS, seccion: 'Balcarce', cuerpo: '', firma: 'Hernán Accomo', fuenteMedio: '', fuenteUrl: '', video: '', videoTitulo: '', pideCriterio: false, graficoTipo: 'barras', graficoTitulo: '', graficoUnidad: '', graficoFuente: '', graficoFilas: '' });
 
 /** GET /panel/pedir (y el mismo formulario con error): nota nueva. `borradores`: los que quedaron a medias. */
 export function paginaPedir({ csrf, rol = 'dueno', valores = VALORES_VACIOS, error = null, ok = null, borradores = [] }) {
@@ -168,10 +206,13 @@ ${b.fotos.length > 1 ? `<p class="nota-chica">Más fotos: ${b.fotos.length - 1}.
   // Qué va a salir a las redes al publicar y con qué voz (sólo si la nota vino con un pedido de redes, p. ej. cargada desde un archivo): se dice antes del OK.
   const lista = Array.isArray(b.redes?.lista) ? b.redes.lista : [];
   const voz = vozDeLaNota(b.redes);
-  const salidaARedes = lista.length
+  const pedidoRedes = b.pedidoRedes;
+  const salidaARedes = !lista.length && pedidoRedes
+    ? `<section class="caja"><h2>Qué sale a las redes al publicar</h2><p>${esc(resumenDelPedido(pedidoRedes))}.</p><p class="nota-chica">Se pide recién cuando tocás «Publicar»; mientras sea borrador no sale nada. Lo cambiás en «Seguir editando».</p></section>`
+    : lista.length
     ? `<section class="caja"><h2>Qué sale a las redes al publicar</h2><p>${esc(lista.join(', '))}${lista.some((c) => c === 'historia' || c === 'reel') ? `. Voz: <strong>${esc(voz ? NOMBRE_DE_VOZ[voz] : 'ninguna válida (no sale video)')}</strong>${voz === 'mia' ? ' (la máquina no arma ese video: hay que publicarlo a mano con tu audio)' : ''}.` : ''}</p></section>`
     : '';
-  const confirmacion = `¿Publicar la nota? Se va a ver en el sitio.${lista.length ? ' Y sale a las redes: ' + lista.join(', ') + (lista.some((c) => c === 'historia' || c === 'reel') ? ' (voz: ' + (voz ? NOMBRE_DE_VOZ[voz] : 'inválida') + ')' : '') : ''}`;
+  const confirmacion = `¿Publicar la nota? Se va a ver en el sitio.${!lista.length && pedidoRedes ? ' Y sale a las redes: ' + resumenDelPedido(pedidoRedes) : ''}${lista.length ? ' Y sale a las redes: ' + lista.join(', ') + (lista.some((c) => c === 'historia' || c === 'reel') ? ' (voz: ' + (voz ? NOMBRE_DE_VOZ[voz] : 'inválida') + ')' : '') : ''}`;
   const marcadas = b.crudo?.verificacion?.marcadas ?? [];
   const bloqueada = marcadas.length > 0 && !b.crudo?.aceptada;
   const rojo = marcadas.length
@@ -188,6 +229,7 @@ ${b.fotos.map((f, i) => { const u = fotoMostrable(f.url); return `<div class="fo
 <label class="chequeos" style="margin:0"><span><input type="radio" name="portada" value="${i}"${i === 0 ? ' checked' : ''}> De portada</span></label>
 <label for="credito-${i}">Crédito</label><input type="text" id="credito-${i}" name="credito_${i}" value="${esc(f.credito)}" maxlength="200">
 ${casillaDePlaca(i, f.esPlaca)}
+${selectorDeEncuadre(`encuadre_${i}`, f.encuadre)}
 <label class="chequeos" style="margin:0"><span><input type="checkbox" name="borrar_${i}" value="si"> Sacar esta foto</span></label></div>`; }).join('\n')}
 <button type="submit">Guardar las fotos</button></form>`
     : '<p>Sin fotos: sale con la placa de su sección.</p>';
@@ -210,14 +252,14 @@ ${salidaARedes}
 <form method="post" action="${base}/publicar" onsubmit="return confirm(${JSON.stringify(confirmacion).replace(/"/g, '&quot;')})">${oculto}${bloqueada ? '<label class="sala"><input type="checkbox" name="acepto" value="si" style="width:22px;height:22px"> Lo revisé y la quiero publicar así</label>' : ''}<button type="submit">Publicar</button></form>
 <a class="boton claro" href="${base}/editar">Seguir editando</a>
 <form method="post" action="${base}/descartar" onsubmit="return confirm('¿Descartar el borrador? Deja de aparecer en el panel.')">${oculto}<button class="peligro" type="submit">Descartar</button></form>
-</div><p class="nota-chica">Publicada, queda como una nota propia: firma «${esc(b.firma)}», origen redacción, y ${b.crudo?.reel ? `con el reel que pediste${b.crudo.reel.sinHistoria ? ' (sin historia)' : ''}` : lista.length ? 'con lo que dice «Qué sale a las redes al publicar»' : 'sin salir a las redes hasta que pidas un reel desde la nota'}.</p></section>
+</div><p class="nota-chica">Publicada, queda como una nota propia: firma «${esc(b.firma)}», origen redacción, y ${b.crudo?.reel ? `con el reel que pediste${b.crudo.reel.sinHistoria ? ' (sin historia)' : ''}` : lista.length || pedidoRedes ? 'con lo que dice «Qué sale a las redes al publicar»' : 'sin salir a las redes hasta que pidas un reel desde la nota'}.</p></section>
 ${fotos}`;
   return marco('Vista previa', cuerpo, { csrf, rol, activa: 'pedir' });
 }
 
 /** Seguir editando un borrador: el mismo formulario, con lo ya escrito. */
 export function paginaEditarBorrador({ b, valores = null, csrf, rol = 'dueno', error = null }) {
-  const v = valores ?? { titulo: b.titulo, bajada: b.bajada, seccion: b.seccion, cuerpo: b.parrafos.join('\n\n'), firma: b.firma, fuenteMedio: b.fuenteMedio, fuenteUrl: b.fuenteUrl, video: b.video, videoTitulo: b.videoTitulo, pideCriterio: b.pideCriterio, ...valoresDeGrafico(b.grafico) };
+  const v = valores ?? { titulo: b.titulo, bajada: b.bajada, enDosLineas: b.enDosLineas && b.enDosLineas !== b.bajada ? b.enDosLineas : '', redes: valoresDeRedes(b.pedidoRedes), seccion: b.seccion, cuerpo: b.parrafos.join('\n\n'), firma: b.firma, fuenteMedio: b.fuenteMedio, fuenteUrl: b.fuenteUrl, video: b.video, videoTitulo: b.videoTitulo, pideCriterio: b.pideCriterio, ...valoresDeGrafico(b.grafico) };
   const cuerpo = `<p><a href="/panel/borrador/${encodeURIComponent(b.id)}">← Volver a la vista previa</a></p>
 <h1>Seguir editando</h1>
 ${aviso(null, error)}

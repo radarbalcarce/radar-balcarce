@@ -295,3 +295,29 @@ Se reusó lo que ya había (estado `borrador` de `notas`, la pantalla «Cargar u
 - Una foto con dirección a medias (`/fotos-notas/x.jpg`) se guarda en el pedido de reel como `https://radarbalcarce.com/fotos-notas/x.jpg` (`fotosConDireccionEntera`); lo mismo hace
   `direccionEntera` en `v3/redes/piezas-carruseles.mjs` al armar el reel de una nota propia.
 - Pruebas: `panel-viral.test.mjs`, sin red.
+
+## 34. Cinco mejoras del panel (3/12/2026)
+
+Todo sale de `panel.mjs`, `panel-pedir.mjs` y `vistas/` (más `vistas/portada.mjs` para el encuadre). No hay cambios de base: todo vive en columnas y JSON que ya existían. Pruebas: `panel-mejoras-03-12.test.mjs`.
+
+- **1. «En dos líneas» editable.** Es el resumen del cuadro «En dos líneas» de la nota y del texto de Facebook (`notas.en_dos_lineas`). Hay un campo en «Cargar una nota», en «Seguir editando» un borrador y en «Texto» de una nota publicada
+  (con el valor actual). **Vacío = se usa la bajada** (y sigue a la bajada si después se cambia). Hasta 400 letras. En una nota publicada el cambio queda anotado en `ficha.correcciones` (campo `en_dos_lineas`, antes y después)
+  y se purga la caché como siempre. Un pedido que no trae el campo no toca el resumen.
+- **2. Firma, fuente, video y gráfico al editar una nota publicada.** El formulario «Texto» trae los mismos campos y las mismas reglas que el borrador (firma de 1 a 80; fuente con `https`; video de YouTube, se guarda el código de 11 letras;
+  gráfico completo o vacío; mismos textos de error: `revisarComplementos` en `panel-pedir.mjs` lo usan los dos). Dónde se guarda cada uno: la **firma** en `notas.firma`; la **fuente** en `notas.fuentes` (si la nota tiene varias,
+  como las automáticas, se edita la primera y las otras quedan); el **video** en `sitio_notas.extra.video`; el **gráfico** en `notas.ficha.grafico`. Cada cambio queda en `ficha.correcciones` (campos `firma`, `fuente`, `video`, `grafico`),
+  la dirección de la nota no cambia y se purga la caché. Vaciar los campos de fuente, video o gráfico los saca.
+- **3. Encuadre por foto.** Por cada foto (al crear la nota, al subir más y en «Guardar las fotos») hay un selector: «Recortada al centro» (lo de siempre, no guarda nada), «Recortada, foco arriba», «Recortada, foco abajo» y «Entera (sin recortar)».
+  Se guarda en la foto de `notas.foto`: `foco: 'arriba' | 'abajo'` y/o `entera: true`. El sitio lo dibuja en la portada, las secciones, las listas y las tarjetas (`imagenODePlaca`): el foco recorta 16:9 y deja ver esa zona
+  (`object-position`); «Entera» la muestra sin recortar, sobre fondo oscuro, como una foto propia. **El flyer o la placa (`esPlaca`) sigue mandando** sobre las dos. Ojo: una foto subida desde el panel ya se veía entera por defecto;
+  si se le elige un foco, pasa a recortarse. En la página de la nota la foto ya se muestra entera (nunca se recorta), así que ahí no cambia nada. No toca reels ni redes.
+- **4. Redes dentro de «Cargar una nota».** El formulario trae un bloque «Redes: qué sale cuando publiques», con «Sólo el sitio» marcado: formatos (posteo, historia, reel), dónde, cuántas de las primeras fotos para el reel (1 a 5), voz,
+  «sin historia», repaso, menciones y «Que salga ya». Lo elegido se guarda en el borrador (`notas.redes.pedidoPanel`; mientras es borrador no sale nada) y se puede cambiar en «Seguir editando». Al tocar «Publicar» se aplica con **las mismas
+  funciones** de «Redes» y «Que salga en reel» de la nota (`cambiarRedes` y `pedirReel`, vía `aplicarPedidoDeRedes`): no hay reglas copiadas. La vista previa y el cuadro de «Publicar» dicen antes del OK qué va a salir. Sin nada elegido,
+  la nota sale sólo en el sitio, como siempre. Si el pedido no se puede aplicar (por ejemplo, un reel sin foto), la nota **queda publicada igual, sólo en el sitio**, y la pantalla de la nota lo avisa con el motivo.
+- **5. «Que salga ya».** Casilla en el bloque de redes de la nota nueva, en «Redes» de una nota publicada y en «Que salga en reel». Si está marcada y se pidió algo nuevo para las redes, al guardar el sitio pide a GitHub que corra
+  `v3-piezas.yml` con `automatico = false` y **nada más** (arma lo que toca ahora; nunca `solo`, `rehacer` ni `ahora`; es la misma función `despertar` del reloj y de los virales, con el secreto `GITHUB_TOKEN_ACCIONES`).
+  La pantalla dice «Listo: se está armando, sale en unos 15 a 30 minutos.» o, si falta el token o GitHub no contesta, «No se pudo adelantar: sale en la vuelta de la próxima hora.» (lo pedido queda guardado igual). Una misma nota no despierta
+  al armador dos veces en menos de 10 minutos (la hora queda en `notas.redes.despertada`). Sólo ayuda a reels, historias y placas de posteos: los posteos de siempre siguen en la vuelta de las redes, y lo que cae fuera del horario del reloj
+  de las piezas (de 8 a 23 h) no sale antes.
+- **Hay que desplegar sólo `sitio`.**
