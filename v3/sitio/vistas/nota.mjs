@@ -168,12 +168,15 @@ export function videoLd(n, v) {
  * Reparte las fotos de adentro entre los párrafos, intercaladas (Hernán, 3/12/2026: «intercalá las fotos entre los párrafos»): cada foto en un hueco distinto,
  * parejo a lo largo de la nota y respetando el orden; sólo si hay más fotos que párrafos caen dos o más en el mismo lugar (y ahí las verticales van de a dos).
  */
-export function repartirFotos(fotos, nParrafos) {
+export const esPreguntaDeEntrevista = (p) => typeof p === 'string' && p.length <= 300 && p.includes('¿') && p.endsWith('?');
+// En una entrevista la foto nunca separa la pregunta de su respuesta (Hernán, 3/12/2026): si cae después de una pregunta, baja al hueco siguiente.
+export function repartirFotos(fotos, nParrafos, parrafos = []) {
   const p = Math.max(1, nParrafos);
   let anterior = 0;
   return fotos.map((f, i) => {
     const base = Math.max(1, Math.round(((i + 1) * p) / (fotos.length + 1)));
-    const despuesDe = Math.min(p, Math.max(base, anterior + 1));
+    let despuesDe = Math.min(p, Math.max(base, anterior + 1));
+    while (despuesDe < p && esPreguntaDeEntrevista(parrafos[despuesDe - 1])) despuesDe += 1;
     anterior = despuesDe;
     return { ...f, despuesDe };
   });
@@ -181,7 +184,7 @@ export function repartirFotos(fotos, nParrafos) {
 
 function cuerpoHtml(n, parrafos, contexto, { conGrafico = false } = {}) {
   const fijas = Array.isArray(n.extra?.fotosEnCuerpo) ? n.extra.fotosEnCuerpo : [];
-  const fotos = fijas.length ? fijas : repartirFotos(fotosExtra(n), parrafos.length);
+  const fotos = fijas.length ? fijas : repartirFotos(fotosExtra(n), parrafos.length, parrafos);
   const sinAnuncio = n.seccion === 'Policiales';
   const salida = [];
   const video = videoDeNota(n);
@@ -192,7 +195,7 @@ function cuerpoHtml(n, parrafos, contexto, { conGrafico = false } = {}) {
   colocar(0);
   parrafos.forEach((p, i) => {
     // Modo entrevista (Hernán, 3/12/2026): un párrafo que es entero una pregunta («¿…?», hasta 300 letras) va destacado, como la pregunta del periodista.
-    const esPregunta = p.length <= 300 && p.includes('¿') && p.endsWith('?');
+    const esPregunta = esPreguntaDeEntrevista(p);
     salida.push(esPregunta ? `<p class="pregunta"><strong>${conCuentasEnlazadas(esc(p), n)}</strong></p>` : `<p>${conCuentasEnlazadas(esc(p), n)}</p>`);
     colocar(i + 1);
     if (i + 1 === graficoAca) salida.push(graficoHtml(grafico, { seccion: n.seccion }));

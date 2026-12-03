@@ -626,4 +626,8 @@ test('fotos intercaladas (3/12): cada foto en un hueco distinto entre párrafos,
   assert.deepEqual(lugares(3, 1), [1, 1, 1], 'más fotos que párrafos: van juntas');
   const l = lugares(5, 3);
   assert.ok(l.every((x, k) => k === 0 || x >= l[k - 1]) && l.at(-1) === 3, 'siempre en orden y nunca después del último párrafo');
+  // Entrevista: la foto nunca queda entre la pregunta y su respuesta (Lobo de Ruta, 3/12).
+  const ent = ['Intro.', '¿Primera pregunta?', 'Respuesta uno.', '¿Segunda pregunta?', 'Respuesta dos.', '¿Tercera?', 'Respuesta tres.'];
+  const en = repartirFotos([{ i: 0 }, { i: 1 }, { i: 2 }], ent.length, ent).map((f) => f.despuesDe);
+  assert.ok(en.every((d) => !ent[d - 1].endsWith('?')), `ninguna foto después de una pregunta: ${en}`);
 });
