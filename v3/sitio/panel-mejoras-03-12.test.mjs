@@ -602,3 +602,13 @@ test('el CSS de las fotos del cuerpo: vertical sola al 60 % (100 % en celular), 
   assert.match(css, /@media \(max-width:600px\)\{\.cuerpo figure\.vert\{width:100%\}/);
   assert.match(css, /object-fit:contain/);
 });
+
+test('modo entrevista: un párrafo que es entero una pregunta va destacado, una pregunta en medio de un párrafo no', async () => {
+  const { paginaDeNota } = await import('./vistas/nota.mjs');
+  const n = { id: 'abc1234', titulo: 'Entrevista', bajada: 'b', seccion: 'Balcarce', firma: 'Hernán Accomo', publicada_en: '2026-12-03T12:00:00Z', creada: '2026-12-03T12:00:00Z', slug: 'entrevista',
+    cuerpo: JSON.stringify(['Intro.', '¿Cómo viene la campaña?', 'Este año hay diseño nuevo. ¿Cómo surgió?', 'Viene muy bien. ¿Y el año que viene? Veremos.']), ficha: '{}' };
+  const html = String(paginaDeNota(n, { indexar: true }).html ?? paginaDeNota(n, { indexar: true }));
+  assert.match(html, /<p class="pregunta"><strong>¿Cómo viene la campaña\?<\/strong><\/p>/);
+  assert.match(html, /pregunta"><strong>Este año hay diseño nuevo/);
+  assert.doesNotMatch(html, /pregunta"><strong>Viene muy bien/);
+});

@@ -81,6 +81,7 @@ figcaption{margin-top:4px;font-size:13px;color:var(--suave)}
 article.nota{max-width:720px;margin:0 auto}
 article.nota .cuerpo{font-size:17px;line-height:1.6}
 .cuerpo p{margin:0 0 1em}
+.cuerpo p.pregunta{margin:1.6em 0 .5em;font-family:var(--serif);font-size:1.08em;line-height:1.35}.cuerpo p.pregunta strong{font-weight:800}
 .bloque{margin:22px 0;padding:12px 16px;border:1px solid var(--linea);background:#fff}
 .bloque h2{margin:0 0 8px;font:700 18px var(--serif);color:var(--tinta)}
 .bloque dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:4px 14px}

@@ -171,7 +171,9 @@ function cuerpoHtml(n, parrafos, contexto, { conGrafico = false } = {}) {
   const graficoAca = grafico ? Math.min(2, parrafos.length) : -1;
   colocar(0);
   parrafos.forEach((p, i) => {
-    salida.push(`<p>${conCuentasEnlazadas(esc(p), n)}</p>`);
+    // Modo entrevista (Hernán, 3/12/2026): un párrafo que es entero una pregunta («¿…?», hasta 300 letras) va destacado, como la pregunta del periodista.
+    const esPregunta = p.length <= 300 && p.includes('¿') && p.endsWith('?');
+    salida.push(esPregunta ? `<p class="pregunta"><strong>${conCuentasEnlazadas(esc(p), n)}</strong></p>` : `<p>${conCuentasEnlazadas(esc(p), n)}</p>`);
     colocar(i + 1);
     if (i + 1 === graficoAca) salida.push(graficoHtml(grafico, { seccion: n.seccion }));
     if (i === 2 && parrafos.length >= 4 && !sinAnuncio) salida.push(bloqueAdsense(contexto, 'nota'));
