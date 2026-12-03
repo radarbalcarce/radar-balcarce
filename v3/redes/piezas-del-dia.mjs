@@ -111,22 +111,22 @@ export function accionesDe(pieza) {
 
 /** Los canales de Buffer (el plan gratis tiene 3): TikTok, YouTube Shorts y X (Buffer lo llama «twitter»). */
 export const REDES_DE_BUFFER = Object.freeze(['tiktok', 'youtube', 'twitter']);
-/** YouTube Shorts: como mucho 12 por día (Hernán, 5/11: «sale todo y medimos una semana»). Se cambia con la variable TOPE_YOUTUBE_POR_DIA del Worker (`topeDeYoutube`). */
-export const TOPE_YOUTUBE_POR_DIA = 12;
-/** Un Short dura hasta 60 s (YouTube los admite más largos, pero sólo los de 60 s o menos se cuentan como Short con seguridad). */
-export const MAXIMO_DE_UN_SHORT_SEG = 60;
+/** YouTube Shorts: hasta 60 por día (Hernán, 3/12/2026: «en YouTube hay que publicar TODO igual que Instagram»; antes 12). No corta nunca en la práctica: es una red de seguridad bajo la bolsa de 100 subidas por día de la API. Se cambia con la variable TOPE_YOUTUBE_POR_DIA del Worker (`topeDeYoutube`). */
+export const TOPE_YOUTUBE_POR_DIA = 60;
+/** Un Short dura hasta 180 s (3 minutos, lo que YouTube admite para un Short vertical desde 2026; Hernán, 3/12/2026: todo igual que Instagram). */
+export const MAXIMO_DE_UN_SHORT_SEG = 180;
 
-/** El tope diario de Shorts: la variable si es un número entero de 0 a 50; si no, el de siempre. */
+/** El tope diario de Shorts: la variable si es un número entero de 0 a 100 (la bolsa de la API); si no, el de siempre. */
 export function topeDeYoutube(env) {
   const n = Number(String(env?.TOPE_YOUTUBE_POR_DIA ?? '').trim());
-  return Number.isInteger(n) && n >= 0 && n <= 50 && String(env?.TOPE_YOUTUBE_POR_DIA ?? '').trim() !== '' ? n : TOPE_YOUTUBE_POR_DIA;
+  return Number.isInteger(n) && n >= 0 && n <= 100 && String(env?.TOPE_YOUTUBE_POR_DIA ?? '').trim() !== '' ? n : TOPE_YOUTUBE_POR_DIA;
 }
 
 /**
  * A qué canales de Buffer va una pieza de video, con el mismo mp4 de Facebook (Hernán, 5/11: «en todas las redes sale todo el material que se genere y la red lo permita, así medimos una
  * semana qué sirve y después recortamos»): TikTok, YouTube Shorts y X reciben TODAS (reels, historias, clima, farmacia, útiles, agenda y también los avisos de clima: no hay razón técnica
  * para dejarlos afuera, es el mismo mp4 y Buffer lo lee igual). Lo único que frena es el tope diario de YouTube (`youtubeHoy` = cuántos ya se dieron, `tope` = hasta cuántos) y, ya con el video
- * hecho, que dure más de 60 s (eso lo mira `publicarPorBuffer`). Sólo videos: las piezas de imagen (posteo, carrusel, enlace) no pasan por acá.
+ * hecho, que dure más de 180 s (eso lo mira `publicarPorBuffer`). Sólo videos: las piezas de imagen (posteo, carrusel, enlace) no pasan por acá.
  */
 export function redesDeBuffer(pieza, { youtubeHoy = 0, tope = TOPE_YOUTUBE_POR_DIA, destinos = null } = {}) {
   if (!pieza) return [];

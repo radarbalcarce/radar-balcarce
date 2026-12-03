@@ -8,12 +8,12 @@ Hasta ahora los Shorts de YouTube salían por Buffer, que deja 1 o 2 videos por 
 
 - Si falta alguno de los 3 secretos, **todo sigue como hoy, por Buffer**.
 - Si el directo falla en una pieza (cuota, permiso vencido, red), esa pieza **cae a Buffer** y el motivo queda anotado (`falloDirecto` y `aviso` en la acción de YouTube, en el aviso de la pieza y en el log del programa).
-- Un video de más de 60 segundos no va a YouTube (igual que antes).
+- Un video de más de 180 segundos (3 minutos, lo que admite un Short vertical) no va a YouTube. Antes el límite era 60 segundos (cambio del 3/12/2026).
 
 ## Lo que ya verificamos (21/11/2026, en developers.google.com)
 
 - **Videos privados:** hasta ahora los proyectos de la API **sin auditar y creados después del 28/07/2020** subían todos los videos como **privados**, hasta pasar el formulario «YouTube API Services - Audit and Quota Extension Form» (https://support.google.com/youtube/contact/yt_api_form). **Según el historial de cambios de Google, esa restricción se levantó el 2/11/2026** y la página de `videos.insert` dice que los videos de proyectos sin verificar ya no quedan limitados a privados. Aun así el programa mira lo que contesta YouTube: **si un video queda «private», lo anota como aviso con el enlace**. Si pasa, completá el formulario (ver el paso 9).
-- **Cuota:** `videos.insert` tiene desde el 1/6/2026 su propia bolsa de **100 subidas por día** (antes costaba 1.600 de las 10.000 unidades diarias). El tope de Shorts por día lo sigue poniendo el plan de piezas (`TOPE_YOUTUBE_POR_DIA`, hoy 12).
+- **Cuota:** `videos.insert` tiene desde el 1/6/2026 su propia bolsa de **100 subidas por día** (antes costaba 1.600 de las 10.000 unidades diarias). El tope de Shorts por día lo sigue poniendo el plan de piezas (`TOPE_YOUTUBE_POR_DIA`, hoy 60, red de seguridad bajo las 100 de la API).
 - **Permiso que no vence a los 7 días:** sólo si la pantalla de consentimiento está en **«En producción»**. En «Prueba» el permiso muere a la semana y los Shorts vuelven a Buffer sin avisar.
 
 ## Pasos (una vez)

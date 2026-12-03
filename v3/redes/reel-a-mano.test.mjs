@@ -67,7 +67,7 @@ test('redesDeBuffer: con destinos sólo los canales pedidos; el tope de YouTube 
   assert.deepEqual(redesDeBuffer({}), ['tiktok', 'youtube', 'twitter']);
   assert.deepEqual(redesDeBuffer({}, { destinos: ['twitter', 'facebook'] }), ['twitter']);
   assert.deepEqual(redesDeBuffer({}, { destinos: ['youtube'] }), ['youtube']);
-  assert.deepEqual(redesDeBuffer({}, { destinos: ['youtube'], youtubeHoy: 12, tope: 12 }), []);
+  assert.deepEqual(redesDeBuffer({}, { destinos: ['youtube'], youtubeHoy: 60, tope: 60 }), []);
   assert.deepEqual(redesDeBuffer({}, { destinos: ['facebook'] }), []);
 });
 

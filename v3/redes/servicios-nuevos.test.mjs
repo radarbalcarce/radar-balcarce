@@ -150,7 +150,7 @@ test('la cotización del dólar y las notas de servicio no van a ninguna red: ni
 
 // ------------------------------------------------------------------ Buffer: TikTok, YouTube Shorts y X
 
-test('Buffer (5/11): TODA pieza de video sale por TikTok, YouTube Shorts y X (historias, clima, farmacia, útiles, agenda y avisos incluidos); YouTube con tope de 12 por día que se cambia con una variable', () => {
+test('Buffer (5/11): TODA pieza de video sale por TikTok, YouTube Shorts y X (historias, clima, farmacia, útiles, agenda y avisos incluidos); YouTube con tope de 60 por día (3/12: todo igual que Instagram) que se cambia con una variable', () => {
   const de = (id, o) => redesDeBuffer(ID(id), o);
   const todas = ['tiktok', 'youtube', 'twitter'];
   for (const id of ['noticia1', 'noticia2', 'podcast', 'clima-manana', 'clima-noche', 'farmacia', 'utiles', 'agenda', 'feriado', 'efemeride', 'aviso-helada', 'aviso-granizo', 'aviso-viento', 'participa-nota']) assert.deepEqual(de(id), todas, id);
@@ -158,24 +158,24 @@ test('Buffer (5/11): TODA pieza de video sale por TikTok, YouTube Shorts y X (hi
   assert.deepEqual(de('noticia1', { youtubeHoy: TOPE_YOUTUBE_POR_DIA - 1 }), todas);
   assert.deepEqual(de('noticia1', { youtubeHoy: 3, tope: 3 }), ['tiktok', 'twitter']);
   assert.deepEqual(redesDeBuffer(null), []);
-  assert.equal(TOPE_YOUTUBE_POR_DIA, 12);
-  assert.equal(topeDeYoutube({}), 12);
+  assert.equal(TOPE_YOUTUBE_POR_DIA, 60);
+  assert.equal(topeDeYoutube({}), 60);
   assert.equal(topeDeYoutube({ TOPE_YOUTUBE_POR_DIA: '8' }), 8);
   assert.equal(topeDeYoutube({ TOPE_YOUTUBE_POR_DIA: ' 0 ' }), 0);
-  assert.equal(topeDeYoutube({ TOPE_YOUTUBE_POR_DIA: 'mucho' }), 12);
-  assert.equal(topeDeYoutube({ TOPE_YOUTUBE_POR_DIA: '999' }), 12);
-  assert.equal(topeDeYoutube({ TOPE_YOUTUBE_POR_DIA: '' }), 12);
+  assert.equal(topeDeYoutube({ TOPE_YOUTUBE_POR_DIA: 'mucho' }), 60);
+  assert.equal(topeDeYoutube({ TOPE_YOUTUBE_POR_DIA: '999' }), 60);
+  assert.equal(topeDeYoutube({ TOPE_YOUTUBE_POR_DIA: '' }), 60);
 });
 
-test('Buffer (5/11): un video de más de 60 s no va a YouTube (queda «omitida» y no gasta el tope) pero sale en TikTok y X', async () => {
+test('Buffer (5/11): un video de más de 180 s no va a YouTube (queda «omitida» y no gasta el tope) pero sale en TikTok y X', async () => {
   const item = { id: 'noticia1', nombre: 'El repaso', arma: 'repaso', hashtag: 'Noticias', datos: { notas: [] }, buffer: ['tiktok', 'youtube', 'twitter'] };
   const pedidos = [];
   const comun = { pieza: { guion: 'Hola.' }, item, mp4: 'x', huella: 'h', subirVideo: async () => 'https://publico/v.mp4', publicarEnBuffer: async (o) => { pedidos.push(o.redes[0]); return { [o.redes[0]]: { ok: true, id: 'b' } }; } };
-  const largo = await publicarPorBuffer({ ...comun, duracion: 75 });
+  const largo = await publicarPorBuffer({ ...comun, duracion: 195 });
   assert.deepEqual(largo.map((a) => `${a.red}/${a.estado}`), ['youtube/omitida', 'tiktok/ok', 'twitter/ok']);
-  assert.match(largo[0].error, /75 s/);
+  assert.match(largo[0].error, /195 s/);
   assert.deepEqual(pedidos, ['tiktok', 'twitter']);
-  const justo = await publicarPorBuffer({ ...comun, duracion: 60 });
+  const justo = await publicarPorBuffer({ ...comun, duracion: 180 });
   assert.deepEqual(justo.map((a) => a.red), ['tiktok', 'youtube', 'twitter']);
   const sinDato = await publicarPorBuffer({ ...comun });
   assert.equal(sinDato.length, 3);

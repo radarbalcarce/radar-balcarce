@@ -44,7 +44,7 @@ FB_PRUEBA_TARJETA = "2026-11-23..2026-11-27"
 INSTAGRAM_ESPEJO = "si"
 # El cupo de audios del día: 15 fijos (Hernán, 13/11/2026), escrito UNA vez en el código (v3/redes/piezas-plan.mjs, REGLAS_PIEZAS.audiosPorDia). No se pone acá: VOZ_TOPE_DIARIO sólo es para ensayar con otro número.
 # Cuántos YouTube Shorts por día como máximo (Hernán, 5/11: sale todo y se mide una semana). Es el valor de siempre del código; se cambia acá.
-TOPE_YOUTUBE_POR_DIA = "12"
+TOPE_YOUTUBE_POR_DIA = "60"
 # «si»: el posteo de X por Buffer lleva el enlace a la nota (en X con enlace llega unas 13 veces menos). Apagado por defecto.
 X_CON_ENLACE = "no"
 SITIO = "https://radarbalcarce.com"

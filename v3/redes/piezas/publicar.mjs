@@ -265,10 +265,10 @@ export const accionesDeBuffer = (item) => (item.buffer ?? []).map((red) => ({ re
 export async function publicarPorBuffer({ pieza, item, mp4, huella, duracion = null, subirVideo, publicarEnBuffer, publicarEnYoutube = null, sinSecreto = (t) => t }) {
   const todas = (item.buffer ?? []);
   if (!todas.length) return [];
-  // Un Short dura hasta 60 s: si el video es más largo, YouTube queda afuera (anotado como «omitida», no cuenta para el tope del día) y los demás canales salen igual.
+  // Un Short dura hasta 180 s: si el video es más largo, YouTube queda afuera (anotado como «omitida», no cuenta para el tope del día) y los demás canales salen igual.
   const largo = duracion != null && duracion > MAXIMO_DE_UN_SHORT_SEG;
   const redes = largo ? todas.filter((r) => r !== 'youtube') : todas;
-  const omitidas = largo && todas.includes('youtube') ? [{ red: 'youtube', tipo: 'VIDEO', estado: 'omitida', error: `dura ${Math.round(duracion)} s: un Short no pasa de 60 s` }] : [];
+  const omitidas = largo && todas.includes('youtube') ? [{ red: 'youtube', tipo: 'VIDEO', estado: 'omitida', error: `dura ${Math.round(duracion)} s: un Short no pasa de ${MAXIMO_DE_UN_SHORT_SEG} s` }] : [];
   if (!redes.length) return omitidas;
   // 1. YouTube directo (si se puede). Lo que sale bien no pasa por Buffer; lo que falla cae a Buffer con el motivo anotado.
   const directas = {};

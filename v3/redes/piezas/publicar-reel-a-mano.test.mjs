@@ -21,7 +21,7 @@ test('la pieza trae sus archivos, la nota enlazada y los canales pedidos', () =>
   assert.deepEqual(def.menciones, ['@levain.bce']);
   assert.deepEqual(def.redes, ['facebook', 'instagram']);
   assert.deepEqual(def.buffer, ['tiktok', 'youtube', 'x']);
-  assert.ok(def.duracion < 60, 'un Short no pasa de 60 s');
+  assert.ok(def.duracion < 180, 'un Short no pasa de 180 s');
 });
 
 test('textos: sin el aviso de voz con IA en ninguna red, título de YouTube en 100, mención a Levain y sin «acá» ni «chico»', () => {

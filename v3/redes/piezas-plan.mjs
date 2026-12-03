@@ -181,7 +181,7 @@ export async function planear(env, { ahora = new Date(), simulado = true, solo =
   }
   let notasCargadas = null;
   const salen = [];
-  // Cuántos YouTube Shorts ya se dieron hoy (el tope es TOPE_YOUTUBE_POR_DIA, 12 por defecto): las filas armadas o publicadas que llevan la acción de YouTube.
+  // Cuántos YouTube Shorts ya se dieron hoy (el tope es TOPE_YOUTUBE_POR_DIA, 60 por defecto): las filas armadas o publicadas que llevan la acción de YouTube.
   let youtubeHoy = filas.filter((f) => cuentanComoHecha.has(f.estado)).reduce((s, f) => s + ((f.acciones ?? []).some((a) => a.red === 'youtube' && a.estado !== 'error' && a.estado !== 'omitida') ? 1 : 0), 0);
   for (const p of pendientes) {
     const reservar = PIEZAS_DEL_DIA.filter((x) => x.voz < p.voz && porSalirHoy(x) && !salen.some((s) => s.id === x.id)).length;

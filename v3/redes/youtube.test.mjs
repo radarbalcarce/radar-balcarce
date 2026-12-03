@@ -160,9 +160,9 @@ test('Integración: si falla el directo y Buffer también, el error dice las dos
   assert.match(sinNada[0].error, /sin BUFFER_API_KEY.*boom/);
 });
 
-test('Integración: un video de más de 60 s no va a YouTube directo (queda «omitida»)', async () => {
+test('Integración: un video de más de 180 s no va a YouTube directo (queda «omitida»)', async () => {
   let llamado = false;
-  const r = await publicarPorBuffer({ pieza, item, mp4: MP4, huella: 'h', duracion: 75, subirVideo: async () => 'u', publicarEnBuffer: buffer([]), publicarEnYoutube: async () => { llamado = true; return { id: 'x' }; } });
+  const r = await publicarPorBuffer({ pieza, item, mp4: MP4, huella: 'h', duracion: 195, subirVideo: async () => 'u', publicarEnBuffer: buffer([]), publicarEnYoutube: async () => { llamado = true; return { id: 'x' }; } });
   assert.equal(llamado, false);
   assert.deepEqual(r.map((a) => `${a.red}/${a.estado}`), ['youtube/omitida', 'tiktok/ok', 'twitter/ok']);
 });
