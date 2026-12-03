@@ -49,7 +49,7 @@ export function paginaRedesDeHoy({ datos, csrf, rol = 'dueno' }) {
     sec('Salen de notas (reels y fotos pedidos)', d.deNota.length || d.sinArmar.length
       ? lista([
         ...d.deNota.map((p) => filaDePieza(p, { conTituloDeNota: true })),
-        ...d.sinArmar.map((n) => `<li><div><span class="titulo">Pedido: <a href="/panel/nota/${encodeURIComponent(n.id)}">«${esc(n.titulo || n.id)}»</a></span> <span class="chip">esperando su turno</span><p class="nota-chica">Lo toma el reloj de las piezas en su próxima vuelta (de 8 a 23 h).</p></div></li>`),
+        ...d.sinArmar.map((n) => `<li><div><span class="titulo">Pedido: <a href="/panel/nota/${encodeURIComponent(n.id)}">«${esc(n.titulo || n.id)}»</a></span> <span class="chip">esperando su turno</span><p class="nota-chica">Lo toma el reloj de las piezas en su próxima vuelta (cada hora, a los :07).</p></div></li>`),
       ])
       : '<p class="nota-chica">Hoy no hay reels de notas.</p>'),
     sec('Posteos de notas', d.posteos.length

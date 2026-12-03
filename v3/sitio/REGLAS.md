@@ -318,6 +318,6 @@ Todo sale de `panel.mjs`, `panel-pedir.mjs` y `vistas/` (más `vistas/portada.mj
 - **5. «Que salga ya».** Casilla en el bloque de redes de la nota nueva, en «Redes» de una nota publicada y en «Que salga en reel». Si está marcada y se pidió algo nuevo para las redes, al guardar el sitio pide a GitHub que corra
   `v3-piezas.yml` con `automatico = false` y **nada más** (arma lo que toca ahora; nunca `solo`, `rehacer` ni `ahora`; es la misma función `despertar` del reloj y de los virales, con el secreto `GITHUB_TOKEN_ACCIONES`).
   La pantalla dice «Listo: se está armando, sale en unos 15 a 30 minutos.» o, si falta el token o GitHub no contesta, «No se pudo adelantar: sale en la vuelta de la próxima hora.» (lo pedido queda guardado igual). Una misma nota no despierta
-  al armador dos veces en menos de 10 minutos (la hora queda en `notas.redes.despertada`). Sólo ayuda a reels, historias y placas de posteos: los posteos de siempre siguen en la vuelta de las redes, y lo que cae fuera del horario del reloj
-  de las piezas (de 8 a 23 h) no sale antes.
+  al armador dos veces en menos de 10 minutos (la hora queda en `notas.redes.despertada`). Sólo ayuda a reels, historias y placas de posteos: los posteos de siempre siguen en la vuelta de las redes. Desde el 3/12/2026 (Hernán) el reel de nota propia no tiene horario: sale a cualquier hora (`reel-nota` en
+  `v3/redes/piezas-del-dia.mjs`, ventana de 24 h).
 - **Hay que desplegar sólo `sitio`.**

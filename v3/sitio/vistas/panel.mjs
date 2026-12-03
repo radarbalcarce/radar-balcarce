@@ -226,7 +226,7 @@ export const MENSAJES_OK = {
   retirada: 'Listo, la nota quedó retirada.',
   redes: 'Listo, las redes de esta nota quedaron guardadas.',
   fotos: 'Listo, las fotos quedaron guardadas.',
-  'reel-pedido': 'Listo, el pedido quedó anotado. El reloj de las piezas lo toma en su próxima vuelta (de 8 a 23 h).',
+  'reel-pedido': 'Listo, el pedido quedó anotado. El reloj de las piezas lo toma en su próxima vuelta (cada hora, a los :07; con «Que salga ya», en el momento).',
   subidas: 'Listo, las fotos nuevas quedaron subidas.',
   'reel-pedido-voz-propia': 'Listo, quedó anotado con TU voz. Ojo: la máquina no arma ese video sola (no tiene tu audio): no sale nada hasta que se publique a mano el reel con tu voz. Nunca sale con la locutora.',
   'enlace-creado': 'Listo, el enlace privado quedó creado. Copialo de acá abajo y pasáselo a quien quieras que la lea.',
@@ -465,7 +465,7 @@ ${[['locutora', 'La locutora de siempre'], ['locutor', 'El locutor (voz de hombr
 <p class="nota-chica">Con la locutora o el locutor el video sale solo. Desde el 22/11/2026 ningún texto de redes lleva el aviso «Voz generada con inteligencia artificial.» (está en la nota y en las políticas del sitio), con ninguna voz. Con la voz de Hernán la máquina NO arma el video: hace falta el reel con su audio, que se publica a mano. Nunca sale sin audio ni con una voz distinta a la elegida. Posteo: no lleva voz.</p>
 </section>
 <section class="caja"><h2>¿Cuándo sale?</h2>
-<p>El reloj de las piezas lo arma en su próxima vuelta (de 8 a 23 h) y respeta el cupo de voz del día (15 audios). Una nota tiene un solo reel.</p>
+<p>El reloj de las piezas lo arma en su próxima vuelta (cada hora, a los :07; con «Que salga ya», en el momento) y respeta el cupo de voz del día (15 audios). Una nota tiene un solo reel.</p>
 <p class="nota-chica">El reloj de las piezas respeta las redes y las fotos que elijas acá al armar el reel.</p>
 ${casillaYa()}
 ${usables.length ? '<button type="submit">🎬 Pedir el reel</button>' : ''}
