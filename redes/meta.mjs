@@ -313,7 +313,7 @@ export function crearCliente({
     return contenedor;
   }
 
-  async function publicarVideoEnInstagram({ video, tipo, pie = '', tapaMs = null }) {
+  async function publicarVideoEnInstagram({ video, tipo, pie = '', tapaMs = null, colaboradores = [] }) {
     const p = await pagina();
     if (!p.instagramId) throw new ErrorMeta('La página no tiene un Instagram vinculado.');
     if (tipo !== 'STORIES' && tipo !== 'REELS') throw new ErrorMeta(`Tipo de video desconocido: ${tipo}`);
@@ -322,6 +322,8 @@ export function crearCliente({
     if (pie && tipo === 'REELS') params.caption = pie;
     // La tapa del reel en la grilla: el cuadro de ese momento (en milisegundos).
     if (tipo === 'REELS' && Number.isFinite(tapaMs)) params.thumb_offset = String(tapaMs);
+    // Colaboradores (3/12/2026, pedido de Hernán): invitación de «Collab» sólo en reels; la API pide una lista JSON de usuarios y la cuenta invitada acepta desde su app.
+    if (tipo === 'REELS' && Array.isArray(colaboradores) && colaboradores.length) params.collaborators = JSON.stringify(colaboradores);
 
     // Pasos 1 y 2 (crear el contenedor y subir el archivo), con reintento: Meta a veces contesta «(400) Request processing failed» y el mismo archivo pasa en
     // otro intento (27/11). Hasta 3 intentos, cada uno con un contenedor nuevo, esperando 5 s y 15 s. Token, permiso o formato no se reintentan (esErrorPasajeroDeMeta).

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  leerPieza, armarItem, textosDeLaPieza, accionesDeLaPieza, elegirAcciones, publicarReelAMano, reelYaPublicado, historiaEnInstagram, historiaEnFacebook, CARPETA_DE_REELS,
+  leerPieza, armarItem, textosDeLaPieza, accionesDeLaPieza, elegirAcciones, publicarReelAMano, reelYaPublicado, historiaEnInstagram, historiaEnFacebook, CARPETA_DE_REELS, normalizarColaboradores,
 } from './publicar-reel-a-mano.mjs';
 import { AVISO_DE_IA_TEXTO } from './variables.mjs';
 import { CITA, FILA_MAXIMA, svgDeLaHistoria } from './reels-a-mano/pronto-levain/armar-historia.mjs';
@@ -281,4 +281,59 @@ test('voz y aviso (22/11/2026): «mia» por defecto, una voz que no existe se ni
       for (const [red, texto] of Object.entries(textos)) if (typeof texto === 'string') assert.ok(!texto.includes(AVISO_DE_IA_TEXTO), `${voz} ${red}`);
     }
   } finally { fs.rmSync(copia, { recursive: true, force: true }); }
+});
+
+// ------------------------------------------------------------------ colaboradores de Instagram (3/12/2026, pedido de Hernán)
+
+test('colaboradores: se limpian (sin @, sin repetidos) y se validan antes de publicar', () => {
+  assert.deepEqual(normalizarColaboradores(undefined), []);
+  assert.deepEqual(normalizarColaboradores(['@loboderuta', 'LoboDeRuta', ' otra.cuenta_1 ']), ['loboderuta', 'otra.cuenta_1']);
+  assert.throws(() => normalizarColaboradores('loboderuta'), /lista de usuarios/);
+  assert.throws(() => normalizarColaboradores(['con espacio']), /no es un usuario de Instagram válido/);
+  assert.throws(() => normalizarColaboradores(['']), /no es un usuario/);
+  assert.throws(() => normalizarColaboradores(['a'.repeat(31)]), /no es un usuario/);
+  assert.throws(() => normalizarColaboradores(['a', 'b', 'c', 'd']), /hasta 3/);
+});
+
+test('colaboradores: sólo van al reel de Instagram (no a Facebook ni a las historias)', async () => {
+  const m = mundo();
+  const igs = [];
+  m.cliente.publicarVideoEnInstagram = async (o) => { igs.push({ tipo: o.tipo, colaboradores: o.colaboradores }); return { id: 'vi1' }; };
+  const fbs = [];
+  m.cliente.publicarVideoEnFacebook = async (o) => { fbs.push(o); return { id: 'vf1' }; };
+  await publicarReelAMano({ def: { ...def, colaboradores: ['@loboderuta'] }, carpeta: CARPETA, publicar: true, solo: 'facebook:REELS,instagram:REELS,instagram:HISTORIA-VIDEO', deps: m.deps });
+  assert.deepEqual(igs, [{ tipo: 'REELS', colaboradores: ['loboderuta'] }, { tipo: 'STORIES', colaboradores: undefined }]);
+  assert.ok(fbs.every((o) => !('colaboradores' in o)));
+});
+
+test('colaboradores: una pieza con un colaborador inválido falla sin publicar nada', async () => {
+  const m = mundo();
+  await assert.rejects(publicarReelAMano({ def: { ...def, colaboradores: ['no valido!'] }, carpeta: CARPETA, publicar: true, deps: m.deps }), /colaboradores/);
+  assert.equal(m.cliente.llamadas.length, 0);
+});
+
+test('colaboradores: en ENSAYO se dice a quién se invitaría y no se llama a nadie', async () => {
+  const m = mundo();
+  const lineas = [];
+  const r = await publicarReelAMano({ def: { ...def, colaboradores: ['loboderuta'] }, carpeta: CARPETA, publicar: false, deps: { ...m.deps, log: (l) => lineas.push(l) } });
+  assert.ok(lineas.some((l) => /invitaría como colaboradores a @loboderuta/.test(l)));
+  assert.equal(m.cliente.llamadas.length, 0);
+  assert.deepEqual([...new Set(r.acciones.map((a) => a.estado))], ['simulada']);
+});
+
+test('colaboradores: el cliente de Meta manda collaborators (JSON) al crear el contenedor del REEL, y a nadie más', async () => {
+  const { crearCliente } = await import('../../../redes/meta.mjs');
+  const PAGINA = { json: { name: 'R', link: 'x', access_token: 'TP', instagram_business_account: { id: '999', username: 'radarbalcarce' } } };
+  const correr = async (tipo, colaboradores) => {
+    const pedidos = [];
+    const resp = [PAGINA, { json: { id: 'c', uri: 'https://rupload/c' } }, { json: { success: true } }, { json: { status_code: 'FINISHED' } }, { json: { id: 'm' } }];
+    const fn = async (url, init) => { pedidos.push({ url: String(url), init }); const r = resp.shift(); return { ok: true, status: 200, json: async () => r.json }; };
+    const api = crearCliente({ token: 'T', paginaId: '1', fetchFn: fn, esperar: async () => {} });
+    await api.publicarVideoEnInstagram({ video: Buffer.from('v'), tipo, pie: 'x', colaboradores });
+    return new URLSearchParams(pedidos[1].init.body);
+  };
+  assert.equal((await correr('REELS', ['loboderuta', 'otra'])).get('collaborators'), '["loboderuta","otra"]');
+  assert.equal((await correr('REELS', [])).has('collaborators'), false);
+  assert.equal((await correr('REELS', undefined)).has('collaborators'), false);
+  assert.equal((await correr('STORIES', ['loboderuta'])).has('collaborators'), false);
 });

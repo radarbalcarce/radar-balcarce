@@ -127,3 +127,9 @@ Si una pieza ya publicada salió mal (por ejemplo la efeméride con una foto equ
   publica como siempre. La ficha la escribe «Publicar» del bot o del panel (`v3/redes/viral/pedidos.mjs`).
 - Reglas de los virales (`revisarViral`, LEEME de `kit3/stock`): `origen: 'viral'`, el id de la ficha igual al de la carpeta, **sin historia** y sin historia de video. Con la nota ya publicada.
 - Al terminar avisa al bot (`POST /viral-aviso`, estado `publicado` o `error-publicando`).
+
+## 9. Colaboradores de Instagram en el reel a mano (3/12/2026, pedido de Hernán)
+
+- `pieza.json` puede traer `"colaboradores": ["loboderuta"]`: usuarios de Instagram, sin @, hasta 3, sin repetidos (letras, números, punto y guion bajo, hasta 30). Algo inválido corta con un error en castellano **antes de publicar nada** (`normalizarColaboradores`).
+- Sólo se usa en el **reel de Instagram** (no en historias ni en Facebook): el contenedor del reel lleva `collaborators` (lista JSON) y la cuenta invitada acepta la invitación («Collab») desde su app. Si no acepta, el reel igual sale con la cuenta de Radar.
+- En ENSAYO (`PUBLICAR` distinto de «si») el programa escribe a quién invitaría. El parámetro se manda en `redes/meta.mjs` (`publicarVideoEnInstagram`).

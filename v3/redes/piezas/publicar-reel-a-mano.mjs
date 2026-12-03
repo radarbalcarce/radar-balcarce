@@ -46,6 +46,26 @@ export const conVozDeIA = (def) => def.voz === 'locutor' || def.voz === 'locutor
 
 // ------------------------------------------------------------------ la pieza
 
+export const MAX_COLABORADORES = 3;
+const USUARIO_DE_INSTAGRAM = /^[a-z0-9._]{1,30}$/i;
+
+/**
+ * Los colaboradores («Collab») del reel de Instagram (3/12/2026, pedido de Hernán): `"colaboradores": ["loboderuta"]` en pieza.json. Sin @, sin repetidos, hasta 3, cada uno un usuario
+ * de Instagram válido. Devuelve la lista limpia ([] si no hay). Tira con un mensaje claro, antes de publicar nada, si algo no cumple.
+ */
+export function normalizarColaboradores(crudos) {
+  if (crudos === undefined || crudos === null) return [];
+  if (!Array.isArray(crudos)) throw new Error('colaboradores tiene que ser una lista de usuarios de Instagram, p. ej. ["loboderuta"]');
+  const limpios = [];
+  for (const c of crudos) {
+    const u = String(c ?? '').trim().replace(/^@/, '');
+    if (!USUARIO_DE_INSTAGRAM.test(u)) throw new Error(`colaboradores: «${String(c)}» no es un usuario de Instagram válido (letras, números, punto y guion bajo, hasta 30, sin espacios)`);
+    if (!limpios.some((x) => x.toLowerCase() === u.toLowerCase())) limpios.push(u);
+  }
+  if (limpios.length > MAX_COLABORADORES) throw new Error(`colaboradores: Instagram permite hasta ${MAX_COLABORADORES} y la pieza trae ${limpios.length}`);
+  return limpios;
+}
+
 /** Lee y valida `pieza.json` de una carpeta. Falla con un mensaje claro si falta un archivo o un dato. */
 export function leerPieza(carpeta) {
   const ruta = path.join(carpeta, 'pieza.json');
@@ -68,6 +88,7 @@ export function leerPieza(carpeta) {
   if (def.sinAviso !== undefined && def.sinAviso !== true) errores.push('sinAviso (desde el 22/11/2026 el aviso de IA no va en ningún texto: sacá la clave o poné true)');
   if (def.creditosDeFotos !== undefined && (!Array.isArray(def.creditosDeFotos) || def.creditosDeFotos.some((c) => !String(c ?? '').trim()))) errores.push('creditosDeFotos (lista de créditos, p. ej. «Foto: Museo Fangio (archivo)»; sólo para el registro: desde el 22/11/2026 no van en el texto)');
   if (errores.length) throw new Error(`pieza.json incompleta o mal escrita: ${errores.join('; ')}`);
+  if (def.colaboradores !== undefined) def.colaboradores = normalizarColaboradores(def.colaboradores);
   const archivos = [def.video, def.tapa, ...def.historias].map((a) => String(a ?? ''));
   for (const a of archivos) {
     if (!a || a !== path.basename(a)) throw new Error(`archivo con ruta no permitida en pieza.json: «${a}»`);
@@ -309,6 +330,7 @@ export async function historiaEnFacebook(cliente, { imagenUrl, paginaId }) {
  */
 export async function publicarReelAMano({ def, carpeta, publicar = false, solo = '', deps = {}, ahora = new Date() }) {
   const log = deps.log ?? (() => {});
+  const colaboradores = normalizarColaboradores(def.colaboradores); // tira antes de publicar nada
   const textos = textosDeLaPieza(def);
   const todas = accionesDeLaPieza(def);
   const hacer = elegirAcciones(todas, solo);
@@ -317,6 +339,7 @@ export async function publicarReelAMano({ def, carpeta, publicar = false, solo =
 
   if (!publicar) {
     for (const a of hacer) poner(a, { estado: 'simulada' });
+    if (colaboradores.length && hacer.some((a) => a.clave === 'instagram:REELS')) log(`instagram:REELS: invitaría como colaboradores a ${colaboradores.map((c) => `@${c}`).join(', ')}`);
     return salida;
   }
 
@@ -333,7 +356,7 @@ export async function publicarReelAMano({ def, carpeta, publicar = false, solo =
   // 1. Los reels de Facebook e Instagram, con su texto y su tapa. Lo que ya está no se vuelve a subir.
   for (const a of hacer.filter((x) => x.tipo === 'REELS')) {
     if (await reelYaPublicado(cliente, a.red, def.nombre, log)) { poner(a, { estado: 'ya-publicada' }); continue; }
-    const [r] = await publicarPieza({ cliente, mp4, acciones: [{ red: a.red, tipo: 'REELS', pie: textos[a.red] }], tapaMs: def.tapaMs ?? 300, tapa, sinToken: sinSecreto });
+    const [r] = await publicarPieza({ cliente, mp4, acciones: [{ red: a.red, tipo: 'REELS', pie: textos[a.red], ...(a.red === 'instagram' && colaboradores.length ? { colaboradores } : {}) }], tapaMs: def.tapaMs ?? 300, tapa, sinToken: sinSecreto });
     poner(a, { estado: r.estado, id: r.id ?? null, url: r.url, error: r.error });
   }
 
