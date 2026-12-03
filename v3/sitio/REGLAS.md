@@ -335,3 +335,9 @@ Todo sale de `panel.mjs`, `panel-pedir.mjs` y `vistas/` (más `vistas/portada.mj
   **En celular (hasta 600 px) la grilla sigue de a dos** (cada foto queda de unos 170 px de ancho, bien legible, y ocupa la mitad del alto que en una columna) y la vertical sola pasa a todo el ancho. Las demás fotos, como siempre, ahora con alto máximo de 70 % de la pantalla y sin deformarse.
   Las fotos subidas desde el panel no guardan medidas: ahí un guion chico del navegador mira la foto cuando carga, la marca como vertical y junta las seguidas (sin JavaScript queda entera, centrada y con alto contenido). `esPlaca`, `entera` y `foco` (§ 34) no cambian.
 - Pruebas: `panel-mejoras-03-12.test.mjs`. **Hay que desplegar sólo `sitio`.**
+
+## 36. Las fotos propias también van 16:9 en la portada y las listas (3/12/2026, Hernán: «adaptar a nuestro formato, con todas en general»)
+
+- Hasta hoy una foto subida por nosotros (`/fotos-notas/`) se mostraba entera en la destacada y las tarjetas (clase `fotopropia`): una foto cuadrada o vertical quedaba enorme. Ahora se recorta 16:9 como todas (`imagenODePlaca`, `vistas/portada.mjs`).
+- Para verla entera: encuadre «entera» del panel (§ 34). Para cuidar la parte de arriba o de abajo: foco «arriba» o «abajo». Un flyer o placa (`esPlaca`) sigue sin recortarse. `foto.cubrir` queda sin efecto.
+- Adentro de la nota la foto sigue como estaba. Pruebas: `portada.test.mjs`, `panel-mejoras-03-12.test.mjs`. **Hay que desplegar sólo `sitio`.**

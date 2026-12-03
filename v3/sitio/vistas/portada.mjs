@@ -57,8 +57,9 @@ export function imagenODePlaca(n, { ancho, alto, cargar = 'lazy', prioridad = fa
   const foto = tieneFoto(n) ? n.foto : fotoDelClima(n);
   const url = foto ? urlSegura((foto.chica && Number(ancho) <= 640 && urlSegura(foto.chica)) || foto.url) : null;
   if (url) {
-    // `foto.cubrir`: una foto propia (no un gráfico) que se recorta 16:9 como las demás (la vertical del cometa de «Un día como hoy» se veía altísima: 12/11).
-    let propia = /\/fotos-notas\//.test(url) && !foto.cubrir ? ' class="fotopropia"' : '';
+    // Desde el 3/12/2026 (Hernán: «adaptar a nuestro formato, con todas en general») las fotos propias (/fotos-notas/) también se recortan 16:9 como las demás;
+    // para verla entera está el encuadre «entera» del panel, y una placa o flyer (`esPlaca`) nunca se recorta. (`foto.cubrir` quedó sin efecto: ya es lo de siempre.)
+    let propia = '';
     // `foto.esPlaca`: un gráfico o una placa con texto (la portada de una entrada de Se hace): nunca se recorta; entera, con el color de su sección (o `foto.fondo`) en los costados (20/11).
     let estilo = '';
     if (esPlaca(foto)) propia = ` class="fotoplaca" style="background:${fondoDePlaca(foto, n)}"`;

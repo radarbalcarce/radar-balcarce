@@ -255,8 +255,9 @@ test('encuadre en el sitio: foco arriba o abajo = recorte 16:9 con object-positi
   assert.match(imagenODePlaca(n({ ...externa, foco: 'arriba' }), { ancho: 640, alto: 400 }), /style="object-position:center top"/);
   assert.match(imagenODePlaca(n({ ...externa, foco: 'abajo' }), { ancho: 640, alto: 400 }), /style="object-position:center bottom"/);
   assert.match(imagenODePlaca(n({ ...externa, entera: true }), { ancho: 640, alto: 400 }), /class="fotopropia"/);
-  // Una foto propia se ve entera por defecto; con foco elegido se recorta (esa es la idea de elegirlo).
-  assert.match(imagenODePlaca(n(propia), { ancho: 640, alto: 400 }), /class="fotopropia"/);
+  // Desde el 3/12 una foto propia se recorta 16:9 por defecto, como las demás; entera sólo si se elige.
+  assert.doesNotMatch(imagenODePlaca(n(propia), { ancho: 640, alto: 400 }), /fotopropia/);
+  assert.match(imagenODePlaca(n({ ...propia, entera: true }), { ancho: 640, alto: 400 }), /class="fotopropia"/);
   const recortada = imagenODePlaca(n({ ...propia, foco: 'arriba' }), { ancho: 640, alto: 400 });
   assert.doesNotMatch(recortada, /fotopropia/);
   assert.match(recortada, /object-position:center top/);

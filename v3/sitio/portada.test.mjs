@@ -491,7 +491,7 @@ test('la cabeza de la tapa es una sola grilla: un solo juego de radios y las sol
   assert.match(ESTILOS, /prefers-reduced-motion:reduce\)\{[^}]*\.tab-billete/);
 });
 
-test('fotos: la destacada y las tarjetas son 16:9 en todos los anchos y las fotos propias de Radar (/fotos-notas/) se ven enteras', async () => {
+test('fotos: la destacada y las tarjetas son 16:9 en todos los anchos y desde el 3/12 las fotos propias de Radar (/fotos-notas/) también se recortan 16:9', async () => {
   const { ESTILOS } = await import('./vistas/base.mjs');
   assert.match(ESTILOS, /\.hero img,\.hero \.placa\{[^}]*aspect-ratio:16\/9/);
   assert.match(ESTILOS, /\.card img,\.card \.placa\{[^}]*aspect-ratio:16\/9/);
@@ -504,7 +504,7 @@ test('fotos: la destacada y las tarjetas son 16:9 en todos los anchos y las foto
   assert.match(ESTILOS, /figure img\{[^}]*max-height:50vh;margin:0 auto\}/);
   const { imagenODePlaca } = await import('./vistas/portada.mjs');
   const propia = imagenODePlaca({ foto: { url: 'https://radarbalcarce.com/fotos-notas/media-kit-portada.jpg', alt: 'x' }, seccion: 'Balcarce' }, { ancho: 640, alto: 400 });
-  assert.match(propia, /^<img class="fotopropia" /);
+  assert.ok(!/fotopropia/.test(propia), 'una foto propia se recorta 16:9 como las demás (3/12)');
   const ajena = imagenODePlaca({ foto: { url: 'https://otro.example/a.jpg', alt: 'x' }, seccion: 'Balcarce' }, { ancho: 640, alto: 400 });
   assert.ok(!/fotopropia/.test(ajena));
   const recortada = imagenODePlaca({ foto: { url: 'https://radarbalcarce.com/fotos-notas/efemeride-x.jpg', alt: 'x', cubrir: true }, seccion: 'Cultura' }, { ancho: 640, alto: 400 });
