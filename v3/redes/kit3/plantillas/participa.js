@@ -240,12 +240,13 @@ function visualMarca(K, parent, D) {
   const alc = D.alcance;
   const panel = K.div(root, '', 'position:absolute;left:0;top:366px;width:880px;height:274px;border-radius:26px;background:' + TINTA + ';box-shadow:0 24px 60px rgba(0,0,0,.45)');
   K.div(panel, '', BASE + 'left:30px;top:20px;font-weight:600;font-size:32px;line-height:40px;color:#E9EDEF', D.respuesta);
-  const nums = [[alc.fbAlcance, 'de alcance en Facebook'], [alc.igAlcance, 'de alcance en Instagram']].map(([n, que], i) => {
-    const col = K.div(panel, '', 'position:absolute;left:' + (30 + i * 420) + 'px;top:68px;width:400px', '');
-    const num = K.div(col, '', 'font-weight:700;font-size:92px;line-height:1.05;letter-spacing:-.04em;color:#fff;font-variant-numeric:tabular-nums', miles(n));
-    K.div(col, '', 'font-weight:600;font-size:27px;line-height:1.2;color:#9FB1BA', que);
-    return { num, n };
-  });
+  /* una sola cifra: «Más de» + el total redondeado hacia abajo (ALCANCE_PARTICIPA.total) de Facebook e Instagram juntos */
+  const col = K.div(panel, '', 'position:absolute;left:30px;top:66px;width:820px', '');
+  const fila = K.div(col, '', 'display:flex;align-items:baseline;gap:18px', '');
+  K.div(fila, '', 'font-weight:600;font-size:40px;line-height:1.05;color:#9FB1BA', 'Más de');
+  const num = K.div(fila, '', 'font-weight:700;font-size:110px;line-height:1.05;letter-spacing:-.04em;color:#fff;font-variant-numeric:tabular-nums', miles(alc.total));
+  K.div(col, '', 'font-weight:600;font-size:30px;line-height:1.2;color:#9FB1BA', 'de alcance en Facebook e Instagram');
+  const nums = [{ num, n: alc.total }];
   K.div(panel, '', 'position:absolute;left:30px;top:226px;font-weight:500;font-size:22px;line-height:28px;color:#8FA3AD;white-space:nowrap', alc.texto);
   return { root, vid, toldo, panes, cartel, luz, panel, nums };
 }

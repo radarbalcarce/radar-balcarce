@@ -2,7 +2,7 @@
 
 *Módulo `v3/redes/viral/` (27/11/2026, Hernán: «Radar sin Claude»). Arma un reel viral con nuestra marca a partir de un link (o de un video ya subido), **sin Claude y sin publicar nada**:
 deja una vista previa para que una persona la mire y dé el OK. Lo corre el workflow «Radar 3.0: viral desde link» (`.github/workflows/v3-viral-desde-link.yml`).
-Las reglas de los virales en sí (marco, 12 horas, sin logo de otro medio, qué temas sirven) están en `v3/redes/kit3/stock/LEEME.md` y mandan sobre esto.*
+Las reglas de los virales en sí (marco, sin logo de otro medio, qué temas sirven) están en `v3/redes/kit3/stock/LEEME.md` y mandan sobre esto.*
 
 ## 1. Qué hace, en orden
 
@@ -20,8 +20,7 @@ Las reglas de los virales en sí (marco, 12 horas, sin logo de otro medio, qué 
 
 ## 2. Lo que se revisa antes de bajar (`fuente.mjs`)
 
-- **12 horas** (Hernán, 24/11): si el video se publicó hace más de 12 horas, **no se baja** y la corrida termina «frenada». Con `forzar = si` se arma igual y el resumen lo dice. Si `yt-dlp` sólo da el día
-  (sin hora), se cuentan 12 horas más de margen. Si no se sabe la hora, se arma y se avisa.
+- **Sin tope de antigüedad** (3/12/2026, Hernán: «la regla de las 12 horas sacala, eso lo decido yo»; antes, desde el 24/11, frenaba a las 12 horas): la edad del video no frena nunca. Si se sabe la hora, el resumen avisa «El video se publicó hace N horas»; si no, avisa que no se sabe. `forzar` quedó sin efecto (se acepta y se ignora).
 - **Más de 20 minutos** no se baja (no es un viral y el audio no entra en Whisper de una vez): se pide el tramo o el recorte.
 - **Avisos** (no frenan, van en el mensaje): video horizontal (queda chico; mejor el reel vertical oficial), subido por un medio (mirar que no tenga su logo), sin hora conocida, y siempre: «mirá el video entero
   antes de dar el OK: sin logo de otro medio, sin una persona privada que se pueda reconocer, sin menores ni víctimas».
@@ -84,7 +83,7 @@ Las reglas de los virales en sí (marco, 12 horas, sin logo de otro medio, qué 
 | Archivo | Qué hace |
 |---|---|
 | `viral-desde-link.mjs` | La corrida entera (`armarViral`, todo inyectable) y la entrada del workflow (`principal`) |
-| `fuente.mjs` | Link válido, datos de `yt-dlp`, 12 horas, avisos |
+| `fuente.mjs` | Link válido, datos de `yt-dlp`, antigüedad (sólo informa), avisos |
 | `tramos.mjs` | Leer el tramo a mano, frases, ajustar y validar tramos, pedido a la IA, palabras del tramo para los subtítulos |
 | `transcribir.mjs` | Whisper por Groq con tiempos de palabras y frases |
 | `recorte.mjs` | El recorte del logo: leer `no` / `centro` / `ancho:alto:x:y` y armar el filtro de ffmpeg |

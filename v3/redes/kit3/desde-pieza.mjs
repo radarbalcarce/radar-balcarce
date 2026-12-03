@@ -445,7 +445,7 @@ function adaptarParticipa(pieza, P, ctx) {
     tFotos: fotos.map((_, i) => Number((desde + i * paso).toFixed(2))),
   };
   if (cfg.conAlcance) {
-    datos.alcance = { fbAlcance: ALCANCE_PARTICIPA.fbAlcance, igAlcance: ALCANCE_PARTICIPA.igAlcance, texto: ALCANCE_PARTICIPA.texto };
+    datos.alcance = { total: ALCANCE_PARTICIPA.total, fbAlcance: ALCANCE_PARTICIPA.fbAlcance, igAlcance: ALCANCE_PARTICIPA.igAlcance, texto: ALCANCE_PARTICIPA.texto };
     datos.cierre = ['Tu comercio,', 'en el medio de', 'Balcarce'];
   }
   const creditosFijos = [...new Set(fotos.map((f) => f.credito))];

@@ -1,7 +1,7 @@
-// Lo que se sabe del video original antes de armar nada: qué es (lo que dice yt-dlp), si está fresco (12 horas) y qué hay que mirar a ojo.
+// Lo que se sabe del video original antes de armar nada: qué es (lo que dice yt-dlp), hace cuánto se publicó (sólo informa) y qué hay que mirar a ojo.
 // Puro: sin red, sin archivos; la hora se pasa (REGLAS.md de esta carpeta, § 2). Las reglas de los virales están en v3/redes/kit3/stock/LEEME.md.
 
-export const HORAS_DE_FRESCURA = 12; // Hernán, 24/11/2026: un viral sale dentro de las 12 horas de la noticia; pasado ese tiempo no se arma
+// (3/12/2026, Hernán: la regla de las 12 horas de los virales (24/11) se sacó; la edad del video no frena nunca, sólo se informa.)
 export const MAX_DURACION_ORIGINAL = 20 * 60; // más largo no se baja: el audio no entra en Whisper de una vez y no es un viral
 
 // Canales y cuentas de otros medios: sus videos suelen traer el logo pegado (caso TN, 24/11/2026). No frena: avisa para mirar.
@@ -45,18 +45,15 @@ export function leerInfo(info) {
 /**
  * Las revisiones antes de bajar: { frenos: [...], avisos: [...] }. Un freno corta la corrida; un aviso va en el resumen para que la persona lo mire.
  */
-export function revisarFuente(datos, { ahora = new Date(), forzar = false } = {}) {
+export function revisarFuente(datos, { ahora = new Date() } = {}) {
   const frenos = [];
   const avisos = [];
   if (datos.duracion && datos.duracion > MAX_DURACION_ORIGINAL) frenos.push(`El video dura ${Math.round(datos.duracion / 60)} minutos: más de 20 no se baja (buscá el recorte o poné el tramo y subí sólo esa parte).`);
   if (datos.publicado) {
     const horas = (ahora.getTime() - new Date(datos.publicado).getTime()) / 3600000;
-    if (horas > HORAS_DE_FRESCURA + (datos.soloDia ? 12 : 0)) {
-      const texto = `El video se publicó hace ${Math.round(horas)} horas: los virales salen dentro de las ${HORAS_DE_FRESCURA} horas (regla del 24/11).`;
-      if (forzar) avisos.push(`${texto} Se armó igual porque se pidió «forzar».`); else frenos.push(`${texto} Si igual lo querés, volvé a pedirlo con «forzar».`);
-    }
+    if (horas >= 1) avisos.push(`El video se publicó hace ${Math.round(horas)} horas${datos.soloDia ? ' (aprox.: la fuente sólo da el día)' : ''}.`);
   } else {
-    avisos.push('No se sabe a qué hora se publicó el video: fijate que sea de las últimas 12 horas.');
+    avisos.push('No se sabe a qué hora se publicó el video.');
   }
   if (datos.ancho && datos.alto && datos.ancho > datos.alto) avisos.push('El video es horizontal: va entero sobre su fondo desenfocado y queda más chico. Mejor buscar el reel vertical oficial si lo hay.');
   if (esDeUnMedio(datos)) avisos.push(`Lo subió «${datos.autor || 'un medio'}»: mirá que no tenga el logo de otro medio pegado. Si lo tiene, tocá «Recortar logo» (recorta al centro y saca las esquinas) o pedilo con el recorte a mano; si el logo no se puede sacar, no se usa. Mejor la cuenta oficial del protagonista.`);

@@ -86,7 +86,7 @@ test('palabrasDelTramo: tiempos desde el comienzo del tramo y marca de fin de fr
   assert.equal(palabrasDelTramo([{ word: 'Hola', start: 1, end: 1.4 }], [{ text: 'Hola.', start: 1, end: 1.5 }], { desde: 0, hasta: 5 })[0].finFrase, true);
 });
 
-test('fuente: link válido, datos de yt-dlp, 12 horas, horizontal y logo de otro medio', () => {
+test('fuente: link válido, datos de yt-dlp, antigüedad (sólo informa), horizontal y logo de otro medio', () => {
   assert.equal(linkValido('https://x.com/Boca/status/1'), 'https://x.com/Boca/status/1');
   assert.equal(linkValido('javascript:alert(1)'), null);
   assert.equal(linkValido('hola mundo'), null);
@@ -97,8 +97,9 @@ test('fuente: link válido, datos de yt-dlp, 12 horas, horizontal y logo de otro
   assert.ok(r.avisos.some((a) => /horizontal/.test(a)));
   assert.ok(r.avisos.some((a) => /logo de otro medio pegado/.test(a)));
   const viejo = { ...d, publicado: new Date(AHORA.getTime() - 20 * 3600000).toISOString() };
-  assert.match(revisarFuente(viejo, { ahora: AHORA }).frenos[0], /12 horas/);
-  assert.equal(revisarFuente(viejo, { ahora: AHORA, forzar: true }).frenos.length, 0);
+  const rv = revisarFuente(viejo, { ahora: AHORA });
+  assert.equal(rv.frenos.length, 0, 'la antigüedad no frena (3/12/2026)');
+  assert.ok(rv.avisos.some((a) => /publicó hace 20 horas/.test(a)));
   assert.match(revisarFuente({ ...d, duracion: 3600 }, { ahora: AHORA }).frenos[0], /más de 20/);
   assert.ok(revisarFuente({ ...d, publicado: null }, { ahora: AHORA }).avisos.some((a) => /No se sabe a qué hora/.test(a)));
 });
@@ -200,16 +201,11 @@ test('corrida completa: baja, transcribe, la IA elige, arma con audio original y
   assert.match(resumenParaGitHub(r), /No se publicó nada en redes/);
 });
 
-test('un video de hace más de 12 horas no se baja (salvo «forzar»)', async () => {
-  const carpeta = carpetaNueva();
+test('un video viejo se arma igual: sin freno por antigüedad, sólo avisa hace cuántas horas (3/12/2026)', async () => {
   const viejo = { ...INFO_FRESCA, timestamp: AHORA.getTime() / 1000 - 30 * 3600 };
-  const { correr, llamadas } = programasDeMentira({ info: viejo });
-  const r = await armarViral({ link: 'https://x.com/a/status/1' }, { correr, ahora: AHORA, carpeta, cierre: 'c.mov' });
-  assert.equal(r.estado, 'frenado');
-  assert.equal(llamadas.filter((l) => l.cmd === 'yt-dlp').length, 1, 'sólo leyó la información, no bajó el video');
-  const otra = await armarViral({ link: 'https://x.com/a/status/1', forzar: true }, { correr: programasDeMentira({ info: viejo }).correr, ahora: AHORA, carpeta: carpetaNueva(), cierre: 'c.mov' });
-  assert.equal(otra.estado, 'listo');
-  assert.ok(otra.avisos.some((a) => /forzar/.test(a)));
+  const r = await armarViral({ link: 'https://x.com/a/status/1' }, { correr: programasDeMentira({ info: viejo }).correr, ahora: AHORA, carpeta: carpetaNueva(), cierre: 'c.mov' });
+  assert.equal(r.estado, 'listo');
+  assert.ok(r.avisos.some((a) => /publicó hace 30 horas/.test(a)));
 });
 
 test('sin claves: sin Groq sale sin subtítulos, sin IA va el comienzo, sin R2 avisa que queda en el adjunto', async () => {

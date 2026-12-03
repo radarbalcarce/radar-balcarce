@@ -55,7 +55,7 @@ Si lo subió un medio (Infobae, TN, Clarín…), el aviso sugiere **«Recortar l
 
 ### 1.1 Antes de pedirlo (reglas de los virales, del 22 y 24/11)
 
-- **Que sea fresco:** el video tiene que ser de **las últimas 12 horas**. Si es más viejo, el sistema **no lo arma** (te dice cuántas horas tiene). Sólo con tu OK se puede forzar (§ 1.2).
+- **Antigüedad:** ya no hay tope (desde el 3/12/2026 la regla de las 12 horas se sacó: lo decidís vos). El resumen sólo te dice hace cuántas horas se publicó el video.
 - **Mejor la cuenta oficial** del protagonista (el club, el artista, el organismo) que el video de un canal de noticias, y **mejor vertical**: uno horizontal queda en una franja chica.
 - **Nunca** un video con el **logo de otro medio** pegado, ni con una **persona privada** que se pueda reconocer, ni con menores o víctimas.
 - **Qué temas sirven:** cosas argentinas o algo realmente importante en el mundo. No un partido de un Sub-17 de otro país ni la pelea de un torneo menor.
@@ -71,7 +71,7 @@ Workflow **«Radar 3.0: viral desde link»** → Run workflow. Las casillas:
 | `tramo` | **Opcional.** Qué parte usar, por ejemplo `1:10-1:40` (también vale `70-100` en segundos o `0:10 a 0:40`). Vacío = el sistema propone **hasta 3 opciones** de 20 a 40 segundos |
 | `hacer_nota` | `si` = arma también la nota en borrador; `no` = sólo el reel |
 | `archivo_r2` | Sólo si el link no se puede bajar (Instagram suele pedir iniciar sesión): el nombre de un video ya subido al depósito de videos (lo más fácil: mandárselo al bot o subirlo en el panel, que lo hacen solos) |
-| `forzar` | `no`. Sólo `si` si Hernán decidió usar un video de más de 12 horas |
+| `forzar` | `no`. Sin efecto desde el 3/12/2026 (ya no hay freno por antigüedad) |
 | `recorte` | `no`; `centro` para sacar un logo de una esquina; o a mano `ancho:alto:x:y` (por ejemplo `580:540:150:0`) |
 | `voz`, `guion` | `no` (sonido original). `locutora` o `locutor` con el guion (5 palabras a 600 letras): pide 1 audio |
 | `pedido` | Vacío (lo llenan el bot y el panel para seguir el pedido) |
@@ -82,7 +82,7 @@ Tarda entre 5 y 15 minutos, según el largo.
 
 ### 1.3 Qué pasa adentro (para entender los mensajes)
 
-1. Mira el link: título, quién lo subió, a qué hora, si es vertical. Si tiene más de 12 horas o dura más de 20 minutos, **para ahí** y te dice por qué.
+1. Mira el link: título, quién lo subió, a qué hora, si es vertical. Si dura más de 20 minutos, **para ahí** y te dice por qué.
 2. Baja el video y **escucha lo que se dice** (transcripción automática, con el tiempo de cada palabra).
 3. **Elige los tramos.** Si pusiste uno, usa ése tal cual (si el final corta a alguien hablando, te avisa). Si no, la IA propone hasta 3 tramos de 20 a 40 segundos y el programa los revisa:
    cada uno **empieza al principio de una frase y termina al final de una frase**. Si la IA no anda, usa el comienzo del video cortado en una frase, y te lo dice.

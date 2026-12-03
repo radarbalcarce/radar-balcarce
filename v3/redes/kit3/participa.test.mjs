@@ -64,14 +64,18 @@ test('la serie: cada convocatoria tiene sus fotos reales (archivos que existen, 
 test('«Sumá tu marca»: sólo los números de redes (Facebook e Instagram, de ALCANCE_PARTICIPA), el aviso de ejemplo «Tu comercio acá» va sobre la última foto y el cierre en pantalla es el pedido', () => {
   const r = desdePieza(armar('marca'));
   assert.equal(r.datos.variante, 'marca');
-  assert.deepEqual([r.datos.alcance.fbAlcance, r.datos.alcance.igAlcance], [ALCANCE_PARTICIPA.fbAlcance, ALCANCE_PARTICIPA.igAlcance]);
+  assert.deepEqual([r.datos.alcance.total, r.datos.alcance.fbAlcance, r.datos.alcance.igAlcance], [ALCANCE_PARTICIPA.total, ALCANCE_PARTICIPA.fbAlcance, ALCANCE_PARTICIPA.igAlcance]);
+  assert.equal(ALCANCE_PARTICIPA.total, 90000);
+  assert.ok(ALCANCE_PARTICIPA.total <= ALCANCE_PARTICIPA.fbAlcance + ALCANCE_PARTICIPA.igAlcance, 'el total se redondea hacia abajo');
   assert.equal(r.datos.alcance.paginasVistas, undefined, 'nada de páginas vistas del sitio');
   assert.deepEqual(r.datos.cierre, ['Tu comercio,', 'en el medio de', 'Balcarce']);
   assert.deepEqual(r.datos.fotos.map((f) => !!f.aviso), r.datos.fotos.map((_, i) => i === r.datos.fotos.length - 1));
-  assert.ok(ALCANCE_PARTICIPA.fbAlcance > 0 && ALCANCE_PARTICIPA.igAlcance > 0 && ALCANCE_PARTICIPA.dias === 14);
+  assert.ok(ALCANCE_PARTICIPA.fbAlcance > 0 && ALCANCE_PARTICIPA.igAlcance > 0 && ALCANCE_PARTICIPA.dias === 25);
   for (const v of ['noticia', 'nota', 'evento']) assert.ok(!desdePieza(armar(v)).datos.alcance, `${v}: sin números`);
   const fuente = fs.readFileSync(path.join(AQUI, 'plantillas', 'participa.js'), 'utf8');
   assert.match(fuente, /Tu comercio acá/);
+  assert.match(fuente, /Más de/);
+  assert.match(fuente, /de alcance en Facebook e Instagram/);
   assert.doesNotMatch(fuente, /páginas vistas|Feria de plantas|azul/i, 'ni páginas vistas, ni un evento inventado, ni azul');
 });
 

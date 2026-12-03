@@ -2,7 +2,7 @@
 // (v3/sitio/panel-viral.mjs): sin node:, sin archivos; la base (D1), los depósitos (R2) y la red entran por parámetro. Reglas: REGLAS.md de esta carpeta, §§ 6 a 9.
 //
 //   pedir        anota el pedido en la tabla `virales` y lanza el workflow «Radar 3.0: viral desde link» (API de GitHub, secreto GITHUB_TOKEN_ACCIONES del Worker)
-//   derivar      «Otro corte», «Recortar logo», «Con locutora»: un pedido HIJO sobre el mismo video original (ya en R2: no se vuelve a bajar ni cuenta otra vez las 12 horas)
+//   derivar      «Otro corte», «Recortar logo», «Con locutora»: un pedido HIJO sobre el mismo video original (ya en R2: no se vuelve a bajar)
 //   publicar     con el OK de una persona: la nota (si hay) a la base del sitio, publicada o en borrador; el `pieza.json` del reel a R2 (viral/<id>/) y el workflow «reel a mano» con desde_r2
 //   descartar    el pedido queda «descartado» (los archivos de R2 no se borran: vencen solos)
 import { insertarNotaPropia } from '../../nucleo/db/db.mjs';
@@ -21,7 +21,7 @@ export const MAX_BYTES_TELEGRAM = 20 * 1024 * 1024; // lo que Telegram deja baja
 export const MAX_BYTES_PANEL = 80 * 1024 * 1024; // lo que entra en un pedido del panel (el tope del pedido es de 81 MB)
 /** Estados de un pedido, en el orden en que pasan. */
 export const ESTADOS = Object.freeze({
-  armando: 'Armándose en GitHub (5 a 15 minutos)', listo: 'Listo para mirar', frenado: 'Frenado (más de 12 horas o muy largo)', error: 'No se armó',
+  armando: 'Armándose en GitHub (5 a 15 minutos)', listo: 'Listo para mirar', frenado: 'Frenado (muy largo)', error: 'No se armó',
   'espera-nota': 'Esperando que se publique la nota', publicando: 'Publicándose en las redes', publicado: 'Publicado', 'error-publicando': 'Falló al publicar', descartado: 'Descartado',
 });
 

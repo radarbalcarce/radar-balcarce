@@ -18,7 +18,7 @@ Reglas para videos virales con nuestra marca (aprobadas el 22/11/2026, caso Scal
 | `agrupar-palabras.mjs` + `armar-subtitulos.py` | Los subtítulos del kit para videos hechos afuera: agrupa con la MISMA regla del kit (`agruparEnCarteles` de `tiempos.mjs`) y dibuja cuadro por cuadro con el diseño de `kit.css` (#subs, .sg, .sw) y los tiempos de `kit.js`. | Con la voz ya pedida (workflow «voz sola», que deja `<pieza>-voz.json` con los tiempos medidos): `node agrupar-palabras.mjs <pieza>-voz.json` (deja grupos.json) y `python armar-subtitulos.py <duración total>` (cuadros en ./sf). Ya no tienen rutas del caso Scaloni. Cuidado: la voz de «héroes» salió con la «h» rota en el JSON (Windows); revisar los subtítulos antes de publicar. Videos de cine (2,39:1): `CUADRO=1 python armar-viral.py ...` recorta del centro un cuadrado. Caso de referencia: Avengers Doomsday (24/11/2026). |
 
 Frescura y calidad de los virales (Hernán, 24/11/2026, caso Boca con la Copa):
-- Un reel viral sale dentro de las 12 horas de la noticia; pasado ese tiempo no se arma.
+- Un reel viral ya no tiene tope de antigüedad (Hernán, 3/12/2026: «la regla de las 12 horas sacala, eso lo decido yo»); el resumen sólo dice hace cuántas horas se publicó el video.
 - Mejor la cuenta oficial del protagonista (X de Boca, etc.) que el video de un canal de noticias: los de TN eran tomas de baja calidad, a veces con su logo pegado.
 - No se usa un video con el logo de otro medio ni con una persona privada identificable (caso Colapinto, TN).
 - El buscador de virales tiene que ordenar por frescura y avisar la hora de la noticia.

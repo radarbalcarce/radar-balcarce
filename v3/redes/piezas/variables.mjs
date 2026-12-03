@@ -80,8 +80,8 @@ export const NOTA_PROPIA = congelar({ fotosMin: 1, fotosMax: 5, segundosSegunFot
 export const HISTORIA_DE_NOTA = congelar({ segundos: 6 }); // se ve ~5 s por pantalla (sin confirmar)
 export const PARTICIPA = congelar({ segundos: 18, maximo: 25 });
 
-/** Los números reales del alcance (tabla `estadisticas` de la base `radar-nucleo`, del 6 al 19/11/2026: las 14 jornadas que hay medidas) para «Sumá tu marca». Los alcances de Facebook e Instagram son la suma de los alcances diarios. Se actualizan a mano con la consulta de `kit3/REGLAS.md`; nunca se inventan. */
-export const ALCANCE_PARTICIPA = congelar({ desde: '2026-11-06', hasta: '2026-11-19', dias: 14, paginasVistas: 2928, visitas: 2643, fbAlcance: 27710, igAlcance: 3861, texto: 'Alcance diario sumado en redes · 6 al 19 de noviembre' });
+/** Los números reales del alcance (tabla `estadisticas` de la base `radar-nucleo`, del 6 al 30/11/2026: las 25 jornadas medidas) para «Sumá tu marca». Los alcances de Facebook e Instagram son la suma de los alcances diarios; `total` es esa suma (93.869) redondeada hacia abajo a la decena de miles y es lo que se muestra («Más de 90.000»). Esta es la cifra de diciembre 2026: se actualiza a mano una vez por mes con la consulta de `kit3/REGLAS.md`; nunca se inventan. */
+export const ALCANCE_PARTICIPA = congelar({ desde: '2026-11-06', hasta: '2026-11-30', dias: 25, paginasVistas: 4774, visitas: 4286, fbAlcance: 59542, igAlcance: 34327, total: 90000, texto: 'Alcance diario sumado · 6 al 30 de noviembre' });
 /** Las piezas de servicio que el sistema viejo hacía y 3.0 suma el 3/11: la escena es la de hoy. La voz alarga la última escena si hace falta (`ajustarALaVoz`). */
 export const AGENDA = congelar({ segundos: 16, maximo: 25, eventosMax: 4, diasAdelante: 4 });
 export const UTILES = congelar({ segundos: 20, maximo: 30 });

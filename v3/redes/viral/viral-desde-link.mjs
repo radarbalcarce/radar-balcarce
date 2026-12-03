@@ -3,7 +3,7 @@
 // Reglas: REGLAS.md de esta carpeta y v3/redes/kit3/stock/LEEME.md (reglas de los virales).
 //
 //   node v3/redes/viral/viral-desde-link.mjs
-//   Variables: LINK o ARCHIVO_R2 (una de las dos), TRAMO («1:10-1:40», opcional), HACER_NOTA (si/no), FORZAR (si/no: saltea el control de 12 horas), SALIDA (carpeta),
+//   Variables: LINK o ARCHIVO_R2 (una de las dos), TRAMO («1:10-1:40», opcional), HACER_NOTA (si/no), FORZAR (sin efecto desde el 3/12/2026: ya no hay freno por antigüedad), SALIDA (carpeta),
 //   PEDIDO (el id que puso el bot o el panel), RECORTE (no | centro | ancho:alto:x:y: saca el logo de otro medio), VOZ (no | locutora | locutor) y GUION (lo que dice la voz; 1 audio, pedido por persona: no cuenta en el cupo de las piezas)
 //   Claves (todas opcionales; sin ellas, el paso que las usa se saltea y se avisa): GROQ_API_KEY, GEMINI_API_KEY, MISTRAL_API_KEY, TELEGRAM_TOKEN,
 //   R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, CLOUDFLARE_ACCOUNT_ID (R2_RENDER: el depósito; por defecto radar-render).
@@ -217,7 +217,7 @@ export async function armarViral(pedido, dep) {
     const info = dep.correr('yt-dlp', ['--dump-single-json', '--no-playlist', '--no-warnings', link]);
     if (info.status !== 0) return guardar(carpeta, { estado: 'error', id, error: `No se pudo leer el link (${String(info.stderr ?? '').trim().slice(-200)}). Si es de Instagram o pide iniciar sesión, bajalo a mano y subilo como archivo.` });
     try { datos = { ...leerInfo(JSON.parse(info.stdout)), url: link }; } catch { avisos.push('No se pudo leer la información del video (título, hora): fijate a mano.'); }
-    const rev = revisarFuente(datos, { ahora, forzar: pedido.forzar });
+    const rev = revisarFuente(datos, { ahora });
     avisos.push(...rev.avisos);
     if (rev.frenos.length) return guardar(carpeta, { estado: 'frenado', id, frenos: rev.frenos, avisos, datos });
     const baja = dep.correr('yt-dlp', ['--no-playlist', '--no-warnings', '-f', 'bv*[height<=1920][ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b', '--merge-output-format', 'mp4', '-o', original, link]);
@@ -235,7 +235,7 @@ export async function armarViral(pedido, dep) {
         if (r?.datos) datos = { ...datos, ...r.datos };
       } catch { /* sin resumen: sin título */ }
     } else {
-      avisos.push('Video subido a mano: fijate vos que sea de las últimas 12 horas y que no tenga el logo de otro medio.');
+      avisos.push('Video subido a mano: fijate vos que no tenga el logo de otro medio.');
     }
   }
   const medido = medirVideo(dep, original);
