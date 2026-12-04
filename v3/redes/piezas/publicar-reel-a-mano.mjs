@@ -355,13 +355,17 @@ export async function publicarReelAMano({ def, carpeta, publicar = false, solo =
   const cliente = hacer.some((a) => !a.buffer) ? deps.clienteMeta() : null;
   const tapa = hacer.some((a) => a.tipo === 'REELS') && deps.tapaJpeg ? await deps.tapaJpeg(path.join(carpeta, def.tapa)).catch(() => null) : null;
   if (hacer.some((a) => a.tipo === 'REELS') && !tapa) log('sin tapa JPEG: el reel sale con el cuadro de siempre');
+  // Instagram no acepta un JPEG suelto como tapa: pide una URL pública (cover_url). Sin ella usaba un cuadro del video, con subtítulos cortados en la grilla (Hernán, 4/12/2026).
+  const tapaUrl = hacer.some((a) => a.red === 'instagram' && a.tipo === 'REELS') && def.tapa && deps.subirImagen
+    ? await deps.subirImagen(path.join(carpeta, def.tapa), { prefijo: `tapa-${def.id}` }).catch((e) => { log(`no se pudo subir la tapa para Instagram: ${e.message}`); return null; })
+    : null;
   let subida = null;
   const subirUnaVez = (...a) => { subida ??= deps.subirVideo(...a).catch((e) => { subida = null; throw e; }); return subida; };
 
   // 1. Los reels de Facebook e Instagram, con su texto y su tapa. Lo que ya está no se vuelve a subir.
   for (const a of hacer.filter((x) => x.tipo === 'REELS')) {
     if (await reelYaPublicado(cliente, a.red, def.nombre, log)) { poner(a, { estado: 'ya-publicada' }); continue; }
-    const [r] = await publicarPieza({ cliente, mp4, acciones: [{ red: a.red, tipo: 'REELS', pie: textos[a.red], ...(a.red === 'instagram' && colaboradores.length ? { colaboradores } : {}) }], tapaMs: def.tapaMs ?? 300, tapa, sinToken: sinSecreto });
+    const [r] = await publicarPieza({ cliente, mp4, acciones: [{ red: a.red, tipo: 'REELS', pie: textos[a.red], ...(a.red === 'instagram' && colaboradores.length ? { colaboradores } : {}) }], tapaMs: def.tapaMs ?? 300, tapa, ...(a.red === 'instagram' && tapaUrl ? { tapaUrl } : {}), sinToken: sinSecreto });
     poner(a, { estado: r.estado, id: r.id ?? null, url: r.url, error: r.error });
   }
 

@@ -63,7 +63,7 @@ test('con voz de IA el aviso NO va en ningún texto (22/11/2026) y sinAviso: fal
 test('el ensayo no llama a nadie y anota todas las acciones como simuladas', async () => {
   const copia = copiaConArchivos();
   try {
-    const r = await publicarReelAMano({ def: leerPieza(copia), carpeta: copia, publicar: false });
+    const r = await publicarReelAMano({ def: leerPieza(copia), carpeta: copia, publicar: false, ahora: new Date('2026-12-03T12:00:00-03:00') }); // fecha fija: la pieza trae YouTube programado para el 4/12
     assert.ok(r.acciones.length >= 9 && r.acciones.every((a) => a.estado === 'simulada'));
   } finally { fs.rmSync(copia, { recursive: true, force: true }); }
 });

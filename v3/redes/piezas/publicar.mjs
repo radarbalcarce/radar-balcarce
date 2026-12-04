@@ -174,12 +174,12 @@ export function tapaDeLaPieza(pieza) {
  * Publica cada acción con el cliente de Meta. Sigue aunque una falle (queda su error): lo que salió no se repite porque el resultado se anota apenas termina.
  * @returns {Promise<{ red, tipo, estado: 'ok'|'error', id?, error? }[]>}
  */
-export async function publicarPieza({ cliente, mp4, acciones, tapaMs = null, tapa = null, sinToken = (t) => t }) {
+export async function publicarPieza({ cliente, mp4, acciones, tapaMs = null, tapa = null, tapaUrl = null, sinToken = (t) => t }) {
   const salida = [];
   for (const a of acciones) {
     try {
       const metodo = a.red === 'instagram' ? cliente.publicarVideoEnInstagram : cliente.publicarVideoEnFacebook;
-      const r = await metodo({ video: mp4, tipo: a.tipo, pie: a.pie, tapaMs, tapa, ...(a.red === 'instagram' && a.tipo === 'REELS' && a.colaboradores?.length ? { colaboradores: a.colaboradores } : {}) });
+      const r = await metodo({ video: mp4, tipo: a.tipo, pie: a.pie, tapaMs, tapa, ...(tapaUrl ? { tapaUrl } : {}), ...(a.red === 'instagram' && a.tipo === 'REELS' && a.colaboradores?.length ? { colaboradores: a.colaboradores } : {}) });
       const hecha = { red: a.red, tipo: a.tipo, estado: 'ok', id: r?.id ?? null };
       // La dirección del reel (no la de las historias, que vencen): la nota la muestra («Mirá el video»). Si no se puede saber, sin dirección: nunca frena la publicación.
       if (a.tipo === 'REELS' && r?.id) {

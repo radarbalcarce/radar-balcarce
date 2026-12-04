@@ -89,7 +89,7 @@ function mundo({ fallar = [], recientes = {} } = {}) {
       return {};
     },
     publicarVideoEnFacebook: async (o) => { llamadas.push({ fb: o.tipo, pie: o.pie, tapa: !!o.tapa, bytes: o.video.length }); if (fallar.includes('fb-reel')) throw new Error('Meta rechazó'); return { id: 'vf1' }; },
-    publicarVideoEnInstagram: async (o) => { llamadas.push({ ig: o.tipo, pie: o.pie, tapaMs: o.tapaMs }); return { id: 'vi1' }; },
+    publicarVideoEnInstagram: async (o) => { llamadas.push({ ig: o.tipo, pie: o.pie, tapaMs: o.tapaMs, tapaUrl: o.tapaUrl }); return { id: 'vi1' }; },
     permalinkDeInstagram: async () => 'https://instagram.com/reel/x',
     publicacionesRecientesDeInstagram: async () => recientes.instagram ?? [],
     publicacionesRecientesDeFacebook: async () => recientes.facebook ?? [],
@@ -111,6 +111,14 @@ function mundo({ fallar = [], recientes = {} } = {}) {
   };
   return { cliente, deps, subidas, buffer, sociales };
 }
+
+test('el reel de Instagram lleva la imagen de tapa (cover_url), no un cuadro del video (Hernán, 4/12/2026)', async () => {
+  const m = mundo();
+  await publicarReelAMano({ def, carpeta: CARPETA, publicar: true, solo: 'instagram:REELS', deps: m.deps });
+  const ig = m.cliente.llamadas.find((l) => l.ig === 'REELS');
+  assert.equal(ig.tapaUrl, `https://radar-redes.example/placa/tapa-${def.id}.jpg`);
+  assert.ok(m.subidas.some((s) => s.prefijo === `tapa-${def.id}`));
+});
 
 test('ENSAYO (publicar no): anota todo como «simulada» y no llama a nadie', async () => {
   const m = mundo();
