@@ -1,5 +1,5 @@
 // Pide UNA voz (Gemini, la misma clave, cupo y memoria de voces que las piezas) para un reel hecho a mano y deja el mp3 y las palabras alineadas en SALIDA_PIEZAS, para armar el video
-// en la PC (los videos virales con nuestra marca: Hernán, 22/11/2026). No dibuja ni publica. Gasta UN audio del cupo de voz; si el mismo texto ya se pidió, sale de la memoria sin gastar.
+// en la PC (los videos virales con nuestra marca: Hernán, 22/11/2026). No dibuja ni publica. Es siempre un pedido de una persona: NO cuenta en el cupo de 15 de las piezas automáticas (PEDIDO_POR_PERSONA, Hernán, 13/11 y 3/12/2026); si el mismo texto ya se pidió, sale de la memoria sin gastar.
 //   GUION="..." VOZ=locutora|locutor BLOQUE=manana|tarde|noche PIEZA=<id> node v3/redes/piezas/reels-a-mano/voz-sola.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,6 +17,7 @@ export function validar({ guion, voz, bloque, pieza }, { VOCES, INDICACIONES }) 
 
 const esElPrograma = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 if (esElPrograma) {
+  process.env.PEDIDO_POR_PERSONA ||= 'si'; // la voz sola la pide siempre una persona: fuera del cupo de las piezas
   try {
     const { decirGemini } = await import('../../../../reels/voz-gemini.mjs');
     const { VOCES, INDICACIONES, componerIndicacion } = await import('../../../../redes/prompt-redes.mjs');
