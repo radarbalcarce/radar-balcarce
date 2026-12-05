@@ -44,7 +44,7 @@ export function idNuevo() {
 }
 
 /** El corte del titular para la dirección (igual que cargar.mjs y el bot: hasta 70 letras, sin cortar una palabra). */
-function slugDeNota(titulo) {
+export function slugDeNota(titulo) {
   const slug = slugDe(titulo);
   return slug || 'nota';
 }

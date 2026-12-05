@@ -74,6 +74,21 @@ CREATE TABLE IF NOT EXISTS metricas_publicaciones (
 );
 CREATE INDEX IF NOT EXISTS idx_metricas_publicaciones_dia ON metricas_publicaciones (dia, red, formato);
 
+-- Publicaciones programadas (v3/redes/programadas.mjs, Hernán 5/12/2026): a su hora, el Worker publica el borrador de una nota propia y/o pide el reel a mano (v3-reel-a-mano.yml).
+-- Reemplaza al Programador de tareas de la PC. Se cargan con `node v3/redes/scripts/programar.mjs`.
+CREATE TABLE IF NOT EXISTS programadas (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  cuando TEXT NOT NULL,           -- ISO UTC: a partir de cuándo sale
+  nota_id TEXT,                   -- el borrador a publicar (vacío = sólo el reel)
+  pieza TEXT,                     -- la carpeta de v3/redes/piezas/reels-a-mano (vacío = sólo la nota)
+  estado TEXT NOT NULL DEFAULT 'pendiente',  -- 'pendiente' | 'nota-publicada' (falta pedir el reel) | 'hecha' | 'error' | 'vencida'
+  intentos INTEGER NOT NULL DEFAULT 0,
+  detalle TEXT,                   -- el último error o lo que se hizo
+  creada TEXT NOT NULL,
+  actualizada TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_programadas_estado ON programadas (estado, cuando);
+
 -- El token de Threads vigente (v3/redes/threads-token.mjs, 20/11/2026): UNA fila (id = 1). El token va CIFRADO (AES-GCM, clave derivada de TELEGRAM_TOKEN): un respaldo de la base nunca lo lleva en claro.
 CREATE TABLE IF NOT EXISTS threads_token (
   id INTEGER PRIMARY KEY CHECK (id = 1),

@@ -20,6 +20,7 @@ import { medirDia, compararSemanas, lineasDeLaComparacion } from './estadisticas
 import { claveDeVideo, servirVideo } from './video-publico.mjs';
 import { esCronDeDisparo, dispararAcciones } from './disparar-acciones.mjs';
 import { vigilarTokenDelReloj } from './vigilar-token-reloj.mjs';
+import { correrProgramadas } from './programadas.mjs';
 import { cargarSiNoHay, leerToken, renovarSiToca, estadoPublico as estadoDelTokenDeThreads } from './threads-token.mjs';
 
 /** El cron del resumen del día: 01:05 UTC = 22:05 de Balcarce. Cualquier otro cron es una vuelta. */
@@ -415,6 +416,8 @@ export function crearRedes(deps = {}) {
           'vigilar-token-reloj': () => vigilarTokenDelReloj(env, { ahora: reloj(), fetchFn: deps.fetchGithub ?? fetchFn, avisar: (t) => decirPorTelegram(env, t, fetchFn) }) } });
     }
     if (evento?.cron === CRON_DEL_RESUMEN) return resumen(env);
+    // Las publicaciones programadas (notas propias y reels a mano a hora fija; programadas.mjs), antes de la vuelta de posteos. Nunca la frenan.
+    await correrProgramadas(env, { ahora: reloj(), fetchFn: deps.fetchGithub ?? fetchFn, avisar: (t) => decirPorTelegram(env, t, fetchFn) }).catch(() => {});
     return vuelta(env);
   }
 
