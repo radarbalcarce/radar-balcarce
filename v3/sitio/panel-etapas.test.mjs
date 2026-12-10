@@ -483,7 +483,7 @@ test('cargar una nota: el formulario, con las 14 secciones y la firma por defect
   const h = await (await t.ir('/panel/pedir', { cookie: s.cookie })).text();
   assert.match(h, /Cargar una nota/);
   assert.match(h, /value="Hernán Accomo"/);
-  assert.equal((h.match(/<option /g) || []).length, 14 + 2 + 5); // las 14 secciones, los 2 tipos del gráfico propio y las 5 cantidades de fotos del reel
+  assert.equal((h.match(/<option /g) || []).length, 15 + 2 + 5); // las 15 secciones, los 2 tipos del gráfico propio y las 5 cantidades de fotos del reel
   assert.match(h, /todavía no llama a la IA/);
   // Un error: vuelve el formulario con lo escrito y el aviso, y no se guarda nada.
   const r = await t.post('/panel/pedir', s, NOTA_OK({ titulo: 'Un título <b>cortado</b>…', cuerpo: 'Sólo un párrafo.' }));

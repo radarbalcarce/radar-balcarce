@@ -12,7 +12,7 @@ const CREMA = '#F4F1EA';
 export const PLACAS = {
   balcarce: ['Balcarce', '#B91C1C'], politica: ['Política', '#3730A3'], policiales: ['Policiales', '#831843'], deportes: ['Deportes', '#0F766E'], futbol: ['Fútbol', '#7C3AED'],
   automovilismo: ['Automovilismo', '#A84D08'], agro: ['Agro', '#5A6B0A'], cultura: ['Cultura', '#9D2C8F'], economia: ['Economía', '#8A6500'], tecnologia: ['Tecnología e IA', '#0B6FB8'],
-  argentina: ['Argentina', '#4B5563'], educacion: ['Educación', '#1D4BE0'], salud: ['Salud', '#004E5C'], ciencia: ['Ciencia', '#772E9E'],
+  argentina: ['Argentina', '#4B5563'], internacional: ['Internacional', '#3F5A73'], educacion: ['Educación', '#1D4BE0'], salud: ['Salud', '#004E5C'], ciencia: ['Ciencia', '#772E9E'],
 };
 const svgDe = (nombre, color) => `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <rect width="1200" height="630" fill="${CREMA}"/>

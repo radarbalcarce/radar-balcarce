@@ -9,7 +9,7 @@ import { normalizarGrafico } from '../../nucleo/redactar/grafico.mjs';
 /** Los colores de cada sección, los mismos de base.mjs (`--s-<ranura>`); una prueba controla que coincidan. */
 export const COLOR_DE_SECCION = {
   Balcarce: '#B91C1C', Política: '#3730A3', Policiales: '#831843', Educación: '#1D4BE0', Salud: '#004E5C', Fútbol: '#7C3AED', Deportes: '#0F766E',
-  Automovilismo: '#A84D08', Agro: '#5A6B0A', Economía: '#8A6500', Ciencia: '#772E9E', Cultura: '#9D2C8F', Tecnología: '#0B6FB8', Argentina: '#4B5563',
+  Automovilismo: '#A84D08', Agro: '#5A6B0A', Economía: '#8A6500', Ciencia: '#772E9E', Cultura: '#9D2C8F', Tecnología: '#0B6FB8', Argentina: '#4B5563', Internacional: '#3F5A73',
 };
 const ROJO = '#C7381C';
 const TINTA = '#14161A';

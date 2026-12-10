@@ -296,7 +296,7 @@ export function crearSitio({ traer = (...a) => globalThis.fetch(...a), ahora = (
     if (ruta === '/sitemap-index.xml') return redirigir('/sitemap.xml');
     m = /^\/sitemap-notas\/(\d{4}-\d{2})\/sitemap\.xml$/.exec(ruta);
     if (m) return redirigir(`/sitemap-${m[1]}.xml`);
-    if (/(?:^|\/)opengraph-image$/.test(ruta)) return { r: noEncontrada() };
+    if (/(?:^|\/)opengraph-image$/.test(ruta)) return { ...gone('Esa tarjeta'), cachear: true };
     if (/^\/tema\/[^/]+$/.test(ruta)) return gone('Ese tema');
 
     if (ruta === '/.well-known/security.txt') return { r: respuesta(securityTxt(), { tipo: 'text/plain; charset=utf-8', cache: CACHE.texto }), cachear: true };

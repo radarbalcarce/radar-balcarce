@@ -250,9 +250,9 @@ test('direcciones del sitio viejo: mapas por mes, páginas de sección numeradas
   await va('/seccion/servicios', 301, '/seccion/balcarce');
   assert.equal(SECCIONES.pais, '/seccion/argentina');
   await va('/tema/autodromo', 410);
-  await va('/opengraph-image', 404);
-  await va('/nota/algo-abc1234/opengraph-image', 404);
-  await va('/agenda/algo-muni1/opengraph-image', 404);
+  await va('/opengraph-image', 410);
+  await va('/nota/algo-abc1234/opengraph-image', 410);
+  await va('/agenda/algo-muni1/opengraph-image', 410);
   const feed = await va('/seccion/balcarce/feed.xml', 200);
   assert.match(feed.headers.get('content-type'), /application\/rss\+xml/);
   const x = await feed.text();

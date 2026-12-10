@@ -4,11 +4,11 @@ export const BASE = 'https://radarbalcarce.com';
 export const NOMBRE = 'Radar Balcarce';
 export const POR_PAGINA = 10;
 
-// Las catorce secciones: nombre, dirección (ranura) y color. Los nombres viejos se unen al de hoy (ALIAS).
+// Las catorce secciones del menú más Internacional (sólo por dirección, fuera del menú): nombre, dirección (ranura) y color. Los nombres viejos se unen al de hoy (ALIAS).
 export const SECCIONES = [
   ['Balcarce', 'balcarce'], ['Política', 'politica'], ['Policiales', 'policiales'], ['Educación', 'educacion'], ['Salud', 'salud'],
   ['Fútbol', 'futbol'], ['Deportes', 'deportes'], ['Automovilismo', 'automovilismo'], ['Agro', 'agro'], ['Economía', 'economia'],
-  ['Ciencia', 'ciencia'], ['Cultura', 'cultura'], ['Tecnología', 'tecnologia'], ['Argentina', 'argentina'],
+  ['Ciencia', 'ciencia'], ['Cultura', 'cultura'], ['Tecnología', 'tecnologia'], ['Argentina', 'argentina'], ['Internacional', 'internacional'],
 ].map(([nombre, ranura]) => ({ nombre, ranura }));
 
 const ALIAS = { 'Cultura y agenda': 'Cultura', 'Tecnología e IA': 'Tecnología' };

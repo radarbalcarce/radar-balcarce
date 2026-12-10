@@ -20,6 +20,7 @@ export const TEXTOS_DE_SECCION = {
   cultura: { titulo: 'Cultura y agenda: últimas noticias', descripcion: 'Cultura y agenda de Balcarce: espectáculos, muestras, fiestas, cine, música y las actividades de la semana para salir en la ciudad.' },
   tecnologia: { titulo: 'Tecnología e IA: últimas noticias', descripcion: 'Tecnología e inteligencia artificial: aplicaciones, celulares, internet, seguridad digital y novedades que cambian el día a día.' },
   argentina: { titulo: 'Argentina: últimas noticias', descripcion: 'Lo más contado del país: las noticias de Argentina que cubren varios medios a la vez, con las fuentes a un toque para seguir leyendo.' },
+  internacional: { titulo: 'Internacional: últimas noticias', descripcion: 'Internacional: lo del mundo que se contó en Radar Balcarce, con las fuentes a un toque para seguir leyendo cada noticia.' },
 };
 
 const lista = (notas, ahora) => `<ul class="lista">${notas.map((n) => filaDeLista(n, ahora)).join('')}</ul>`;

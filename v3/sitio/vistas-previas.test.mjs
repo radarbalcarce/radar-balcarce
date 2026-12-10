@@ -40,7 +40,7 @@ test('la sección, la búsqueda y la nota sin foto usan la imagen del medio en o
   assert.match(html, /"image":\["https:\/\/radarbalcarce\.com\/og-seccion\/balcarce\.png"\]/);
 });
 
-test('/og-seccion/<sección>.png: una placa PNG de 1200 × 630 por cada una de las 14 secciones, con los colores de la marca; lo que no es sección no se sirve', async () => {
+test('/og-seccion/<sección>.png: una placa PNG de 1200 × 630 por cada una de las 15 secciones, con los colores de la marca; lo que no es sección no se sirve', async () => {
   const { env } = baseDePrueba();
   const { PLACAS } = await import('./scripts/imagen-og-secciones.mjs');
   assert.deepEqual(Object.keys(PLACAS).sort(), SECCIONES.map((s) => s.ranura).sort());

@@ -109,7 +109,7 @@ test('en la nota: con menos de dos párrafos va al final del cuerpo; una ficha s
 
 test('los colores por sección son los mismos de base.mjs (--s-<ranura>)', () => {
   const base = readFileSync(new URL('./base.mjs', import.meta.url), 'utf8');
-  const ranuras = { Balcarce: 'balcarce', Política: 'politica', Policiales: 'policiales', Educación: 'educacion', Salud: 'salud', Fútbol: 'futbol', Deportes: 'deportes', Automovilismo: 'automovilismo', Agro: 'agro', Economía: 'economia', Ciencia: 'ciencia', Cultura: 'cultura', Tecnología: 'tecnologia', Argentina: 'argentina' };
+  const ranuras = { Balcarce: 'balcarce', Política: 'politica', Policiales: 'policiales', Educación: 'educacion', Salud: 'salud', Fútbol: 'futbol', Deportes: 'deportes', Automovilismo: 'automovilismo', Agro: 'agro', Economía: 'economia', Ciencia: 'ciencia', Cultura: 'cultura', Tecnología: 'tecnologia', Argentina: 'argentina', Internacional: 'internacional' };
   for (const [nombre, r] of Object.entries(ranuras)) assert.ok(base.includes(`--s-${r}:${COLOR_DE_SECCION[nombre]}`), nombre);
 });
 
