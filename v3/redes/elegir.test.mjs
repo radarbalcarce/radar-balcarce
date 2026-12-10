@@ -330,3 +330,8 @@ test('caso Espinoza (12/11): «Fernando Espinoza visitó Mar del Plata…», Pol
   assert.equal(elegirParaFacebook({ notas: [espinoza], ahora: AHORA, conPlaca: true }).nota, null);
   assert.equal(motivoDeExclusion({ ...espinoza, motivo: 'balcarce', seccion: 'Balcarce' }, { ahora: AHORA, conPlaca: true }), null, 'una nota de Balcarce sin foto, pasada la espera, sí va con placa');
 });
+
+test('lo de la sección Internacional va último en las redes (Hernán, 10/12/2026)', async () => {
+  const fuente = await import('node:fs').then((fs) => fs.readFileSync(new URL('./elegir.mjs', import.meta.url), 'utf8'));
+  assert.match(fuente, /seccion === 'Internacional'/);
+});

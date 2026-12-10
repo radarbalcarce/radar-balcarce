@@ -170,11 +170,11 @@ export function elegir(historia, articulos, {
 
   const chica = areaChica(historia, titulosDe(historia, articulos), articulos, fuentes);
   // La tecnología, la IA y el espacio son casi siempre de afuera: no piden un argentino (Hernán, 14/11).
-  if (!['Tecnología', 'Ciencia'].includes(chica) && esExtranjeroSinArgentino(historia, articulos)) return no('extranjero-sin-argentino');
-
   const medios = new Set(articulos.map((a) => normalizarTexto(a.medio).trim()).filter(Boolean));
   if (!articulos.length) for (const m of historia.medios || []) medios.add(normalizarTexto(m).trim());
   const cuantos = medios.size;
+  // Lo del exterior sin nada argentino: sólo si es muy popular (lo cuentan MEDIOS_MUY_CONTADA o más), y va a la sección Internacional (Hernán, 10/12/2026).
+  if (!['Tecnología', 'Ciencia'].includes(chica) && esExtranjeroSinArgentino(historia, articulos)) return cuantos >= MEDIOS_MUY_CONTADA ? sale('internacional') : no('extranjero-sin-argentino');
   if (cuantos >= MEDIOS_MUY_CONTADA) return sale('muy-contada');
   // Lo que sólo cuentan medios en inglés pide los medios de lo nacional (3): así entra lo relevante y no cada nota chica de allá.
   const soloAfuera = todoEnOtroIdioma(articulos, fuentes);

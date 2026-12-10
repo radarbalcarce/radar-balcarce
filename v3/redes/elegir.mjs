@@ -227,7 +227,9 @@ export function elegirParaFacebook({ notas, hechas = [], enRepasos = [], ahora =
   // Lo de Balcarce, lo más nuevo primero; lo nacional, lo más contado primero y a igual cantidad lo más nuevo.
   const nuevaPrimero = (a, b) => new Date(b.publicada) - new Date(a.publicada);
   candidatas.local.sort(nuevaPrimero);
-  candidatas.nacional.sort((a, b) => (Number(b.medios) - Number(a.medios)) || nuevaPrimero(a, b));
+  // Lo de la sección Internacional va al final: llega a las redes sólo si no hay nada de Balcarce ni del país esperando (Hernán, 10/12/2026).
+  const afuera = (n) => (n.seccion === 'Internacional' ? 1 : 0);
+  candidatas.nacional.sort((a, b) => (afuera(a) - afuera(b)) || (Number(b.medios) - Number(a.medios)) || nuevaPrimero(a, b));
 
   // Lo pedido a mano va antes que todo (la más nueva primero).
   if (candidatas.forzadas.length) {
@@ -236,7 +238,9 @@ export function elegirParaFacebook({ notas, hechas = [], enRepasos = [], ahora =
   }
 
   // Se alterna: va primero el tipo que lleva menos posteos del día (a igualdad, lo de Balcarce); si de ése no hay, el otro.
-  const orden = locales <= nacionales ? ['local', 'nacional'] : ['nacional', 'local'];
+  // Si lo único «nacional» que queda es de Internacional y hay algo de Balcarce, va primero lo de Balcarce.
+  const soloAfuera = candidatas.nacional.length && afuera(candidatas.nacional[0]);
+  const orden = locales <= nacionales || soloAfuera ? ['local', 'nacional'] : ['nacional', 'local'];
   for (const tipo of orden) {
     if (candidatas[tipo].length) return { nota: candidatas[tipo][0], tipo, descartes };
   }

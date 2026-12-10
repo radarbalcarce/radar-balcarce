@@ -12,6 +12,7 @@ import { crearGemini } from './redactar/gemini.mjs';
 import { crearMistral, conRespaldo, MODELO_MISTRAL, TOPE_MISTRAL_POR_DEFECTO } from './redactar/mistral.mjs';
 import { verificarYReescribir } from './redactar/verificar.mjs';
 import { esDelExteriorSinVinculo } from './redactar/extranjero.mjs';
+import { MEDIOS_MUY_CONTADA } from './elegir/elegir.mjs';
 import { elegirFotoConMotivo } from './fotos/fotos.mjs';
 import * as db from './db/db.mjs';
 import * as IL from './ilustrar/ilustrar.mjs';
@@ -522,10 +523,15 @@ export function crearNucleo({ fuentes, perfil, redaccion, umbrales, stock: stock
       try {
         const arts = await db.articulosDeHistoria(env, h.id);
         if (!arts.length) throw new Error('la historia no tiene artículos');
-        const historia = { id: h.id, titulo: h.titulo, fechaHecho: h.fechaHecho, medios: h.medios };
+        // Muy popular (lo cuentan MEDIOS_MUY_CONTADA medios o más): si es del exterior, sale igual, en la sección Internacional (Hernán, 10/12/2026).
+        const popular = new Set(arts.map((a) => String(a.medio ?? '').trim().toLowerCase()).filter(Boolean)).size >= MEDIOS_MUY_CONTADA;
+        const historia = { id: h.id, titulo: h.titulo, fechaHecho: h.fechaHecho, medios: h.medios, internacional: popular };
         const nota = await verificarYReescribir(historia, arts, { gemini: geminiTexto, perfil, redaccion, conGrafico: env.NOTAS_CON_GRAFICO === 'si' });
-        // Segundo freno, sin IA: lo del exterior sin nada argentino queda en borrador aunque la IA no lo haya marcado (Hernán, 10/12/2026: la avioneta de La Habana).
-        if (!nota.noPublicar && esDelExteriorSinVinculo(nota, arts)) nota.noPublicar = { motivo: 'extranjero' };
+        // Segundo freno, sin IA: lo del exterior sin nada argentino no sale (la avioneta de La Habana), salvo que sea muy popular: ésa va a Internacional.
+        if (!nota.noPublicar && esDelExteriorSinVinculo(nota, arts)) {
+          if (popular) nota.seccion = 'Internacional';
+          else nota.noPublicar = { motivo: 'extranjero' };
+        }
         if (!nota.noPublicar) {
           try {
             const f = await elegirFotoConMotivo(nota, arts, { gemini: geminiFoto, fetch: c.fetchFn });

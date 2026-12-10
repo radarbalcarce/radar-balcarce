@@ -200,3 +200,9 @@ test('Starship: un medio de acá y uno en inglés alcanzan; sólo medios en ingl
   const china = 'China presentó un nuevo modelo de inteligencia artificial';
   assert.equal(elegir(hist(china), [art('Clarín', china), art('La Nación', china)], opc()).motivo, 'area-chica-2');
 });
+
+test('extranjero sin argentino pero muy contado (8 medios o más): sale como internacional (Hernán, 10/12/2026)', () => {
+  const t = 'Rusia lanzó un nuevo ataque con drones sobre Ucrania';
+  const a = ['Clarín', 'La Nación', 'Infobae', 'Página 12', 'Perfil', 'TN', 'Ámbito', 'El Cronista'].map((m) => art(m, t));
+  assert.deepEqual(elegir(hist(t), a, opc()), { sale: true, motivo: 'internacional' });
+});

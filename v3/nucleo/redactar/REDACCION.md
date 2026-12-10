@@ -80,5 +80,5 @@ mínimo. Es mejor no publicar que publicar mal. Si no hay problema, `noPublicar`
 
 **Lo del exterior sin vínculo con la Argentina no se publica** (Hernán, 10/11: una condena a un actor británico salió como «Argentina» y llegó a las redes). Si el hecho
 pasó en otro país y no hay un argentino involucrado, ni una consecuencia concreta para la Argentina o para Balcarce, devolvé `noPublicar: { "motivo": "extranjero" }`,
-aunque lo cuenten muchos medios y aunque la persona sea famosa. Nombrar a un país en el título no alcanza para decidirlo: fijate en qué pasó y dónde. Vale también para
+aunque la persona sea famosa. **Única excepción:** si el pedido avisa que la historia la cuentan muchos medios, escribila completa y no la marques (sale en la sección Internacional, que pone el sistema). Nombrar a un país en el título no alcanza para decidirlo: fijate en qué pasó y dónde. Vale también para
 famosos, espectáculos y policiales de afuera. Si hay un argentino o un efecto en la Argentina, se publica en la sección que corresponda por el tema.
