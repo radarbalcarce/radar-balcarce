@@ -96,3 +96,10 @@ Las reglas de los virales en sí (marco, sin logo de otro medio, qué temas sirv
 - El viral se pide **sin nota por defecto**: el bot arma nota sólo si se escribe «con nota»; en el panel, la casilla «Armar también una nota con IA» viene destildada.
 - Con el video listo, la primera opción es **«Solo el reel (sin nota)»** (bot y panel): se escribe el texto del posteo (primera línea = título; abajo, una o dos frases) y sale en Facebook, Instagram, TikTok, YouTube y X **sin crear ni buscar nota**. La ficha lleva `sinNota: true` y ninguna `nota`; el reel a mano no busca la nota ni le anota el enlace, y los textos no dicen «La nota completa».
 - Siguen las otras dos formas: «Publicar con nota» (la nota que armó la IA) y «Enlazar a otra nota ya publicada» (lo que antes se llamaba «Sin nota»).
+
+## 9. Sonido y música (10/12/2026, Hernán: «si va con el audio original o sin audio original, si va con música o sin música… varias músicas con varias categorías»)
+
+- Cada pedido lleva un **audio** (columna `audio` de `virales`; al workflow viaja dentro de la entrada `recorte`, «centro|audio=calma-1», porque cambiar el .yml pide un permiso que el token de la PC no tiene): `original` (lo de siempre), `no` (mudo), `original+<categoría>` (el sonido del video con música bajita de fondo) o `<categoría>` (sólo música, sin el sonido del video **ni subtítulos**, porque no se escucha a nadie).
+- La música sale de la **biblioteca propia** (`v3/redes/musica/biblioteca/`, `biblioteca.mjs`): temas generados con ACE-Step, sin derechos de terceros. Categorías: calma, emotivo, campo, elegante, energía. Falta «tensión» (hay que generarla).
+- Se pide al principio (panel: «Sonido y música»; bot: «música calma», «sin sonido» en el mensaje) o con el video ya armado: botón **«🎵 Música / sonido»** (bot) o **«Cambiar sonido o música»** (panel). Arma un pedido hijo con el mismo corte y no gasta voz ni IA. Los cortes y recortes siguientes heredan el audio.
+- Con locutora y música, la música va debajo de la voz.

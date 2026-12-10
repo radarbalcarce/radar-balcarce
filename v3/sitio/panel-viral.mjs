@@ -8,6 +8,7 @@ import {
   ESTADOS, ID_DE_PEDIDO, MAX_BYTES_PANEL, PREFIJO_R2, VOCES_DEL_VIRAL,
 } from '../redes/viral/pedidos.mjs';
 import { leerRecorte } from '../redes/viral/recorte.mjs';
+import { opcionesDeAudio, leerAudio } from '../redes/musica/biblioteca.mjs';
 
 const ARCHIVO_VALIDO = /^opcion-[1-3](?:\.mp4|-tapa\.jpg|-foto\.jpg)$/;
 const reloj = (s) => { const t = Math.max(0, Math.round(Number(s) || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
@@ -30,7 +31,9 @@ export function pedidoDelFormulario(form) {
   if (rec.error) return { error: rec.error };
   const conLocutora = String(form.get('con_locutora') ?? '') === 'si';
   const voz = conLocutora ? (VOCES_DEL_VIRAL.includes(String(form.get('voz'))) ? String(form.get('voz')) : 'locutora') : null;
-  return { link, tramo, hacerNota: String(form.get('hacer_nota') ?? '') === 'si', recorte: rec.recorte, voz, guion: conLocutora ? String(form.get('guion') ?? '').trim() : null };
+  const audio = String(form.get('audio') ?? 'original');
+  if (leerAudio(audio).error) return { error: leerAudio(audio).error };
+  return { link, tramo, audio, hacerNota: String(form.get('hacer_nota') ?? '') === 'si', recorte: rec.recorte, voz, guion: conLocutora ? String(form.get('guion') ?? '').trim() : null };
 }
 
 // ------------------------------------------------------------------------------------------------------------ las pantallas
@@ -38,7 +41,7 @@ export function pedidoDelFormulario(form) {
 const CASILLA = 'style="width:22px;height:22px"';
 
 export function paginaViral({ csrf, rol = 'dueno', pedidos = [], error = null, valores = {} }) {
-  const v = { link: '', tramo: '', hacerNota: false, recorte: 'no', recorteMano: '', conLocutora: false, guion: '', ...valores };
+  const v = { link: '', tramo: '', audio: 'original', hacerNota: false, recorte: 'no', recorteMano: '', conLocutora: false, guion: '', ...valores };
   const filas = pedidos.map((p) => `<li><a href="${ruta(p.id)}">${esc(p.link ?? p.archivoR2 ?? p.id)}</a> · <strong>${esc(ESTADOS[p.estado] ?? p.estado)}</strong> · <span class="nota-chica">${esc(p.creado.slice(0, 16).replace('T', ' '))} UTC${p.padre ? ' · sale de otro pedido' : ''}</span></li>`);
   const cuerpo = `<h1>Reel viral</h1>
 ${error ? `<p class="error" role="alert">${esc(error)} No se pidió nada.</p>` : ''}
@@ -48,6 +51,7 @@ ${error ? `<p class="error" role="alert">${esc(error)} No se pidió nada.</p>` :
 <label for="viral-link">Link del video</label><input type="text" id="viral-link" name="link" value="${esc(v.link)}" maxlength="2000" inputmode="url" placeholder="https://…">
 <label for="viral-archivo">…o el video (mp4, hasta 80 MB; si el link no se puede bajar, por ejemplo de Instagram)</label><input type="file" id="viral-archivo" name="archivo" accept="video/mp4,video/quicktime,video/webm">
 <label for="viral-tramo">Tramo (opcional, por ejemplo 1:10-1:40; «completo» = el video entero; vacío = hasta 3 opciones de 20 a 40 s)</label><input type="text" id="viral-tramo" name="tramo" value="${esc(v.tramo)}" maxlength="40">
+<label for="viral-audio">Sonido y música (la música es propia, sin derechos de nadie)</label><select id="viral-audio" name="audio">${opciones(opcionesDeAudio(), v.audio)}</select>
 <label class="sala"><input type="checkbox" name="hacer_nota" value="si"${v.hacerNota ? ' checked' : ''} ${CASILLA}> Armar también una nota con IA (en borrador). Sin tildar: sale solo el reel, que es lo más común</label>
 <label for="viral-recorte">Recortar logo</label><select id="viral-recorte" name="recorte">${opciones([['no', 'Sin recorte'], ['centro', 'Recortar al centro (saca las esquinas, donde suelen ir los logos)']], v.recorte)}</select>
 <label for="viral-recorte-mano">…o recorte a mano en píxeles del video, ancho:alto:x:y (por ejemplo 580:540:150:0)</label><input type="text" id="viral-recorte-mano" name="recorte_mano" value="${esc(v.recorteMano)}" maxlength="20">
@@ -77,6 +81,7 @@ export function paginaPedidoViral({ p, resumen, nota, csrf, rol = 'dueno', ok = 
   const acciones = listo ? `<section><h2>¿Qué hacemos?</h2>
 ${boton(csrf, p.id, 'solo-reel', '📲 Publicar solo el reel (sin nota)', `${elegir}<label>Texto del posteo: la primera línea es el título; abajo, una o dos frases de qué muestra el video</label><textarea name="texto" maxlength="1200" rows="4" required></textarea><p class="nota-chica">No crea ni busca nota. Publica de verdad en Facebook, Instagram, TikTok, YouTube y X.</p>`)}
 ${boton(csrf, p.id, 'publicar', conNota ? '📰 Publicar con nota' : '✅ Publicar', `${elegir}${conNota ? `<label class="sala"><input type="radio" name="modo" value="nota-publicada" checked ${CASILLA}> La nota sale ya, con el reel</label><label class="sala"><input type="radio" name="modo" value="nota-borrador" ${CASILLA}> La nota queda en borrador (el reel espera a que la publiques)</label>` : '<input type="hidden" name="modo" value="nota-publicada">'}<p class="nota-chica">Publica de verdad en Facebook, Instagram, TikTok, YouTube y X (sin historia ni posteo: reglas de los virales).</p>`)}
+${boton(csrf, p.id, 'sonido', '🎵 Cambiar sonido o música', `${elegir}<label>Sonido y música (arma de nuevo la opción, sin gastar voz)</label><select name="audio">${opciones(opcionesDeAudio(), p.audio || 'original')}</select>`, 'claro')}
 ${boton(csrf, p.id, 'corte', '✂️ Otro corte', '<label>Tramo del video original (por ejemplo 1:10-1:40, o «completo» para el video entero)</label><input type="text" name="tramo" maxlength="40" required>', 'claro')}
 ${resumen.recorte === 'no' ? boton(csrf, p.id, 'recorte', '🔲 Recortar logo', `${elegir}<label>Recorte: vacío = al centro, o a mano ancho:alto:x:y</label><input type="text" name="recorte" maxlength="20">`, 'claro') : ''}
 ${boton(csrf, p.id, 'locutora', '🎙️ Con locutora', `${elegir}<label>Voz</label><select name="voz">${opciones([['locutora', 'La locutora'], ['locutor', 'El locutor']], 'locutora')}</select><label>Guion (de 5 palabras a 600 letras; pide 1 audio a la voz)</label><textarea name="guion" maxlength="600" required></textarea>`, 'claro')}
@@ -126,7 +131,7 @@ export async function atenderViral(env, rutaPedida, metodo, form, x) {
     const pedidos = await listarPedidos(env.DB).catch(() => []);
     if (metodo === 'GET') return html(paginaViral({ csrf, rol, pedidos }));
     const v = pedidoDelFormulario(form);
-    const valores = { link: String(form.get('link') ?? ''), tramo: String(form.get('tramo') ?? ''), hacerNota: v.hacerNota ?? true, recorte: String(form.get('recorte') ?? 'no'), recorteMano: String(form.get('recorte_mano') ?? ''), conLocutora: String(form.get('con_locutora') ?? '') === 'si', guion: String(form.get('guion') ?? '') };
+    const valores = { link: String(form.get('link') ?? ''), tramo: String(form.get('tramo') ?? ''), audio: String(form.get('audio') ?? 'original'), hacerNota: v.hacerNota ?? true, recorte: String(form.get('recorte') ?? 'no'), recorteMano: String(form.get('recorte_mano') ?? ''), conLocutora: String(form.get('con_locutora') ?? '') === 'si', guion: String(form.get('guion') ?? '') };
     const mal = (error) => html(paginaViral({ csrf, rol, pedidos, error, valores }), 400);
     if (v.error) return mal(v.error);
     if (!env.RENDER) return mal('Al sitio le falta el depósito de videos (RENDER): hay que desplegarlo de nuevo.');
@@ -143,11 +148,11 @@ export async function atenderViral(env, rutaPedida, metodo, form, x) {
       archivoR2 = `subidos/${id}.mp4`;
       await env.RENDER.put(archivoR2, bytes, { httpMetadata: { contentType: 'video/mp4' } });
     }
-    const r = await pedirViral(ctx, { id, link: v.link, archivoR2, tramo: v.tramo, hacerNota: v.hacerNota, recorte: v.recorte, voz: v.voz, guion: v.guion });
+    const r = await pedirViral(ctx, { id, link: v.link, archivoR2, tramo: v.tramo, audio: v.audio, hacerNota: v.hacerNota, recorte: v.recorte, voz: v.voz, guion: v.guion });
     if (r.error) return mal(r.error);
     return irA(`${ruta(r.id)}?ok=pedido`);
   }
-  const m = /^\/panel\/viral\/([^/]+)(?:\/(archivo\/[^/]+|solo-reel|publicar|corte|recorte|locutora|sin-nota|descartar))?$/.exec(rutaPedida);
+  const m = /^\/panel\/viral\/([^/]+)(?:\/(archivo\/[^/]+|solo-reel|publicar|sonido|corte|recorte|locutora|sin-nota|descartar))?$/.exec(rutaPedida);
   if (!m) return null;
   let id = '';
   try { id = decodeURIComponent(m[1]); } catch { /* queda vacío */ }
@@ -168,6 +173,7 @@ export async function atenderViral(env, rutaPedida, metodo, form, x) {
   let r;
   if (accion === 'solo-reel') r = await publicarViral(ctx, id, { n, modo: 'solo-reel', texto: String(form.get('texto') ?? '') });
   else if (accion === 'publicar') r = await publicarViral(ctx, id, { n, modo: String(form.get('modo') ?? '') === 'nota-borrador' ? 'nota-borrador' : 'nota-publicada' });
+  else if (accion === 'sonido') r = await derivarViral(ctx, id, { que: 'audio', n, audio: String(form.get('audio') ?? 'original') });
   else if (accion === 'corte') r = await derivarViral(ctx, id, { que: 'corte', tramo: String(form.get('tramo') ?? '') });
   else if (accion === 'recorte') r = await derivarViral(ctx, id, { que: 'recorte', n, recorte: String(form.get('recorte') ?? '').trim() || 'centro' });
   else if (accion === 'locutora') r = await derivarViral(ctx, id, { que: 'locutora', n, voz: String(form.get('voz') ?? 'locutora'), guion: String(form.get('guion') ?? '') });

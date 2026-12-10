@@ -201,6 +201,31 @@ test('corrida completa: baja, transcribe, la IA elige, arma con audio original y
   assert.match(resumenParaGitHub(r), /No se publicó nada en redes/);
 });
 
+test('música y sonido (10/12/2026): «original+calma» mezcla un tema de la biblioteca debajo del sonido; «energia» va mudo, sin subtítulos y con la música más presente', async () => {
+  const transcribir = async () => ({ texto: 'todo', segmentos: SEGMENTOS, palabras: PALABRAS });
+  const a = programasDeMentira({ info: INFO_FRESCA });
+  const r1 = await armarViral({ link: 'https://x.com/a/status/1', tramo: '0:00-0:30', audio: 'original+calma' }, { correr: a.correr, ahora: AHORA, carpeta: carpetaNueva(), cierre: 'c.mov', transcribir });
+  assert.equal(r1.estado, 'listo', JSON.stringify(r1));
+  assert.deepEqual(r1.audio, { original: true, musica: 'calma-1' });
+  const mezcla1 = a.llamadas.find((l) => l.cmd === 'ffmpeg' && l.args.some((x) => /calma-1\.mp3$/.test(x)));
+  assert.ok(mezcla1, 'mezcla con el tema calma-1');
+  assert.match(mezcla1.args[mezcla1.args.indexOf('-filter_complex') + 1], /volume=0\.22.*amix/);
+  assert.ok(a.llamadas.some((l) => /armar-subtitulos/.test(l.args[1] ?? '')), 'con el sonido del video, hay subtítulos');
+
+  const b = programasDeMentira({ info: INFO_FRESCA });
+  const r2 = await armarViral({ link: 'https://x.com/a/status/1', tramo: '0:00-0:30', audio: 'energia' }, { correr: b.correr, ahora: AHORA, carpeta: carpetaNueva(), cierre: 'c.mov', transcribir });
+  assert.equal(r2.estado, 'listo', JSON.stringify(r2));
+  assert.deepEqual(b.llamadas.find((l) => /armar-viral/.test(l.args[1] ?? '')).op.env, {}, 'sin AUDIO=original: mudo');
+  const mezcla2 = b.llamadas.find((l) => l.cmd === 'ffmpeg' && l.args.some((x) => /energia-1\.mp3$/.test(x)));
+  assert.doesNotMatch(mezcla2.args[mezcla2.args.indexOf('-filter_complex') + 1], /amix/);
+  assert.ok(!b.llamadas.some((l) => /armar-subtitulos/.test(l.args[1] ?? '')), 'sin el sonido del video no hay subtítulos');
+  assert.ok(r2.avisos.some((x) => /sin subtítulos/.test(x)));
+
+  const r3 = await armarViral({ link: 'https://x.com/a/status/1', audio: 'reggaeton' }, { correr: programasDeMentira({ info: INFO_FRESCA }).correr, ahora: AHORA, carpeta: carpetaNueva(), cierre: 'c.mov' });
+  assert.equal(r3.estado, 'error');
+  assert.match(r3.error, /No conozco la música/);
+});
+
 test('un video viejo se arma igual: sin freno por antigüedad, sólo avisa hace cuántas horas (3/12/2026)', async () => {
   const viejo = { ...INFO_FRESCA, timestamp: AHORA.getTime() / 1000 - 30 * 3600 };
   const r = await armarViral({ link: 'https://x.com/a/status/1' }, { correr: programasDeMentira({ info: viejo }).correr, ahora: AHORA, carpeta: carpetaNueva(), cierre: 'c.mov' });

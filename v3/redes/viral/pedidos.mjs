@@ -10,6 +10,7 @@ import { slugDe } from '../../sitio/util.mjs';
 import { enlaceDeNota } from '../texto.mjs';
 import { despertar } from '../disparar-acciones.mjs';
 import { leerRecorte } from './recorte.mjs';
+import { leerAudio, palabraDeAudio } from '../musica/biblioteca.mjs';
 
 export const PREFIJO_R2 = 'viral';
 export const ID_DE_PEDIDO = /^viral-[a-z0-9-]{4,60}$/;
@@ -52,6 +53,15 @@ export function tramoDelTexto(texto) {
  * Lo que escribió Hernán después de «viral» (o en el pie de un video): link, tramo y opciones. Ejemplos: «viral https://x.com/… 1:10-1:40», «viral https://… sin nota recortar».
  * Devuelve { link, tramo, hacerNota, recorte, forzar }.
  */
+/** «sin sonido» y/o «música <categoría>» en lo escrito → la palabra del audio («original», «no», «original+calma-1», «calma-1»). */
+export function audioDelTexto(texto) {
+  const t = String(texto ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const mudo = /\b(sin sonido|sin audio|mudo)\b/.test(t);
+  const m = /\bmusica\s+([a-z]+(?:-\d)?)/.exec(t);
+  const a = leerAudio(m ? m[1] : '');
+  return palabraDeAudio({ original: !mudo, musica: a.error ? null : a.musica });
+}
+
 export function leerPedidoEscrito(texto) {
   const t = String(texto ?? '');
   const sinLink = t.replace(/https?:\/\/\S+/gi, ' ').toLowerCase();
@@ -63,20 +73,34 @@ export function leerPedidoEscrito(texto) {
     hacerNota: /\bcon\s+nota\b/.test(sinLink),
     recorte: manual ? leerRecorte(manual[1]).recorte ?? 'no' : /\brecort(ar|e|á)\b|\blogo\b/.test(sinLink) ? 'centro' : 'no',
     forzar: /\bforzar\b/.test(sinLink),
+    audio: audioDelTexto(sinLink),
   };
+}
+
+/**
+ * El audio viaja dentro de la entrada «recorte» del workflow («centro|audio=original+calma-1»), porque cambiar las entradas del .yml pide un permiso
+ * de GitHub («workflow») que el token de la PC no tiene (10/12/2026). Con «original» va el recorte solo, como siempre. viral-desde-link.mjs lo separa (separarRecorteYAudio).
+ */
+export function recorteConAudio(recorte, audio) {
+  const a = String(audio ?? '').trim();
+  return a && a !== 'original' ? `${recorte}|audio=${a}` : recorte;
+}
+export function separarRecorteYAudio(texto) {
+  const [recorte, resto] = String(texto ?? '').split('|audio=');
+  return { recorte: recorte || 'no', audio: resto ?? '' };
 }
 
 /** Las entradas del workflow viral (todas texto, como pide GitHub). */
 export function entradasDelViral(p) {
   return {
-    link: p.link ?? '', tramo: p.tramo ?? '', hacer_nota: p.hacerNota === false ? 'no' : 'si', archivo_r2: p.archivoR2 ?? '', forzar: p.forzar ? 'si' : 'no',
-    pedido: p.id, recorte: p.recorte || 'no', voz: p.voz || 'no', guion: p.voz && p.voz !== 'no' ? String(p.guion ?? '').trim() : '',
+    link: p.link ?? '', tramo: p.tramo ?? '', hacer_nota: p.hacerNota === false ? 'no' : 'si', archivo_r2: p.archivoR2 ?? '', forzar: 'no',
+    pedido: p.id, recorte: recorteConAudio(p.recorte || 'no', p.audio), voz: p.voz || 'no', guion: p.voz && p.voz !== 'no' ? String(p.guion ?? '').trim() : '',
   };
 }
 
 // ------------------------------------------------------------------------------------------------------------ la tabla `virales`
 
-const COLUMNAS = ['id', 'creado', 'actualizado', 'origen', 'por', 'link', 'archivo_r2', 'tramo', 'hacer_nota', 'recorte', 'voz', 'guion', 'padre', 'estado', 'opcion', 'nota_id', 'nota_existente', 'sin_nota', 'error'];
+const COLUMNAS = ['id', 'creado', 'actualizado', 'origen', 'por', 'link', 'archivo_r2', 'tramo', 'hacer_nota', 'recorte', 'voz', 'guion', 'padre', 'estado', 'opcion', 'nota_id', 'nota_existente', 'sin_nota', 'error', 'audio'];
 
 /** La fila como objeto de JavaScript. */
 export function pedidoDeFila(f) {
@@ -84,7 +108,7 @@ export function pedidoDeFila(f) {
   return {
     id: f.id, creado: f.creado, actualizado: f.actualizado ?? null, origen: f.origen ?? null, por: f.por ?? null, link: f.link ?? null, archivoR2: f.archivo_r2 ?? null,
     tramo: f.tramo ?? null, hacerNota: f.hacer_nota !== 0, recorte: f.recorte || 'no', voz: f.voz || null, guion: f.guion ?? null, padre: f.padre ?? null, estado: f.estado,
-    opcion: f.opcion ?? null, notaId: f.nota_id ?? null, notaExistente: f.nota_existente ?? null, sinNota: f.sin_nota === 1, error: f.error ?? null,
+    opcion: f.opcion ?? null, notaId: f.nota_id ?? null, notaExistente: f.nota_existente ?? null, sinNota: f.sin_nota === 1, error: f.error ?? null, audio: f.audio || 'original',
   };
 }
 
@@ -102,7 +126,7 @@ async function insertarPedido(db, p) {
   const v = {
     id: p.id, creado: p.creado, actualizado: p.creado, origen: p.origen ?? null, por: p.por ?? null, link: p.link ?? null, archivo_r2: p.archivoR2 ?? null, tramo: p.tramo ?? null,
     hacer_nota: p.hacerNota === false ? 0 : 1, recorte: p.recorte || 'no', voz: p.voz && p.voz !== 'no' ? p.voz : null, guion: p.guion ?? null, padre: p.padre ?? null, estado: p.estado ?? 'armando',
-    opcion: null, nota_id: p.notaId ?? null, nota_existente: p.notaExistente ?? null, sin_nota: p.sinNota ? 1 : 0, error: p.error ?? null,
+    opcion: null, nota_id: p.notaId ?? null, nota_existente: p.notaExistente ?? null, sin_nota: p.sinNota ? 1 : 0, error: p.error ?? null, audio: p.audio && p.audio !== 'original' ? p.audio : null,
   };
   await db.prepare(`INSERT INTO virales (${COLUMNAS.join(', ')}) VALUES (${COLUMNAS.map(() => '?').join(', ')})`).bind(...COLUMNAS.map((c) => v[c])).run();
 }
@@ -148,8 +172,10 @@ export async function pedirViral(ctx, p) {
   const rec = leerRecorte(p.recorte);
   if (rec.error) return { error: rec.error };
   if (p.voz && p.voz !== 'no' && (!VOCES_DEL_VIRAL.includes(p.voz) || !guionValido(p.guion))) return { error: 'Con locutora hace falta el guion: lo que dice la voz, de 5 palabras a 600 letras.' };
+  const aud = leerAudio(p.audio);
+  if (aud.error) return { error: aud.error };
   const id = p.id ?? nuevoIdDeViral(ctx.ahora);
-  const pedido = { ...p, id, recorte: rec.recorte, creado: ctx.ahora.toISOString(), origen: ctx.origen, por: ctx.por, estado: 'armando' };
+  const pedido = { ...p, id, recorte: rec.recorte, audio: palabraDeAudio(aud), creado: ctx.ahora.toISOString(), origen: ctx.origen, por: ctx.por, estado: 'armando' };
   await insertarPedido(ctx.db, pedido);
   const r = await despertar({ archivo: WORKFLOW_VIRAL, inputs: entradasDelViral(pedido) }, ctx.token, ctx.fetchFn);
   if (!r.ok) {
@@ -168,15 +194,23 @@ export const tramoDeOpcion = (o) => `${Math.floor(o.desde)}-${Math.ceil(o.hasta)
  * Un pedido hijo sobre el mismo original: `que` = 'corte' (con `tramo`), 'recorte' (con `recorte` y la opción `n`), 'locutora' (con `guion`, `voz` y la opción `n`).
  * Hereda el recorte, la voz, la nota (no la vuelve a pedir: es la del padre) y lo elegido sobre la nota. Devuelve lo mismo que pedirViral.
  */
-export async function derivarViral(ctx, padreId, { que, tramo, n, recorte, voz, guion }) {
+export async function derivarViral(ctx, padreId, { que, tramo, n, recorte, voz, guion, audio }) {
   const padre = await leerPedido(ctx.db, padreId);
   if (!padre) return { error: 'No encuentro ese pedido.' };
   const resumen = await leerResumen(ctx.render, padreId);
   if (!resumen?.original) return { error: 'No encuentro el video original de ese pedido en R2 (los archivos vencen a los 7 días): pedilo de nuevo con el link.' };
-  const base = { archivoR2: resumen.original, hacerNota: false, padre: padreId, recorte: padre.recorte, voz: null, guion: null, sinNota: padre.sinNota, notaExistente: padre.notaExistente, notaId: padre.notaId };
+  const base = { archivoR2: resumen.original, hacerNota: false, padre: padreId, recorte: padre.recorte, voz: null, guion: null, sinNota: padre.sinNota, notaExistente: padre.notaExistente, notaId: padre.notaId, audio: padre.audio };
   if (que === 'corte') {
     if (!tramoDelTexto(tramo)) return { error: 'No entiendo el tramo: escribilo así, 1:10-1:40.' };
     return pedirViral(ctx, { ...base, tramo: tramoDelTexto(tramo), voz: padre.voz, guion: padre.guion });
+  }
+  if (que === 'audio') {
+    // Otro sonido (Hernán, 10/12/2026): el mismo corte con o sin el sonido del video, con o sin música de la biblioteca. No gasta voz ni IA (salvo la locutora, si ya la tenía: la memoria de voz la repite sin cupo).
+    const a = leerAudio(audio);
+    if (a.error) return { error: a.error };
+    const o = opcionDe(resumen, n ?? 1);
+    if (!o) return { error: 'No encuentro esa opción.' };
+    return pedirViral(ctx, { ...base, tramo: tramoDeOpcion(o), voz: padre.voz, guion: padre.guion, audio: palabraDeAudio(a) });
   }
   const o = opcionDe(resumen, n ?? 1);
   if (!o) return { error: 'No encuentro esa opción.' };

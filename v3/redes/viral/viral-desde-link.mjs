@@ -3,7 +3,7 @@
 // Reglas: REGLAS.md de esta carpeta y v3/redes/kit3/stock/LEEME.md (reglas de los virales).
 //
 //   node v3/redes/viral/viral-desde-link.mjs
-//   Variables: LINK o ARCHIVO_R2 (una de las dos), TRAMO («1:10-1:40», opcional), HACER_NOTA (si/no), FORZAR (sin efecto desde el 3/12/2026: ya no hay freno por antigüedad), SALIDA (carpeta),
+//   Variables: LINK o ARCHIVO_R2 (una de las dos), TRAMO («1:10-1:40», opcional), HACER_NOTA (si/no), FORZAR (sin efecto), RECORTE (puede traer «|audio=…»: sonido y música, ver pedidos.mjs recorteConAudio), SALIDA (carpeta),
 //   PEDIDO (el id que puso el bot o el panel), RECORTE (no | centro | ancho:alto:x:y: saca el logo de otro medio), VOZ (no | locutora | locutor) y GUION (lo que dice la voz; 1 audio, pedido por persona: no cuenta en el cupo de las piezas)
 //   Claves (todas opcionales; sin ellas, el paso que las usa se saltea y se avisa): GROQ_API_KEY, GEMINI_API_KEY, MISTRAL_API_KEY, TELEGRAM_TOKEN,
 //   R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, CLOUDFLARE_ACCOUNT_ID (R2_RENDER: el depósito; por defecto radar-render).
@@ -16,13 +16,15 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { linkValido, leerInfo, revisarFuente, esDeUnMedio } from './fuente.mjs';
 import { filtroDeRecorte, leerRecorte, recorteEnPalabras } from './recorte.mjs';
-import { ID_DE_PEDIDO, VOCES_DEL_VIRAL, guionValido } from './pedidos.mjs';
+import { ID_DE_PEDIDO, VOCES_DEL_VIRAL, guionValido, separarRecorteYAudio } from './pedidos.mjs';
+import { leerAudio, audioEnPalabras, CARPETA_BIBLIOTECA, VOLUMEN_MUSICA_DE_FONDO, VOLUMEN_MUSICA_SOLA } from '../musica/biblioteca.mjs';
 import { frasesDe, tramoAMano, pedidoDeTramos, leerRespuestaDeTramos, tramosValidos, tramosSinIA, palabrasDelTramo, reloj } from './tramos.mjs';
 import { transcribir as transcribirGroq } from './transcribir.mjs';
 import { palabrasDeLaVoz, agruparEnCarteles } from '../kit3/tiempos.mjs';
 import { redactarYVerificar, trozosDelMaterial, instruccionesDeMaterial } from '../../nucleo/redactar/desde-material.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
+const RAIZ = path.resolve(AQUI, '..', '..', '..'); // la raíz del repo (para la biblioteca de música)
 const STOCK = path.join(AQUI, '..', 'kit3', 'stock');
 export const PREFIJO_R2 = 'viral';
 export const DIAS_DEL_ENLACE = 7; // las direcciones firmadas de la vista previa valen 7 días (lo máximo que deja R2)
@@ -127,29 +129,42 @@ export const ENTRA_LA_VOZ = 0.4; // la voz entra a los 0,4 s
  * `recorte`: el filtro crop de recorte.mjs ('' = sin recorte; saca el logo de otro medio). `voz`: { archivo, palabras } de la locutora (o el locutor): el sonido del video baja a fondo,
  * la voz entra a los 0,4 s y los subtítulos siguen a la VOZ (sus tiempos medidos), no al video.
  */
-export function armarOpcion(dep, { n, original, tramo, transcripcion, carpeta, cierre, recorte = '', voz = null, conAudio = true }) {
+export function armarOpcion(dep, { n, original, tramo, transcripcion, carpeta, cierre, recorte = '', voz = null, conAudio = true, audio = { original: true, musica: null }, musicaArchivo = null }) {
+  // `audio` (Hernán, 10/12/2026): sin el sonido del video (original: false) y/o con un tema de la biblioteca propia (musica). Sin el sonido, no hay subtítulos del video.
+  const conOriginal = conAudio && audio.original !== false;
   const dir = path.join(carpeta, `opcion-${n}`);
   fs.mkdirSync(dir, { recursive: true });
   const dur = Number((tramo.hasta - tramo.desde).toFixed(2));
   const total = Number((dur + 1).toFixed(2)); // armar-viral.py estira el video 1 s con su último cuadro para el cierre
   const conMarca = path.join(dir, 'con-marca.mp4');
-  correrOFallar(dep, 'python', ['-I', path.join(STOCK, 'armar-viral.py'), conMarca, cierre, `${original}@${tramo.desde}+${dur}`], { env: { AUDIO: 'original', ...(recorte ? { RECORTE: recorte } : {}) } });
+  correrOFallar(dep, 'python', ['-I', path.join(STOCK, 'armar-viral.py'), conMarca, cierre, `${original}@${tramo.desde}+${dur}`], { env: { ...(conOriginal ? { AUDIO: 'original' } : {}), ...(recorte ? { RECORTE: recorte } : {}) } });
   let base = conMarca;
   if (voz) {
     // La voz encima del sonido del video (que queda al 18 %); sin sonido en el video, sólo la voz.
     const conVoz = path.join(dir, 'con-voz.mp4');
     const ms = Math.round(ENTRA_LA_VOZ * 1000);
-    const filtro = conAudio
+    const filtro = conOriginal
       ? `[0:a]volume=${VOLUMEN_DE_FONDO}[f];[1:a]adelay=${ms}|${ms},apad[v];[f][v]amix=inputs=2:duration=first:normalize=0[a]`
       : `[1:a]adelay=${ms}|${ms},apad[a]`;
     correrOFallar(dep, 'ffmpeg', ['-y', '-loglevel', 'error', '-i', conMarca, '-i', voz.archivo, '-filter_complex', filtro, '-map', '0:v', '-map', '[a]', '-t', String(total),
       '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', conVoz]);
     base = conVoz;
   }
+  if (musicaArchivo) {
+    // La música, en bucle por si el video es más largo que el tema, con salida suave en el último segundo: bajita si hay sonido o voz, más presente si va sola.
+    const conMusica = path.join(dir, 'con-musica.mp4');
+    const hayOtroSonido = Boolean(voz) || conOriginal;
+    const fin = Math.max(0, total - 1).toFixed(2);
+    const m = `[1:a]volume=${hayOtroSonido ? VOLUMEN_MUSICA_DE_FONDO : VOLUMEN_MUSICA_SOLA},afade=t=out:st=${fin}:d=1[m]`;
+    const filtro = hayOtroSonido ? `${m};[0:a][m]amix=inputs=2:duration=first:normalize=0[a]` : m.replace('[m]', '[a]');
+    correrOFallar(dep, 'ffmpeg', ['-y', '-loglevel', 'error', '-i', base, '-stream_loop', '-1', '-i', musicaArchivo, '-filter_complex', filtro, '-map', '0:v', '-map', '[a]', '-t', String(total),
+      '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', conMusica]);
+    base = conMusica;
+  }
   const final = path.join(carpeta, `opcion-${n}.mp4`);
   const palabras = voz
     ? (voz.palabras ?? []).map((p) => ({ ...p, desde: Number(p.desde) + ENTRA_LA_VOZ, hasta: Number(p.hasta) + ENTRA_LA_VOZ }))
-    : palabrasDelTramo(transcripcion?.palabras, transcripcion?.segmentos, tramo);
+    : conOriginal ? palabrasDelTramo(transcripcion?.palabras, transcripcion?.segmentos, tramo) : [];
   const grupos = agruparEnCarteles(palabrasDeLaVoz(palabras));
   if (grupos.length) {
     fs.writeFileSync(path.join(dir, 'grupos.json'), JSON.stringify(grupos));
@@ -167,14 +182,14 @@ export function armarOpcion(dep, { n, original, tramo, transcripcion, carpeta, c
   correrOFallar(dep, 'ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(Number((tramo.desde + 0.5).toFixed(2))), '-i', original, ...(recorte ? ['-vf', recorte] : []), '-frames:v', '1', '-q:v', '3', foto]);
   return {
     n, video: final, tapa, foto, desde: tramo.desde, hasta: tramo.hasta, duracion: total, subtitulos: grupos.length > 0, texto: tramo.texto ?? '', porque: tramo.porque ?? '',
-    ...(voz ? { voz: voz.nombre ?? 'locutora' } : {}), ...(tramo.aviso ? { aviso: tramo.aviso } : {}),
+    ...(voz ? { voz: voz.nombre ?? 'locutora' } : {}), ...(tramo.aviso ? { aviso: tramo.aviso } : {}), audio: { original: audio.original !== false, musica: audio.musica ?? null },
   };
 }
 
 /** El mensaje para Hernán por Telegram (sin claves; las direcciones firmadas sólo van por acá, nunca al registro público de GitHub). */
-export function mensajeDeAviso({ id, datos, opciones, nota, avisos, enlaces, recorte = 'no', voz = null, sugerirRecorte = false }) {
+export function mensajeDeAviso({ id, datos, opciones, nota, avisos, enlaces, recorte = 'no', voz = null, sugerirRecorte = false, audio = null }) {
   const l = [`Viral listo para mirar (no se publicó nada): ${datos.titulo || id}`];
-  const como = [recorte && recorte !== 'no' ? recorteEnPalabras(recorte) : '', voz ? `con ${voz === 'locutor' ? 'el locutor' : 'la locutora'} (el sonido del video queda de fondo)` : ''].filter(Boolean);
+  const como = [recorte && recorte !== 'no' ? recorteEnPalabras(recorte) : '', voz ? `con ${voz === 'locutor' ? 'el locutor' : 'la locutora'}${audio?.original === false ? '' : ' (el sonido del video queda de fondo)'}` : '', audio && (audio.musica || audio.original === false) ? audioEnPalabras(audio) : ''].filter(Boolean);
   if (como.length) l.push(`Armado ${como.join(' y ')}.`);
   if (sugerirRecorte && (!recorte || recorte === 'no')) l.push('Lo subió un medio: si se ve su logo, tocá «Recortar logo» (recorta al centro y saca las esquinas). Si el logo sigue, no se usa.');
   for (const o of opciones) l.push(`Opción ${o.n} (${reloj(o.desde)} a ${reloj(o.hasta)}, ${Math.round(o.duracion)} s)${o.porque ? `: ${o.porque}` : ''}${enlaces?.[`opcion-${o.n}.mp4`] ? `\n${enlaces[`opcion-${o.n}.mp4`]}` : ''}`);
@@ -204,6 +219,10 @@ export async function armarViral(pedido, dep) {
   const rec = leerRecorte(pedido.recorte);
   if (rec.error) return guardar(carpeta, { estado: 'error', id, error: rec.error });
   const recorte = rec.recorte;
+  const audio = leerAudio(pedido.audio);
+  if (audio.error) return guardar(carpeta, { estado: 'error', id, error: audio.error });
+  const musicaArchivo = audio.musica ? path.join(dep.raiz ?? RAIZ, CARPETA_BIBLIOTECA, `${audio.musica}.mp3`) : null;
+  if (musicaArchivo && !fs.existsSync(musicaArchivo)) return guardar(carpeta, { estado: 'error', id, error: `No encuentro el tema ${audio.musica} en la biblioteca.` });
   const vozPedida = pedido.voz && pedido.voz !== 'no' ? String(pedido.voz) : null;
   if (vozPedida && !VOCES_DEL_VIRAL.includes(vozPedida)) return guardar(carpeta, { estado: 'error', id, error: 'La voz tiene que ser «locutora» o «locutor».' });
   if (vozPedida && !guionValido(pedido.guion)) return guardar(carpeta, { estado: 'error', id, error: 'Con locutora hace falta el guion (lo que dice la voz): de 5 palabras a 600 letras.' });
@@ -289,7 +308,8 @@ export async function armarViral(pedido, dep) {
     tramos = [{ ...t, hasta: Number(hasta.toFixed(2)), porque: `Con ${vozPedida === 'locutor' ? 'el locutor' : 'la locutora'}.` }];
     avisos.push(`Voz: ${voz.deLaMemoria ? 'salió de la memoria (no gastó cupo)' : 'pidió 1 audio (pedido por persona: no le saca cupo a las piezas automáticas)'}.`);
   }
-  const opciones = tramos.map((t, i) => armarOpcion(dep, { n: i + 1, original, tramo: t, transcripcion, carpeta, cierre, recorte: filtro, voz, conAudio: medido.conAudio }));
+  const opciones = tramos.map((t, i) => armarOpcion(dep, { n: i + 1, original, tramo: t, transcripcion, carpeta, cierre, recorte: filtro, voz, conAudio: medido.conAudio, audio, musicaArchivo }));
+  if (!audio.original && !vozPedida) avisos.push(`Sale ${audioEnPalabras(audio)}: sin subtítulos (no se escucha a nadie).`);
   for (const o of opciones) if (o.aviso) avisos.push(`Opción ${o.n}: ${o.aviso}`);
 
   // 5. La nota en borrador (si se pidió): redactar + verificar contra la transcripción y el texto de la fuente.
@@ -310,7 +330,7 @@ export async function armarViral(pedido, dep) {
   const archivos = [...opciones.flatMap((o) => [o.video, o.tapa, o.foto]), ...(link ? [original] : []), ...['transcripcion.json', 'nota.json'].map((a) => path.join(carpeta, a)).filter((a) => fs.existsSync(a))];
   const resumen = {
     estado: 'listo', id, creado: ahora.toISOString(), link, archivoR2: archivoR2 || null, datos, como: elegidos.como, pedidosIA,
-    original: link ? `${PREFIJO_R2}/${id}/original.mp4` : archivoR2, recorte, voz: vozPedida, ...(vozPedida ? { guion: String(pedido.guion).trim() } : {}), sugerirRecorte: esDeUnMedio(datos),
+    original: link ? `${PREFIJO_R2}/${id}/original.mp4` : archivoR2, recorte, audio, voz: vozPedida, ...(vozPedida ? { guion: String(pedido.guion).trim() } : {}), sugerirRecorte: esDeUnMedio(datos),
     opciones: opciones.map(({ video, tapa, foto, ...o }) => ({ ...o, video: path.basename(video), tapa: path.basename(tapa), foto: path.basename(foto) })),
     nota: nota ? (nota.estado === 'borrador' ? { titulo: nota.titulo, seccion: nota.seccion, marcadas: nota.verificacion.marcadas.length } : nota) : null,
     avisos, enR2: false, avisado: false,
@@ -336,7 +356,7 @@ export async function armarViral(pedido, dep) {
   }
   if (dep.avisar) {
     try {
-      await dep.avisar([mensajeDeAviso({ id, datos, opciones, nota, avisos, enlaces, recorte, voz: vozPedida, sugerirRecorte: esDeUnMedio(datos) })], { id, estado: 'listo' });
+      await dep.avisar([mensajeDeAviso({ id, datos, opciones, nota, avisos, enlaces, recorte, voz: vozPedida, audio, sugerirRecorte: esDeUnMedio(datos) })], { id, estado: 'listo' });
       resumen.avisado = true;
     } catch (e) {
       avisos.push(`No se pudo avisar por Telegram (${String(e.message).slice(0, 120)}).`);
@@ -450,7 +470,7 @@ async function principal() {
     redaccion: fs.readFileSync(path.join(AQUI, '..', '..', 'nucleo', 'redactar', 'REDACCION.md'), 'utf8'),
   };
   const r = await armarViral(
-    { id: env.PEDIDO, link: env.LINK, archivoR2: env.ARCHIVO_R2, tramo: env.TRAMO, hacerNota: si(env.HACER_NOTA), forzar: si(env.FORZAR), recorte: env.RECORTE, voz: env.VOZ, guion: env.GUION },
+    { id: env.PEDIDO, link: env.LINK, archivoR2: env.ARCHIVO_R2, tramo: env.TRAMO, hacerNota: si(env.HACER_NOTA), ...separarRecorteYAudio(env.RECORTE), voz: env.VOZ, guion: env.GUION },
     {
       correr: correrDeVerdad, ahora: new Date(), carpeta, cierre, ia, r2, avisar, textos,
       transcribir: env.GROQ_API_KEY ? (bytes) => transcribirGroq(bytes, { clave: env.GROQ_API_KEY }) : null,

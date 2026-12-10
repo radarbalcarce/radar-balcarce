@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { decidir } from './worker.mjs';
-import { esPedidoViral, botonesDelViral, procesarViral, mensajeDelAviso, hayEsperaViral } from './viral.mjs';
+import { esPedidoViral, botonesDelViral, procesarViral, mensajeDelAviso, hayEsperaViral, botonesDeSonido } from './viral.mjs';
 import { AYUDA } from './administrar.mjs';
 import { baseConViral, r2Falso, githubFalso } from '../../redes/viral/ayuda-pruebas.mjs';
 import { anotarAviso, leerPedido } from '../../redes/viral/pedidos.mjs';
@@ -46,7 +46,7 @@ test('decidir: «viral <link>», un video y los botones vr: van al viral; un bot
 test('los botones: Solo el reel (primero), Publicar, Otro corte, Recortar logo (si no está recortado), Con locutora, Enlazar a otra nota, Descartar; todos caben en 64 bytes', () => {
   const id = 'viral-20261127-1200-abc123';
   const todos = botonesDelViral(id).flat();
-  assert.deepEqual(todos.map((b) => b.callback_data.split(':')[1]), ['solo', 'pub', 'corte', 'rec', 'loc', 'sn', 'des']);
+  assert.deepEqual(todos.map((b) => b.callback_data.split(':')[1]), ['solo', 'pub', 'corte', 'rec', 'loc', 'son', 'sn', 'des']);
   assert.ok(todos.every((b) => Buffer.byteLength(`${b.callback_data}:3`) <= 64));
   assert.ok(!botonesDelViral(id, { recorte: 'centro' }).flat().some((b) => /rec:/.test(b.callback_data)));
   assert.ok(!botonesDelViral(id, { conNota: false }).flat().some((b) => /sn:/.test(b.callback_data)));
@@ -119,4 +119,24 @@ test('el aviso del workflow trae los botones; «Recortar logo» y «Otro corte»
   await procesarViral(b.dep, boton(`vr:des:${id}`));
   assert.equal((await leerPedido(b.dep.db, id)).estado, 'descartado');
   assert.ok(!b.gh.llamadas.some((l) => /reel-a-mano/.test(l.url)), 'nada se publicó');
+});
+
+test('«Música / sonido» (10/12/2026): muestra el menú (todo cabe en 64 bytes) y cada botón pide un hijo con ese audio, heredado por los cortes siguientes', async () => {
+  const b = botDePrueba();
+  await procesarViral(b.dep, mensaje({ text: 'viral https://x.com/a/status/1' }));
+  const id = b.gh.llamadas[0].cuerpo.inputs.pedido;
+  assert.equal(b.gh.llamadas[0].cuerpo.inputs.recorte, 'no', 'con el sonido original, el recorte va solo');
+  await b.dep.render.put(`viral/${id}/resumen.json`, JSON.stringify({ id, original: `viral/${id}/original.mp4`, recorte: 'no', opciones: [{ n: 1, desde: 10, hasta: 40, duracion: 30 }] }));
+  await anotarAviso(b.dep.db, { id, estado: 'listo' }, AHORA);
+  assert.ok(botonesDeSonido(id).flat().every((x) => Buffer.byteLength(x.callback_data) <= 64));
+  await procesarViral(b.dep, boton(`vr:son:${id}`));
+  assert.match(b.enviados.at(-1).texto, /Qué sonido/);
+  await procesarViral(b.dep, boton(`vr:au:${id}:1:+campo`));
+  const hijo = b.gh.llamadas.at(-1).cuerpo.inputs;
+  assert.equal(hijo.recorte, 'no|audio=original+campo-1');
+  assert.equal(hijo.tramo, '10-40');
+  assert.equal(hijo.archivo_r2, `viral/${id}/original.mp4`);
+  await procesarViral(b.dep, boton(`vr:au:${id}:1:energia`));
+  assert.equal(b.gh.llamadas.at(-1).cuerpo.inputs.recorte, 'no|audio=energia-1');
+  assert.equal((await leerPedido(b.dep.db, b.gh.llamadas.at(-1).cuerpo.inputs.pedido)).audio, 'energia-1');
 });

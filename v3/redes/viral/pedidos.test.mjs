@@ -8,6 +8,7 @@ import { baseConViral, r2Falso, githubFalso } from './ayuda-pruebas.mjs';
 import {
   leerPedidoEscrito, entradasDelViral, pedirViral, derivarViral, publicarViral, descartarViral, sinNotaViral, anotarAviso, leerPedido, piezaDelViral, hashtagDeSeccion,
   nuevoIdDeViral, tramoDelTexto, guionValido, ID_DE_PEDIDO,
+  recorteConAudio, separarRecorteYAudio,
 } from './pedidos.mjs';
 import { leerRecorte, filtroDeRecorte } from './recorte.mjs';
 import { leerPieza, textosDeLaPieza, bajarPiezaDeR2, revisarViral } from '../piezas/publicar-reel-a-mano.mjs';
@@ -46,7 +47,7 @@ async function pedidoListo(t, extraResumen = {}, nota = NOTA()) {
 // ------------------------------------------------------------------------------------------------------------ leer lo escrito
 
 test('leerPedidoEscrito: link, tramo, sin nota por defecto, «con nota», «recortar» y recorte a mano', () => {
-  assert.deepEqual(leerPedidoEscrito('viral https://x.com/a/status/1 1:10-1:40'), { link: 'https://x.com/a/status/1', tramo: '1:10-1:40', hacerNota: false, recorte: 'no', forzar: false });
+  assert.deepEqual(leerPedidoEscrito('viral https://x.com/a/status/1 1:10-1:40'), { link: 'https://x.com/a/status/1', tramo: '1:10-1:40', hacerNota: false, recorte: 'no', forzar: false, audio: 'original' });
   const b = leerPedidoEscrito('/viral https://youtu.be/abc 70-100 sin nota recortar');
   assert.equal(b.tramo, '70-100');
   assert.equal(b.hacerNota, false);
@@ -242,4 +243,12 @@ test('anotarAviso: actualiza el pedido o, si se pidió a mano desde GitHub, lo a
   assert.equal(hashtagDeSeccion('Política'), 'Politica');
   assert.equal(entradasDelViral({ id: 'viral-x', link: 'https://a', voz: 'locutora', guion: ' hola ' }).guion, 'hola');
   assert.equal(piezaDelViral({ id: 'viral-1', opcion: { n: 1, duracion: 30 }, nota: { id: 'abc1234', titulo: 'T', slug: 't', seccion: 'Agro', bajada: 'B' }, resumen: {} }).voz, undefined);
+});
+
+test('el audio viaja dentro de la entrada «recorte» (sin tocar el .yml) y el script lo separa', () => {
+  assert.equal(recorteConAudio('centro', 'original'), 'centro');
+  assert.equal(recorteConAudio('no', 'original+calma-1'), 'no|audio=original+calma-1');
+  assert.deepEqual(separarRecorteYAudio('580:540:150:0|audio=energia-1'), { recorte: '580:540:150:0', audio: 'energia-1' });
+  assert.deepEqual(separarRecorteYAudio('centro'), { recorte: 'centro', audio: '' });
+  assert.deepEqual(separarRecorteYAudio(''), { recorte: 'no', audio: '' });
 });

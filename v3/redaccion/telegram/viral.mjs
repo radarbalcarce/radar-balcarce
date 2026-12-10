@@ -6,6 +6,7 @@
 import {
   pedirViral, derivarViral, publicarViral, descartarViral, sinNotaViral, leerPedido, leerResumen, leerNotaDelPedido, leerPedidoEscrito, MAX_BYTES_TELEGRAM, nuevoIdDeViral, ESTADOS, ID_DE_PEDIDO,
 } from '../../redes/viral/pedidos.mjs';
+import { CATEGORIAS } from '../../redes/musica/biblioteca.mjs';
 
 export const POR = 'Hernán (Telegram)';
 const CLAVE_ESPERA = 'viral:espera';
@@ -30,8 +31,19 @@ export function botonesDelViral(id, { recorte = 'no', conNota = true } = {}) {
   return [
     [b('📲 Solo el reel (sin nota)', 'solo')],
     [b(conNota ? '📰 Publicar con nota' : '✅ Publicar', 'pub'), b('✂️ Otro corte', 'corte')],
-    [...(recorte === 'no' ? [b('🔲 Recortar logo', 'rec')] : []), b('🎙️ Con locutora', 'loc')],
+    [...(recorte === 'no' ? [b('🔲 Recortar logo', 'rec')] : []), b('🎙️ Con locutora', 'loc'), b('🎵 Música / sonido', 'son')],
     [...(conNota ? [b('🔗 Enlazar a otra nota', 'sn')] : []), b('🗑️ Descartar', 'des')],
+  ];
+}
+
+/** El menú de sonido: música de fondo debajo del sonido del video, sólo música, o sin sonido. callback «vr:au:<id>:<n>:<código>» (cabe en 64 bytes). */
+export function botonesDeSonido(id, n = 1) {
+  const b = (text, cod) => ({ text, callback_data: `vr:au:${id}:${n}:${cod}` });
+  const cats = Object.entries(CATEGORIAS);
+  return [
+    ...[cats.slice(0, 3), cats.slice(3)].map((fila) => fila.map(([k, c]) => b(`🔊+🎵 ${c.nombre}`, `+${k}`))),
+    ...[cats.slice(0, 3), cats.slice(3)].map((fila) => fila.map(([k, c]) => b(`🎵 ${c.nombre}`, k))),
+    [b('🔇 Sin sonido', 'no'), b('🔊 Sólo el sonido del video', 'original')],
   ];
 }
 
@@ -139,6 +151,16 @@ async function alApretar(dep, cb) {
     if (cb.message?.message_id) await dep.quitarBotones(cb.message.message_id);
     const r = await publicarViral(ctx, id, { n: n ?? 1, modo: accion === 'np' ? 'nota-publicada' : 'nota-borrador' });
     return dep.enviar(r.error ?? r.texto);
+  }
+  if (accion === 'son') {
+    if (necesitaOpcion) return dep.enviar('¿A qué opción le cambio el sonido?', { botones: botonesDeOpciones(id, 'son', opciones) });
+    return dep.enviar('¿Qué sonido lleva? «🔊+🎵» = el sonido del video con música bajita de fondo; «🎵» = sólo la música (sin el sonido del video ni subtítulos). La música es propia, sin derechos de nadie. Se arma de nuevo en unos minutos y no gasta voz.', { botones: botonesDeSonido(id, n ?? 1) });
+  }
+  if (accion === 'au') {
+    const cod = String(cb.data ?? '').split(':')[4] ?? '';
+    const audio = cod.startsWith('+') ? `original${cod}` : cod;
+    if (cb.message?.message_id) await dep.quitarBotones(cb.message.message_id);
+    return dep.enviar(respuestaDePedido(await derivarViral(ctx, id, { que: 'audio', n: n ?? 1, audio })));
   }
   if (accion === 'corte') {
     await dep.kv.put(CLAVE_ESPERA, JSON.stringify({ que: 'tramo', id }), { expirationTtl: TTL_ESPERA });
