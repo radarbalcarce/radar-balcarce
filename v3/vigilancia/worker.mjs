@@ -7,6 +7,7 @@ import { DIRECCION, contrasenaDelWebhook } from '../redaccion/telegram/worker.mj
 import { chequear, informar, mandarMail } from './vigilancia.mjs';
 import { traerWeb } from './sitio-y-redes.mjs';
 import { VENCIMIENTOS } from './vencimientos.mjs';
+import { URL_TENDENCIAS, chequearTendencias } from './tendencias.mjs';
 
 /** La dirección pública del núcleo; por el service binding el nombre de host no cuenta, pero hace falta una URL entera. */
 export const DIRECCION_NUCLEO = 'https://radar-nucleo.radarbalcarce.workers.dev';
@@ -41,6 +42,14 @@ export function crearDeps(env, { ahora = () => new Date().toISOString(), claseDe
     ahora,
     direccionDelBot: DIRECCION,
     vencimientos: VENCIMIENTOS, // la tabla de lo que hay que renovar (vencimientos.mjs)
+    // Tendencias de Google para virales (tendencias.mjs); se apagan con TENDENCIAS = "no" en wrangler.toml.
+    tendencias: {
+      activas: String(env.TENDENCIAS ?? 'si').toLowerCase() !== 'no',
+      async traer() {
+        const r = await (fetchDeAfuera ?? ((...a) => fetch(...a)))(URL_TENDENCIAS, { signal: AbortSignal.timeout(ESPERA_MS), headers: { 'user-agent': 'RadarBalcarce/3.0' } });
+        return r.ok ? r.text() : null;
+      },
+    },
     async traer() {
       const [nucleo, bot, web, redes] = await Promise.all([
         pedirSalud(env.NUCLEO, `${DIRECCION_NUCLEO}/salud`),
@@ -96,7 +105,10 @@ export async function salud(env) {
 
 /** Qué hace cada cron: el chequeo cada 30 minutos; los otros dos son los informes. */
 export async function programado(evento, env, deps = crearDeps(env)) {
-  return evento?.cron === CRON_DEL_CHEQUEO ? chequear(deps) : informar(deps);
+  if (evento?.cron !== CRON_DEL_CHEQUEO) return informar(deps);
+  const resultado = await chequear(deps);
+  await chequearTendencias(deps); // nunca tira; si el RSS falla no manda nada
+  return resultado;
 }
 
 export default {

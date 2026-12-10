@@ -39,5 +39,7 @@ destination_address = "radarbalcarce@gmail.com"
 # Desde qué dirección sale el mail (tiene que ser de un dominio con Email Routing).
 MAIL_DE = "vigilancia@radarbalcarce.com"
 MAIL_PARA = "radarbalcarce@gmail.com"
+# Tendencias de Google para virales a las 9, 15 y 21 (tendencias.mjs). "no" las apaga.
+TENDENCIAS = "si"
 
 # Secreto TELEGRAM_TOKEN: lo carga el workflow desde GitHub Secrets. Nunca acá.

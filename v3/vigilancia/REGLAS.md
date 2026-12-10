@@ -111,3 +111,7 @@ Telegram si la renovación falló 2 veces seguidas (`threads-token-falla`), si f
   Lo despierta el Worker `radar-redes` con el campo `ademas` de `DISPAROS` (`disparar-acciones.mjs`: 14, 20 y 2 UTC), **sin cron nuevo** y sin `schedule:` propio (GitHub llega a lanzarlos horas tarde).
 - **Qué hay que hacer una vez:** subir (push) el workflow nuevo y desplegar «redes» (que lleva los horarios nuevos de `ademas`). No hace falta ningún secreto nuevo.
 - Pruebas: `errores-de-buffer.test.mjs`.
+
+## 10. Tendencias para virales (10/12/2026, Hernán)
+
+A las 9, 15 y 21 de Balcarce (en la primera media hora, una sola vez por franja; queda en el KV `tendencias`) el chequeo manda por Telegram «🔥 Tendencias» con hasta 8 temas del RSS público de Google Trends Argentina (`tendencias.mjs`): primero (⭐) lo que coincide con nuestro tono (accidentes, rescates, animales, clima, Messi, Selección, Colapinto, Lobo de Ruta, Balcarce, Mar del Plata, campo, insólito). Sin IA ni costo. Nunca lista muertes de menores ni suicidios. Si el RSS falla no manda nada. Se apaga con `TENDENCIAS = "no"` en `wrangler.toml` (hay que desplegar vigilancia).
