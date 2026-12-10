@@ -56,6 +56,7 @@ Y no sale, aunque cumpla, si:
 - Identifica a un **menor** o a una **víctima** que no es figura pública, o es una **lista de sepelios**. (Los dos únicos frenos legales:
   los aplica la IA en el mismo pedido de redacción, con una marca `no_publicar` y el motivo; si marca, no se publica y se avisa.)
 - Es del extranjero sin ningún argentino en el título ni en la primera oración (salvo Tecnología y Ciencia, que casi siempre son de afuera).
+- **Segundo freno, ya redactada (10/12/2026, Hernán: la avioneta de La Habana salió como «Argentina»):** si el lugar del hecho de la ficha (`donde`) es de afuera y en todo el texto no aparece nada argentino, la nota queda en borrador con `noPublicar: extranjero`, aunque la IA no la haya marcado (`redactar/extranjero.mjs`). Tampoco aplica a Tecnología, Ciencia ni a lo que trae una fuente de Balcarce, la zona o la provincia. Probado contra las 1.518 notas del 10/11 al 10/12: frenaba 98, todas de afuera.
 - Es horóscopo, lotería, cotización del día o un sorteo comercial.
 - Es la efeméride de otro medio (Radar hace «Un día como hoy») o **el pronóstico de otro medio**, aunque sea de Balcarce (Radar tiene su nota diaria del clima;
   Hernán, 23/11/2026). Las alertas, los temporales y sus daños sí salen: son noticia. Motivos `efemerides-ajenas` y `pronostico-ajeno`.
