@@ -123,7 +123,7 @@ export const casillaDePlaca = (i, marcada) => `<label class="sala"><input type="
 
 /** La barra de arriba: de acá se llega a cada pantalla. «Estado» sólo la ven los dueños (los editores no entran). */
 export function menuDe(rol, activa) {
-  const items = [['notas', '/panel', 'Notas'], ['redes', '/panel/redes', 'Redes de hoy'], ['pedir', '/panel/pedir', 'Cargar una nota'], ['crudo', '/panel/crudo', 'Nota con IA'], ['viral', '/panel/viral', 'Reel viral'], ...(rol === 'dueno' ? [['ajustes', '/panel/ajustes', 'Estado']] : [])];
+  const items = [['notas', '/panel', 'Notas'], ['redes', '/panel/redes', 'Redes de hoy'], ['pedir', '/panel/pedir', 'Cargar una nota'], ['crudo', '/panel/crudo', 'Nota con IA'], ['viral', '/panel/viral', 'Reel viral'], ['avisos', '/panel/avisos', 'Avisos'], ...(rol === 'dueno' ? [['ajustes', '/panel/ajustes', 'Estado']] : [])];
   return `<nav class="navbar" aria-label="Secciones del panel">${items.map(([c, h, t]) => `<a href="${h}"${c === activa ? ' class="activa" aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
 }
 

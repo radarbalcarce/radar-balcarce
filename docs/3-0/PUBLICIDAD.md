@@ -131,9 +131,19 @@ Es **siempre lo mismo** (Hernán, 2/11, cerrado):
 
 **El primer comercio** es **Sweet Candy Bar** (`@_sweet.candy.bar`; ficha en `docs/propuestas/anunciantes/sweet-candy-bar.md`, con su media kit y sus preguntas ya armados). Según el plan, Hernán le mandó la propuesta el 2/11 por la noche. **A confirmar** si ya contestó y si su aviso está cargado: el manual del 3/11 decía que todavía no había avisos cargados.
 
-### Cómo se carga un aviso (lo hace Claude con un archivo y un comando)
+### Cómo se carga un aviso (desde el panel, sin Claude)
 
-Hernán (por Telegram o por el chat) pasa:
+En el celular: `radarbalcarce.com/panel` (el enlace de siempre del bot) → pestaña **Avisos**. Ahí están:
+
+- **La lista** de avisos con su estado (activo, programado, vencido, apagado), comercio, lugares y fechas, y el botón **Apagar / Prender** (no borra nada).
+- **«Aviso nuevo»**: comercio, texto corto (hasta 120 letras), enlace (`https://…`), plan (si no tildás lugares, salen los del plan), lugares (casillas), desde y hasta (opcionales) e **imagen** (JPG o PNG, menos de 300 KB, desde la galería del celular; se guarda sola en el depósito de fotos del sitio). La pantalla recuerda las medidas de cada lugar y que **el clima es un auspiciante por día**.
+- **«Ver cómo queda»** muestra una vista previa aproximada **sin guardar**; **«Guardar el aviso»** lo deja activo. Cargar de nuevo el mismo comercio **lo actualiza** (y si no subís imagen nueva, conserva la anterior). El aviso se ve en el sitio en hasta 5 minutos.
+
+Revisa lo mismo que el script (enlace con https, fechas bien escritas, lugares que existen, texto o imagen) y no guarda nada si algo está mal.
+
+#### Respaldo: con el script (lo hace Claude)
+
+Si el panel no anda, Hernán pasa (por Telegram o por el chat):
 
 1. **Comercio** (el nombre) y, si tiene, **una línea de texto** (hasta 120 letras).
 2. **Enlace** (su Instagram, su página o su WhatsApp como `https://wa.me/549…`). Tiene que empezar con `https://`.

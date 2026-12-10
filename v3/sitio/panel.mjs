@@ -14,6 +14,7 @@ import { configuracionDeAccess, verificarAccess, CABECERA_ACCESS } from './panel
 import { crearBorrador, guardarBorrador, publicarBorrador, descartarBorrador, filaDeBorrador, borradoresRecientes, borradorParaVer, compartirBorrador, dejarDeCompartirBorrador, fotosDelFormulario, fotoParaElPanel, MAX_FOTOS_REEL, MAX_DOS_LINEAS, leerComplementos, revisarComplementos, conEncuadre, validarNota } from './panel-pedir.mjs';
 import { normalizarVoz, vozDeLaNota } from '../redes/voz-de-nota.mjs';
 import { atenderViral } from './panel-viral.mjs';
+import { atenderAvisos } from './panel-avisos.mjs';
 
 export const POR = 'Hernán (panel)';
 export const DIAS_DE_SESION = 30;
@@ -844,6 +845,12 @@ async function atender(pedido, env, { ahora, cache, traer, textos, ia, traerIA, 
     const r = await atenderViral(env, ruta, metodo, form, { pedido, url, csrf, rol, por: ctx.por, ahora, html, irA, cabeceras: CABECERAS_DEL_PANEL, traerGithub });
     if (r) return r;
     return html(paginaPanelError('No encuentro ese pedido de reel viral.', { csrf, rol }), 404);
+  }
+
+  // «Avisos» (panel-avisos.mjs): cargar, prender y apagar los avisos de los comercios.
+  if (ruta === '/panel/avisos' || ruta.startsWith('/panel/avisos/')) {
+    const r = await atenderAvisos(env, ruta, metodo, form, { url, csrf, rol, ahora, html, irA, tipoDeImagen });
+    if (r) return r;
   }
 
   const m = /^\/panel\/nota\/([^/]+)(?:\/(texto|estado|redes|fotos|reel))?$/.exec(ruta);
