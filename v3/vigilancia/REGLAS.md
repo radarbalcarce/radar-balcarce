@@ -69,6 +69,7 @@ Un mensaje por Telegram (partido en varios de hasta 3.500 caracteres si hace fal
 - el **gasto de IA** del día y del mes, con el porcentaje del freno;
 - las **fuentes caídas** hace 3 días o más;
 - los problemas que siguen abiertos, o la línea **«Todo en orden.»** si no hay ninguno.
+- **Desde el 10/12/2026 (4.0), el informe de las 8 suma «Redes de ayer»**: cuántas de las piezas fijas del día salieron, cuáles no y por qué (sin datos, sin cupo, error, ni se intentó), y marca «dos días seguidos» si la misma pieza tampoco salió el día anterior. Suma lo programado y los posteos por red. Lo pide a radar-redes por `GET /parte?dia=` (`v3/redes/parte.mjs`), con la misma contraseña. Caso que lo motivó: la farmacia no salió del 4 al 10/12 y nadie se enteró.
 
 Si el núcleo no contesta, el informe lo dice y no inventa números. Si Telegram no pudo entregarlo, el informe siguiente cubre la misma
 ventana (no se pierde nada). Las notas las pide al núcleo por `/notas?dia=`, con la contraseña derivada del token del bot (la misma que

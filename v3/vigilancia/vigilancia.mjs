@@ -2,6 +2,7 @@
 // de verdad, y vigilancia.test.mjs la prueba con falsos. Las reglas, en palabras de persona, están en REGLAS.md.
 import { evaluarWeb, evaluarRedes, evaluarTokenDeThreads, arregloDeSitioYRedes } from './sitio-y-redes.mjs';
 import { decidirVencimientos } from './vencimientos.mjs';
+import { lineasDelParte } from '../redes/parte-texto.mjs';
 
 export const MINUTOS_SIN_VUELTA = 40;        // el núcleo tiene que haber hecho una vuelta en los últimos 40 minutos
 export const UMBRAL_DE_PEDIDOS_DEL_DIA = 0.8;  // se avisa cuando los pedidos de IA del día llegan al 80 % del tope diario (caso 11/11: el tope se llenó a las 13:15 y nadie se enteró)
@@ -425,7 +426,16 @@ export async function informar(deps) {
     }
   }
   const problemas = Object.values((await deps.leer('problemas')) ?? {}).filter(abierto).map((e) => ({ texto: e.texto }));
-  const mensajes = partirEnMensajes(armarInforme({ ahora, desde, nucleo, notas, problemas }));
+  const lineas = armarInforme({ ahora, desde, nucleo, notas, problemas });
+  // El parte de las redes de ayer, sólo en el informe de la mañana (4.0, 5/12/2026): qué piezas tocaban y cuáles no salieron.
+  if (horaDeBalcarce(ahora) < 12 && deps.traerParte) {
+    const ayer = diaDeBalcarce(new Date(new Date(ahora).getTime() - 24 * 3600e3).toISOString());
+    const anteayer = diaDeBalcarce(new Date(new Date(ahora).getTime() - 48 * 3600e3).toISOString());
+    let parte = null; let previo = null;
+    try { [parte, previo] = await Promise.all([deps.traerParte(ayer), deps.traerParte(anteayer)]); } catch { /* queda null */ }
+    lineas.splice(lineas.length - 2, 0, '', ...lineasDelParte(parte, previo));
+  }
+  const mensajes = partirEnMensajes(lineas);
   let enviado = false;
   try { enviado = await deps.decir(mensajes); } catch (e) { console.error(`informe: ${e.message}`); }
   if (enviado) await deps.guardar('informe', { cuando: ahora });

@@ -57,6 +57,12 @@ export function crearDeps(env, { ahora = () => new Date().toISOString(), claseDe
       const r = await pedirSalud(env.NUCLEO, `${DIRECCION_NUCLEO}/notas?dia=${dia}`, { headers: { 'x-radar-contrasena': await contrasenaDelWebhook(env.TELEGRAM_TOKEN) } });
       return r.ok && Array.isArray(r.salud?.notas) ? r.salud.notas : null;
     },
+    // El parte de las redes de un día (GET /parte de radar-redes, parte.mjs). null = no se pudo leer.
+    async traerParte(dia) {
+      if (!env.REDES?.fetch || !env.TELEGRAM_TOKEN) return null;
+      const r = await pedirSalud(env.REDES, `${DIRECCION_REDES}/parte?dia=${dia}`, { headers: { 'x-radar-contrasena': await contrasenaDelWebhook(env.TELEGRAM_TOKEN) } });
+      return r.ok && Array.isArray(r.salud?.fijas) ? r.salud : null;
+    },
     async decir(textos) {
       if (!env.TELEGRAM?.fetch || !env.TELEGRAM_TOKEN) return false;
       try {

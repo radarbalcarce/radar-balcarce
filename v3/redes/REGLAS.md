@@ -415,3 +415,7 @@ Desde el 22/11/2026, por decisión de Hernán («para eso ya está todo en la no
 - Una nota propia (borrador) y/o un reel a mano se programan para una hora de Balcarce con `node v3/redes/scripts/programar.mjs --cuando "AAAA-MM-DD HH:MM" [--nota id] [--pieza carpeta]`, que escribe el SQL para la tabla `programadas` (`schema-redes.sql`). Reemplaza al Programador de tareas de la PC, que el 4/12 falló dos veces sin avisar.
 - Lo publica `programadas.mjs` en la vuelta de 15 minutos del Worker que sigue a esa hora (de 7:00 a 23:45): primero la nota (lo mismo que el botón Publicar del panel, con la dirección del título de ahora) y, en la vuelta siguiente, el reel (`v3-reel-a-mano.yml`, `publicar=si`).
 - Avisa por Telegram lo que sale y lo que falla. Tres intentos por paso; lo que tenía que salir hace más de 6 horas no sale (se avisa).
+
+## 39. El parte del día para la vigilancia (10/12/2026, 4.0)
+
+- `GET /parte?dia=AAAA-MM-DD` (con la contraseña) devuelve qué piezas fijas tocaban ese día y cómo terminó cada una, lo programado y los posteos por red (`parte.mjs`). Lo usa el informe de las 8 de la vigilancia («Redes de ayer»). El texto lo arma `parte-texto.mjs`, sin dependencias.

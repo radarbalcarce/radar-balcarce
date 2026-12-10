@@ -21,6 +21,7 @@ import { claveDeVideo, servirVideo } from './video-publico.mjs';
 import { esCronDeDisparo, dispararAcciones } from './disparar-acciones.mjs';
 import { vigilarTokenDelReloj } from './vigilar-token-reloj.mjs';
 import { correrProgramadas } from './programadas.mjs';
+import { parteDelDia } from './parte.mjs';
 import { cargarSiNoHay, leerToken, renovarSiToca, estadoPublico as estadoDelTokenDeThreads } from './threads-token.mjs';
 
 /** El cron del resumen del día: 01:05 UTC = 22:05 de Balcarce. Cualquier otro cron es una vuelta. */
@@ -397,6 +398,14 @@ export function crearRedes(deps = {}) {
       const redes = await db.actividadDeRedes(env, { desdeISO: desde, redes: ['facebook', 'instagram', 'bluesky', 'threads', 'x'] }).catch(() => null);
       const threadsToken = await estadoDelTokenDeThreads(env, ahora);
       return redes ? json({ ok: true, activas: redesActivas(env), ahora: ahora.toISOString(), desde, redes, threadsToken }) : json({ error: 'no se pudo leer' }, 500);
+    }
+    // El parte del día para el informe de las 8 de la vigilancia (parte.mjs).
+    if (pedido.method === 'GET' && url.pathname === '/parte') {
+      const no = await autorizado(pedido, env);
+      if (no) return no;
+      const dia = url.searchParams.get('dia') || diaDeBalcarce(reloj());
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return json({ error: 'dia' }, 400);
+      return json(await parteDelDia(env, dia));
     }
     if (pedido.method === 'GET' && url.pathname === '/piezas/estado') {
       const no = await autorizado(pedido, env);
