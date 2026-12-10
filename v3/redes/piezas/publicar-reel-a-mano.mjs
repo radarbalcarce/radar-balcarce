@@ -76,7 +76,10 @@ export function leerPieza(carpeta) {
   if (!NOMBRE_SEGURO.test(String(def.id ?? ''))) errores.push('id (minúsculas, números y guiones)');
   if (!String(def.nombre ?? '').trim()) errores.push('nombre');
   if (!/^[A-Za-z0-9]+$/.test(String(def.hashtag ?? ''))) errores.push('hashtag (una palabra, sin #)');
-  if (!def.nota?.id || !/^https:\/\/radarbalcarce\.com\/nota\/[a-z0-9-]+-[a-z0-9]+$/.test(String(def.nota?.url ?? ''))) errores.push('nota {id, titulo, url: https://radarbalcarce.com/nota/<título>-<id>}');
+  // `sinNota: true` (Hernán, dic 2026: «mayormente los virales van sin nota»): el reel sale solo, sin enlace a una nota. Entonces no puede traer `nota`.
+  if (def.sinNota !== undefined && def.sinNota !== true) errores.push('sinNota (true o sacá la clave)');
+  if (def.sinNota === true) { if (def.nota !== undefined) errores.push('nota (con sinNota: true no va nota)'); }
+  else if (!def.nota?.id || !/^https:\/\/radarbalcarce\.com\/nota\/[a-z0-9-]+-[a-z0-9]+$/.test(String(def.nota?.url ?? ''))) errores.push('nota {id, titulo, url: https://radarbalcarce.com/nota/<título>-<id>} (o sinNota: true)');
   else if (!def.nota.url.endsWith(`-${def.nota.id}`)) errores.push('nota.url no termina en el id de la nota');
   if (!Array.isArray(def.texto) || !def.texto.length) errores.push('texto (líneas del posteo)');
   if (!Array.isArray(def.menciones) || def.menciones.some((m) => !/^@[A-Za-z0-9._]+$/.test(m))) errores.push('menciones (@cuenta)');
@@ -102,9 +105,12 @@ export function leerPieza(carpeta) {
 
 /** La entrada del plan y la pieza armada, con la forma que esperan las funciones de `publicar.mjs` (la misma que una pieza escrita a mano, como las del vino). */
 export function armarItem(def) {
-  const slug = def.nota.url.split('/nota/')[1].slice(0, -(def.nota.id.length + 1));
-  const nota = { id: def.nota.id, slug, titulo: def.nota.titulo ?? def.nombre };
-  if (enlaceDeNota(nota) !== def.nota.url) throw new Error('la dirección de la nota no coincide con su id y título');
+  let nota = null;
+  if (def.sinNota !== true) {
+    const slug = def.nota.url.split('/nota/')[1].slice(0, -(def.nota.id.length + 1));
+    nota = { id: def.nota.id, slug, titulo: def.nota.titulo ?? def.nombre };
+    if (enlaceDeNota(nota) !== def.nota.url) throw new Error('la dirección de la nota no coincide con su id y título');
+  }
   const item = {
     id: def.id, nombre: def.nombre, arma: 'pieza-escrita', formato: 'reel', hashtag: def.hashtag, buffer: def.buffer,
     datos: { texto: def.texto, nota, menciones: def.menciones },
@@ -491,14 +497,14 @@ if (esElPrograma) {
     }
     const def = leerPieza(carpeta);
     if (publicar && !env.META_TOKEN) throw new Error('PUBLICAR=si necesita META_TOKEN');
-    if (publicar) {
+    if (publicar && def.nota) {
       const r = await fetch(def.nota.url, { headers: { 'user-agent': 'RadarBalcarce-reel-a-mano' } });
       if (!r.ok) throw new Error(`la nota respondió ${r.status}: no se publica nada (la nota tiene que estar publicada)`);
     }
     const deps = publicar ? await dependenciasDeVerdad(env) : {};
     const salida = await publicarReelAMano({ def, carpeta, publicar, solo: env.SOLO, deps: { ...deps, log: console.log } });
     // El enlace al reel en la nota: sólo con publicación de verdad y sólo si algún reel salió ahora. Un fallo acá no cambia el resultado del reel (ya salió).
-    if (publicar) {
+    if (publicar && def.nota) {
       const reels = reelsDeLasAcciones(salida.acciones);
       if (Object.keys(reels).length) {
         salida.enlaceEnLaNota = { notaId: def.nota.id, reels, ...(await enlazarReelEnLaNota({ notaId: def.nota.id, reels, env })) };

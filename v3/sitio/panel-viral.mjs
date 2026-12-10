@@ -38,7 +38,7 @@ export function pedidoDelFormulario(form) {
 const CASILLA = 'style="width:22px;height:22px"';
 
 export function paginaViral({ csrf, rol = 'dueno', pedidos = [], error = null, valores = {} }) {
-  const v = { link: '', tramo: '', hacerNota: true, recorte: 'no', recorteMano: '', conLocutora: false, guion: '', ...valores };
+  const v = { link: '', tramo: '', hacerNota: false, recorte: 'no', recorteMano: '', conLocutora: false, guion: '', ...valores };
   const filas = pedidos.map((p) => `<li><a href="${ruta(p.id)}">${esc(p.link ?? p.archivoR2 ?? p.id)}</a> · <strong>${esc(ESTADOS[p.estado] ?? p.estado)}</strong> · <span class="nota-chica">${esc(p.creado.slice(0, 16).replace('T', ' '))} UTC${p.padre ? ' · sale de otro pedido' : ''}</span></li>`);
   const cuerpo = `<h1>Reel viral</h1>
 ${error ? `<p class="error" role="alert">${esc(error)} No se pidió nada.</p>` : ''}
@@ -48,7 +48,7 @@ ${error ? `<p class="error" role="alert">${esc(error)} No se pidió nada.</p>` :
 <label for="viral-link">Link del video</label><input type="text" id="viral-link" name="link" value="${esc(v.link)}" maxlength="2000" inputmode="url" placeholder="https://…">
 <label for="viral-archivo">…o el video (mp4, hasta 80 MB; si el link no se puede bajar, por ejemplo de Instagram)</label><input type="file" id="viral-archivo" name="archivo" accept="video/mp4,video/quicktime,video/webm">
 <label for="viral-tramo">Tramo (opcional, por ejemplo 1:10-1:40; vacío = hasta 3 opciones de 20 a 40 s)</label><input type="text" id="viral-tramo" name="tramo" value="${esc(v.tramo)}" maxlength="40">
-<label class="sala"><input type="checkbox" name="hacer_nota" value="si"${v.hacerNota ? ' checked' : ''} ${CASILLA}> Hacer nota (en borrador; no, si la noticia ya tiene nota publicada)</label>
+<label class="sala"><input type="checkbox" name="hacer_nota" value="si"${v.hacerNota ? ' checked' : ''} ${CASILLA}> Armar también una nota con IA (en borrador). Sin tildar: sale solo el reel, que es lo más común</label>
 <label for="viral-recorte">Recortar logo</label><select id="viral-recorte" name="recorte">${opciones([['no', 'Sin recorte'], ['centro', 'Recortar al centro (saca las esquinas, donde suelen ir los logos)']], v.recorte)}</select>
 <label for="viral-recorte-mano">…o recorte a mano en píxeles del video, ancho:alto:x:y (por ejemplo 580:540:150:0)</label><input type="text" id="viral-recorte-mano" name="recorte_mano" value="${esc(v.recorteMano)}" maxlength="20">
 <details class="caja"${v.conLocutora ? ' open' : ''}><summary>Con locutora (opcional; pide 1 audio a la voz, que como pedido tuyo no le saca cupo a las piezas)</summary>
@@ -72,14 +72,15 @@ export function paginaPedidoViral({ p, resumen, nota, csrf, rol = 'dueno', ok = 
   const elegir = n1 ? `<label>Opción</label><select name="n">${opciones((resumen?.opciones ?? []).map((o) => [String(o.n), `Opción ${o.n}`]), '1')}</select>` : '<input type="hidden" name="n" value="1">';
   const notaHtml = nota?.titulo
     ? `<section class="caja vista-previa"><h2>Nota en borrador${p.sinNota ? ' (no va: «Sin nota»)' : p.notaId ? ' (ya está en la base)' : ''}</h2><p><strong>${esc(nota.titulo)}</strong></p><p>${esc(nota.bajada ?? '')}</p>${(nota.parrafos ?? []).map((x) => `<p>${esc(x)}</p>`).join('')}<p class="nota-chica">Sección ${esc(nota.seccion ?? '')} · Firma ${esc(nota.firma ?? 'Radar Balcarce')}${nota.verificacion?.marcadas?.length ? ` · <strong>la verificación sacó ${nota.verificacion.marcadas.length} frase/s: la nota no sale sola, queda en borrador</strong>` : ''}</p></section>`
-    : `<section class="caja"><h2>Nota</h2><p>${p.notaExistente ? `Sin nota nueva: el reel se enlaza a la nota ${esc(p.notaExistente)}.` : 'Este viral no tiene nota. Para publicarlo, decí a qué nota publicada enlaza («Sin nota», abajo).'}</p></section>`;
+    : `<section class="caja"><h2>Nota</h2><p>${p.notaExistente ? `Sin nota nueva: el reel se enlaza a la nota ${esc(p.notaExistente)}.` : 'Este viral no tiene nota. Podés publicar solo el reel (abajo, con su texto) o enlazarlo a una nota ya publicada.'}</p></section>`;
   const conNota = Boolean(nota?.titulo) && !p.sinNota && !p.notaId;
   const acciones = listo ? `<section><h2>¿Qué hacemos?</h2>
-${boton(csrf, p.id, 'publicar', '✅ Publicar', `${elegir}${conNota ? `<label class="sala"><input type="radio" name="modo" value="nota-publicada" checked ${CASILLA}> La nota sale ya, con el reel</label><label class="sala"><input type="radio" name="modo" value="nota-borrador" ${CASILLA}> La nota queda en borrador (el reel espera a que la publiques)</label>` : '<input type="hidden" name="modo" value="nota-publicada">'}<p class="nota-chica">Publica de verdad en Facebook, Instagram, TikTok, YouTube y X (sin historia ni posteo: reglas de los virales).</p>`)}
+${boton(csrf, p.id, 'solo-reel', '📲 Publicar solo el reel (sin nota)', `${elegir}<label>Texto del posteo: la primera línea es el título; abajo, una o dos frases de qué muestra el video</label><textarea name="texto" maxlength="1200" rows="4" required></textarea><p class="nota-chica">No crea ni busca nota. Publica de verdad en Facebook, Instagram, TikTok, YouTube y X.</p>`)}
+${boton(csrf, p.id, 'publicar', conNota ? '📰 Publicar con nota' : '✅ Publicar', `${elegir}${conNota ? `<label class="sala"><input type="radio" name="modo" value="nota-publicada" checked ${CASILLA}> La nota sale ya, con el reel</label><label class="sala"><input type="radio" name="modo" value="nota-borrador" ${CASILLA}> La nota queda en borrador (el reel espera a que la publiques)</label>` : '<input type="hidden" name="modo" value="nota-publicada">'}<p class="nota-chica">Publica de verdad en Facebook, Instagram, TikTok, YouTube y X (sin historia ni posteo: reglas de los virales).</p>`)}
 ${boton(csrf, p.id, 'corte', '✂️ Otro corte', '<label>Tramo del video original (por ejemplo 1:10-1:40)</label><input type="text" name="tramo" maxlength="40" required>', 'claro')}
 ${resumen.recorte === 'no' ? boton(csrf, p.id, 'recorte', '🔲 Recortar logo', `${elegir}<label>Recorte: vacío = al centro, o a mano ancho:alto:x:y</label><input type="text" name="recorte" maxlength="20">`, 'claro') : ''}
 ${boton(csrf, p.id, 'locutora', '🎙️ Con locutora', `${elegir}<label>Voz</label><select name="voz">${opciones([['locutora', 'La locutora'], ['locutor', 'El locutor']], 'locutora')}</select><label>Guion (de 5 palabras a 600 letras; pide 1 audio a la voz)</label><textarea name="guion" maxlength="600" required></textarea>`, 'claro')}
-${conNota || !p.notaId ? boton(csrf, p.id, 'sin-nota', 'Sin nota', '<label>Enlace o código de la nota ya publicada a la que enlaza el reel</label><input type="text" name="nota" maxlength="300" required>', 'claro') : ''}
+${conNota || !p.notaId ? boton(csrf, p.id, 'sin-nota', '🔗 Enlazar a otra nota ya publicada', '<label>Enlace o código de la nota ya publicada a la que enlaza el reel</label><input type="text" name="nota" maxlength="300" required>', 'claro') : ''}
 ${boton(csrf, p.id, 'descartar', '🗑️ Descartar', '', 'claro')}</section>` : p.estado === 'espera-nota' ? boton(csrf, p.id, 'publicar', '✅ Publicar (cuando la nota ya esté publicada)', `<input type="hidden" name="n" value="${p.opcion ?? 1}"><input type="hidden" name="modo" value="nota-publicada">`) : '';
   const cuerpo = `<p><a href="/panel/viral">← Reel viral</a></p><h1>${esc(resumen?.datos?.titulo || p.link || p.id)}</h1>
 ${ok ? `<p class="ok" role="status">${esc(ok)}</p>` : ''}${error ? `<p class="error" role="alert">${esc(error)}</p>` : ''}
@@ -146,7 +147,7 @@ export async function atenderViral(env, rutaPedida, metodo, form, x) {
     if (r.error) return mal(r.error);
     return irA(`${ruta(r.id)}?ok=pedido`);
   }
-  const m = /^\/panel\/viral\/([^/]+)(?:\/(archivo\/[^/]+|publicar|corte|recorte|locutora|sin-nota|descartar))?$/.exec(rutaPedida);
+  const m = /^\/panel\/viral\/([^/]+)(?:\/(archivo\/[^/]+|solo-reel|publicar|corte|recorte|locutora|sin-nota|descartar))?$/.exec(rutaPedida);
   if (!m) return null;
   let id = '';
   try { id = decodeURIComponent(m[1]); } catch { /* queda vacío */ }
@@ -165,7 +166,8 @@ export async function atenderViral(env, rutaPedida, metodo, form, x) {
   if (!accion) return null;
   const n = Number(form.get('n') ?? 1) || 1;
   let r;
-  if (accion === 'publicar') r = await publicarViral(ctx, id, { n, modo: String(form.get('modo') ?? '') === 'nota-borrador' ? 'nota-borrador' : 'nota-publicada' });
+  if (accion === 'solo-reel') r = await publicarViral(ctx, id, { n, modo: 'solo-reel', texto: String(form.get('texto') ?? '') });
+  else if (accion === 'publicar') r = await publicarViral(ctx, id, { n, modo: String(form.get('modo') ?? '') === 'nota-borrador' ? 'nota-borrador' : 'nota-publicada' });
   else if (accion === 'corte') r = await derivarViral(ctx, id, { que: 'corte', tramo: String(form.get('tramo') ?? '') });
   else if (accion === 'recorte') r = await derivarViral(ctx, id, { que: 'recorte', n, recorte: String(form.get('recorte') ?? '').trim() || 'centro' });
   else if (accion === 'locutora') r = await derivarViral(ctx, id, { que: 'locutora', n, voz: String(form.get('voz') ?? 'locutora'), guion: String(form.get('guion') ?? '') });

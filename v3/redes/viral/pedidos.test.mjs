@@ -45,11 +45,12 @@ async function pedidoListo(t, extraResumen = {}, nota = NOTA()) {
 
 // ------------------------------------------------------------------------------------------------------------ leer lo escrito
 
-test('leerPedidoEscrito: link, tramo, «sin nota», «recortar» y recorte a mano', () => {
-  assert.deepEqual(leerPedidoEscrito('viral https://x.com/a/status/1 1:10-1:40'), { link: 'https://x.com/a/status/1', tramo: '1:10-1:40', hacerNota: true, recorte: 'no', forzar: false });
+test('leerPedidoEscrito: link, tramo, sin nota por defecto, «con nota», «recortar» y recorte a mano', () => {
+  assert.deepEqual(leerPedidoEscrito('viral https://x.com/a/status/1 1:10-1:40'), { link: 'https://x.com/a/status/1', tramo: '1:10-1:40', hacerNota: false, recorte: 'no', forzar: false });
   const b = leerPedidoEscrito('/viral https://youtu.be/abc 70-100 sin nota recortar');
   assert.equal(b.tramo, '70-100');
   assert.equal(b.hacerNota, false);
+  assert.equal(leerPedidoEscrito('viral https://x.com/a con nota').hacerNota, true);
   assert.equal(b.recorte, 'centro');
   assert.equal(leerPedidoEscrito('viral https://x.com/a recorte 580:540:150:0').recorte, '580:540:150:0');
   assert.equal(leerPedidoEscrito('viral https://x.com/a recorte 580:540:150:0').tramo, null, 'el recorte a mano no se confunde con un tramo');
@@ -169,6 +170,28 @@ test('la ficha del reel pasa las reglas del reel a mano: leerPieza, sin aviso de
   assert.throws(() => revisarViral({ ...def, origen: undefined }, id), /origen/);
   await assert.rejects(bajarPiezaDeR2({ prefijo: '../secreto', r2: { leer }, destino: dir }), /no es una carpeta de viral/);
   await assert.rejects(bajarPiezaDeR2({ prefijo: `viral/${id}`, r2: null, destino: dir }), /claves de R2/);
+});
+
+test('solo el reel, sin nota (dic 2026): no crea nota, pide el texto, y la ficha pasa todas las reglas del reel a mano sin enlace a nota', async () => {
+  const t = montar();
+  const id = await pedidoListo(t);
+  assert.match((await publicarViral(t.ctx, id, { n: 1, modo: 'solo-reel', texto: 'corto' })).error, /texto del posteo/);
+  assert.match((await publicarViral(t.ctx, id, { n: 1, modo: 'solo-reel', texto: 'Una sola frase sin cuerpo' })).error, /dos frases/);
+  const r = await publicarViral(t.ctx, id, { n: 1, modo: 'solo-reel', texto: 'Así se vivió el festejo en la plaza San Martín.\nUn domingo distinto en Balcarce.' });
+  assert.equal(r.ok, true);
+  assert.match(r.texto, /sin nota/);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viral-r2-'));
+  const leer = async (k) => { const o = await t.render.get(k); return o ? new Uint8Array(await o.arrayBuffer()) : null; };
+  const def = leerPieza(await bajarPiezaDeR2({ prefijo: `viral/${id}`, r2: { leer }, destino: dir }));
+  assert.equal(def.sinNota, true);
+  assert.equal(def.nota, undefined);
+  assert.equal(def.nombre, 'Así se vivió el festejo en la plaza San Martín.');
+  const textos = textosDeLaPieza(def);
+  for (const red of ['facebook', 'instagram', 'tiktok', 'youtube', 'x']) {
+    assert.match(textos[red], /festejo en la plaza/, red);
+    assert.doesNotMatch(textos[red], /La nota completa|radarbalcarce\.com\/nota\//, red);
+  }
+  assert.equal(t.db.notas?.length ?? 0, 0);
 });
 
 test('nota en borrador (o con frases marcadas): queda en borrador y el reel espera; publicada la nota, «Publicar» lanza el reel', async () => {

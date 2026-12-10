@@ -43,10 +43,10 @@ test('decidir: «viral <link>», un video y los botones vr: van al viral; un bot
   assert.match(AYUDA, /viral/);
 });
 
-test('los botones: Publicar, Otro corte, Recortar logo (si no está recortado), Con locutora, Sin nota, Descartar; todos caben en 64 bytes', () => {
+test('los botones: Solo el reel (primero), Publicar, Otro corte, Recortar logo (si no está recortado), Con locutora, Enlazar a otra nota, Descartar; todos caben en 64 bytes', () => {
   const id = 'viral-20261127-1200-abc123';
   const todos = botonesDelViral(id).flat();
-  assert.deepEqual(todos.map((b) => b.callback_data.split(':')[1]), ['pub', 'corte', 'rec', 'loc', 'sn', 'des']);
+  assert.deepEqual(todos.map((b) => b.callback_data.split(':')[1]), ['solo', 'pub', 'corte', 'rec', 'loc', 'sn', 'des']);
   assert.ok(todos.every((b) => Buffer.byteLength(`${b.callback_data}:3`) <= 64));
   assert.ok(!botonesDelViral(id, { recorte: 'centro' }).flat().some((b) => /rec:/.test(b.callback_data)));
   assert.ok(!botonesDelViral(id, { conNota: false }).flat().some((b) => /sn:/.test(b.callback_data)));
@@ -74,6 +74,26 @@ test('un video adjunto va a R2 (subidos/) y al workflow con archivo_r2; más de 
   await procesarViral(b.dep, mensaje({ video: { file_id: 'g', file_size: 30 * 1024 * 1024 } }));
   assert.match(b.enviados.at(-1).texto, /más de 20 MB/);
   assert.equal(b.gh.llamadas.length, 1);
+});
+
+test('«Solo el reel (sin nota)»: pide el texto, si viene corto lo vuelve a pedir, y con título y frase publica el reel sin nota', async () => {
+  const b = botDePrueba();
+  await procesarViral(b.dep, mensaje({ text: 'viral https://x.com/a/status/1' }));
+  const id = b.gh.llamadas[0].cuerpo.inputs.pedido;
+  await b.dep.render.put(`viral/${id}/resumen.json`, JSON.stringify({ id, estado: 'listo', recorte: 'no', opciones: [{ n: 1, desde: 10, hasta: 40, duracion: 30, tapa: 'opcion-1-tapa.jpg' }] }));
+  await anotarAviso(b.dep.db, { id, estado: 'listo' }, AHORA);
+  await procesarViral(b.dep, boton(`vr:solo:${id}`));
+  assert.match(b.enviados.at(-1).texto, /texto del posteo/);
+  await procesarViral(b.dep, mensaje({ text: 'Una sola frase' }));
+  assert.match(b.enviados.at(-1).texto, /de nuevo/);
+  assert.ok(await hayEsperaViral(b.dep.kv), 'sigue esperando el texto');
+  await procesarViral(b.dep, mensaje({ text: 'Tormenta sobre el cerro El Triunfo\nAsí se vio desde la ruta 55 esta tarde.' }));
+  assert.match(b.enviados.at(-1).texto, /sin nota/);
+  const pub = b.gh.llamadas.find((l) => /reel-a-mano/.test(l.url));
+  assert.equal(pub.cuerpo.inputs.desde_r2, `viral/${id}`);
+  const pieza = JSON.parse(await (await b.dep.render.get(`viral/${id}/pieza.json`)).text());
+  assert.equal(pieza.sinNota, true);
+  assert.equal(pieza.nombre, 'Tormenta sobre el cerro El Triunfo');
 });
 
 test('el aviso del workflow trae los botones; «Recortar logo» y «Otro corte» piden un hijo; «Con locutora» pide el guion; «Descartar» no publica', async () => {

@@ -90,3 +90,9 @@ Las reglas de los virales en sí (marco, sin logo de otro medio, qué temas sirv
 | `pedidos.mjs` | Lo común del bot y el panel: pedir, derivar (otro corte, recorte, locutora), publicar, sin nota, descartar, la ficha del reel (`pieza.json`) |
 | `viral.test.mjs`, `pedidos.test.mjs` | Las pruebas, sin red, sin `ffmpeg`, sin IA ni voz (`ayuda-pruebas.mjs`: base, R2 y GitHub de mentira): `node --test v3/redes/viral/` |
 | `../kit3/stock/armar-viral.py` | El marco (con `AUDIO=original` conserva el sonido del video) |
+
+## 8. Solo el reel, sin nota (dic 2026, Hernán: «mayormente los virales van sin nota»)
+
+- El viral se pide **sin nota por defecto**: el bot arma nota sólo si se escribe «con nota»; en el panel, la casilla «Armar también una nota con IA» viene destildada.
+- Con el video listo, la primera opción es **«Solo el reel (sin nota)»** (bot y panel): se escribe el texto del posteo (primera línea = título; abajo, una o dos frases) y sale en Facebook, Instagram, TikTok, YouTube y X **sin crear ni buscar nota**. La ficha lleva `sinNota: true` y ninguna `nota`; el reel a mano no busca la nota ni le anota el enlace, y los textos no dicen «La nota completa».
+- Siguen las otras dos formas: «Publicar con nota» (la nota que armó la IA) y «Enlazar a otra nota ya publicada» (lo que antes se llamaba «Sin nota»).

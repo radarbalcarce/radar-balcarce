@@ -58,7 +58,8 @@ export function leerPedidoEscrito(texto) {
   return {
     link: linkDelTexto(t),
     tramo: tramoDelTexto(manual ? sinLink.replace(manual[1], ' ') : sinLink),
-    hacerNota: !/\bsin\s+nota\b/.test(sinLink),
+    // Sin nota por defecto (Hernán, dic 2026: «mayormente los virales van sin nota»): la IA arma la nota sólo si se escribe «con nota».
+    hacerNota: /\bcon\s+nota\b/.test(sinLink),
     recorte: manual ? leerRecorte(manual[1]).recorte ?? 'no' : /\brecort(ar|e|á)\b|\blogo\b/.test(sinLink) ? 'centro' : 'no',
     forzar: /\bforzar\b/.test(sinLink),
   };
@@ -205,15 +206,30 @@ export async function buscarNota(db, entrada) {
   return null;
 }
 
+/**
+ * El texto de un reel sin nota → [título, [líneas del cuerpo]]. La primera línea es el título; si vino todo en una línea, el título es la primera frase.
+ * Una sola frase no alcanza (el posteo no puede repetir el título en el cuerpo): [título, []].
+ */
+export function tituloYCuerpo(texto) {
+  const lineas = String(texto ?? '').split(/\n+/).map((s) => s.trim()).filter(Boolean);
+  if (lineas.length > 1) return [lineas[0].slice(0, 120), lineas.slice(1)];
+  const m = /^(.{8,}?[.!?])\s+(.+)$/s.exec(lineas[0] ?? '');
+  return m ? [m[1].slice(0, 120), [m[2].trim()]] : [(lineas[0] ?? '').slice(0, 120), []];
+}
+
 /** El `pieza.json` del reel a mano (v3/redes/piezas/publicar-reel-a-mano.mjs) para la opción elegida. Reglas de los virales: sin historia, sin posteo, enlazado a la nota. */
-export function piezaDelViral({ id, opcion, nota, resumen }) {
+export function piezaDelViral({ id, opcion, nota = null, resumen, texto = '' }) {
   const voz = resumen?.voz && VOCES_DEL_VIRAL.includes(resumen.voz) ? resumen.voz : null;
+  // Solo el reel, sin nota (Hernán, dic 2026): el texto del posteo lo escribe la persona; la primera frase hace de título.
+  const [tituloSolo, cuerpoSolo] = tituloYCuerpo(texto);
+  const conNota = nota
+    ? { nombre: nota.titulo, hashtag: hashtagDeSeccion(nota.seccion), nota: { id: nota.id, titulo: nota.titulo, url: enlaceDeNota({ id: nota.id, slug: nota.slug, titulo: nota.titulo }, SITIO) }, texto: [String(nota.bajada || nota.titulo).trim()] }
+    : { nombre: tituloSolo, hashtag: 'Viral', sinNota: true, texto: cuerpoSolo };
   return {
-    id, origen: 'viral', nombre: nota.titulo, hashtag: hashtagDeSeccion(nota.seccion),
-    nota: { id: nota.id, titulo: nota.titulo, url: enlaceDeNota({ id: nota.id, slug: nota.slug, titulo: nota.titulo }, SITIO) },
+    id, origen: 'viral', ...conNota,
     video: `opcion-${opcion.n}.mp4`, tapa: `opcion-${opcion.n}-tapa.jpg`, historias: [], historiaDeVideo: false, menciones: [],
     redes: ['facebook', 'instagram'], buffer: ['tiktok', 'youtube', 'x'], sociales: [],
-    texto: [String(nota.bajada || nota.titulo).trim()], duracion: opcion.duracion ?? null, tapaMs: 500,
+    duracion: opcion.duracion ?? null, tapaMs: 500,
     ...(voz ? { voz, sinAviso: true, guion: resumen.guion ?? '' } : {}),
   };
 }
@@ -251,7 +267,7 @@ async function crearNota(ctx, { p, resumen, nota, opcion, publicada }) {
  * Sin nota (o con «Sin nota»), el reel se enlaza a `notaExistente` (una nota ya publicada). La nota con frases marcadas por la verificación nunca sale sola: queda en borrador.
  * `ctx`: { db, render, fotos, token, fetchFn, ahora, por }. Devuelve { ok, estado, texto, notaId?, url? } o { error }.
  */
-export async function publicarViral(ctx, id, { n = 1, modo = 'nota-publicada' } = {}) {
+export async function publicarViral(ctx, id, { n = 1, modo = 'nota-publicada', texto = '' } = {}) {
   const p = await leerPedido(ctx.db, id);
   if (!p) return { error: 'No encuentro ese pedido.' };
   if (['publicando', 'publicado', 'descartado'].includes(p.estado)) return { error: `Ese pedido ya está «${ESTADOS[p.estado]}».` };
@@ -259,6 +275,22 @@ export async function publicarViral(ctx, id, { n = 1, modo = 'nota-publicada' } 
   const opcion = opcionDe(resumen, n);
   if (!resumen || resumen.estado !== 'listo' || !opcion) return { error: 'Ese pedido no tiene un video listo para publicar.' };
   if (!ctx.token) return { error: 'Al sistema le falta el permiso para lanzar la publicación en GitHub (secreto GITHUB_TOKEN_ACCIONES).' };
+
+  // 0. Solo el reel, sin nota (Hernán, dic 2026): no crea ni busca nota; el texto del posteo es el que escribió la persona.
+  if (modo === 'solo-reel') {
+    const limpio = String(texto ?? '').trim();
+    if (limpio.length < 10 || !tituloYCuerpo(limpio)[1].length) return { error: 'Para el reel sin nota necesito el texto del posteo: un título y una frase más de qué muestra el video (dos líneas, o dos frases).' };
+    if (limpio.length > 1200) return { error: 'El texto del posteo es muy largo: dejalo en menos de 1.200 letras.' };
+    const pieza = piezaDelViral({ id, opcion, resumen, texto: limpio });
+    await ctx.render.put(`${PREFIJO_R2}/${id}/pieza.json`, JSON.stringify(pieza, null, 1), { httpMetadata: { contentType: 'application/json' } });
+    const r = await despertar({ archivo: WORKFLOW_REEL, inputs: { publicar: 'si', pieza: id, desde_r2: `${PREFIJO_R2}/${id}` } }, ctx.token, ctx.fetchFn);
+    if (!r.ok) {
+      await actualizarPedido(ctx.db, id, { estado: 'error-publicando', opcion: opcion.n, error: `GitHub no lanzó la publicación (${r.estado || 'sin respuesta'})` }, ctx.ahora);
+      return { error: `GitHub no lanzó el reel (respondió ${r.estado || 'sin respuesta'}). Tocá «Publicar» de nuevo en un rato.` };
+    }
+    await actualizarPedido(ctx.db, id, { estado: 'publicando', opcion: opcion.n, sinNota: true }, ctx.ahora);
+    return { ok: true, estado: 'publicando', texto: `Publicando el reel solo, sin nota (opción ${opcion.n}), en Facebook, Instagram, TikTok, YouTube y X. Te aviso cuando termine (unos minutos).` };
+  }
 
   // 1. La nota a la que enlaza el reel.
   let nota = null;

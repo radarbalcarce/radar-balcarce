@@ -26,10 +26,12 @@ export async function hayEsperaViral(kv) {
 /** Los botones del mensaje «Viral listo». `recorte`: el que ya tiene (sin «Recortar logo» si ya está recortado); `conNota`: si hay una nota para sacar. */
 export function botonesDelViral(id, { recorte = 'no', conNota = true } = {}) {
   const b = (text, accion) => ({ text, callback_data: `vr:${accion}:${id}` });
+  // «Solo el reel» va primero (Hernán, dic 2026: «mayormente los virales van sin nota»): pide el texto del posteo y publica, sin crear ni buscar nota.
   return [
-    [b('✅ Publicar', 'pub'), b('✂️ Otro corte', 'corte')],
+    [b('📲 Solo el reel (sin nota)', 'solo')],
+    [b(conNota ? '📰 Publicar con nota' : '✅ Publicar', 'pub'), b('✂️ Otro corte', 'corte')],
     [...(recorte === 'no' ? [b('🔲 Recortar logo', 'rec')] : []), b('🎙️ Con locutora', 'loc')],
-    [...(conNota ? [b('Sin nota', 'sn')] : []), b('🗑️ Descartar', 'des')],
+    [...(conNota ? [b('🔗 Enlazar a otra nota', 'sn')] : []), b('🗑️ Descartar', 'des')],
   ];
 }
 
@@ -87,6 +89,11 @@ async function alLlegar(dep, m) {
       const guion = texto.replace(/^locutor[a]?\s*:\s*/i, '').trim();
       return dep.enviar(respuestaDePedido(await derivarViral(ctxDe(dep), espera.id, { que: 'locutora', n: espera.n, voz: locutor ? 'locutor' : 'locutora', guion })));
     }
+    if (espera.que === 'texto') {
+      const r = await publicarViral(ctxDe(dep), espera.id, { n: espera.n ?? 1, modo: 'solo-reel', texto });
+      if (r.error) await dep.kv.put(CLAVE_ESPERA, JSON.stringify(espera), { expirationTtl: TTL_ESPERA }); // sigue esperando el texto bien escrito
+      return dep.enviar(r.error ? `${r.error} Mandámelo de nuevo, o «cancelar».` : r.texto);
+    }
     if (espera.que === 'nota') {
       const r = await sinNotaViral(ctxDe(dep), espera.id, texto);
       return dep.enviar(r.error ?? r.texto, r.ok ? { botones: [[{ text: '✅ Publicar', callback_data: `vr:pub:${espera.id}` }]] } : {});
@@ -95,7 +102,7 @@ async function alLlegar(dep, m) {
 
   // 3. «viral <link> [tramo] [sin nota] [recortar]».
   const escrito = leerPedidoEscrito(texto);
-  if (!escrito.link) return dep.enviar('Para un reel viral mandame «viral» y el link, por ejemplo: viral https://x.com/… 1:10-1:40 (el tramo es opcional; «sin nota» si la noticia ya tiene nota; «recortar» para sacar un logo). También podés mandarme el video (hasta 20 MB).');
+  if (!escrito.link) return dep.enviar('Para un reel viral mandame «viral» y el link, por ejemplo: viral https://x.com/… 1:10-1:40 (el tramo es opcional; «recortar» para sacar un logo). También podés mandarme el video (hasta 20 MB). Cuando esté listo te pregunto si sale solo el reel o con nota.');
   return dep.enviar(respuestaDePedido(await pedirViral(ctxDe(dep), { link: escrito.link, tramo: escrito.tramo, hacerNota: escrito.hacerNota, recorte: escrito.recorte, forzar: escrito.forzar })));
 }
 
@@ -122,6 +129,11 @@ async function alApretar(dep, cb) {
     }
     const r = await publicarViral(ctx, id, { n: k, modo: 'nota-publicada' });
     return dep.enviar(r.error ?? r.texto);
+  }
+  if (accion === 'solo') {
+    if (necesitaOpcion) return dep.enviar('¿Cuál de las opciones sale?', { botones: botonesDeOpciones(id, 'solo', opciones) });
+    await dep.kv.put(CLAVE_ESPERA, JSON.stringify({ que: 'texto', id, n: n ?? 1 }), { expirationTtl: TTL_ESPERA });
+    return dep.enviar('Solo el reel, sin nota. Mandame el texto del posteo: la primera línea es el título y abajo una o dos frases de qué muestra el video. Si hay que nombrar a alguien o una cuenta, ponela. «cancelar» para dejarlo.');
   }
   if (accion === 'np' || accion === 'nb') {
     if (cb.message?.message_id) await dep.quitarBotones(cb.message.message_id);
