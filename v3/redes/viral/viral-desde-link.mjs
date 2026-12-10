@@ -261,7 +261,7 @@ export async function armarViral(pedido, dep) {
   let pedidosIA = 0;
   const elegidos = await elegirTramos({ tramoPedido: pedido.tramo, frases, duracion: datos.duracion, titulo: datos.titulo, ia: dep.ia });
   if (elegidos.error) {
-    const textos = { 'tramo-ilegible': 'No se entiende el tramo: escribilo así, 1:10-1:40.', 'fuera-del-video': 'El tramo empieza después de que termina el video.', 'largo-a-mano': 'El tramo tiene que durar entre 3 y 90 segundos.' };
+    const textos = { 'tramo-ilegible': 'No se entiende el tramo: escribilo así, 1:10-1:40.', 'fuera-del-video': 'El tramo empieza después de que termina el video.', 'largo-a-mano': 'El tramo tiene que durar entre 3 y 90 segundos (completo, sólo videos de hasta 90 s: si es más largo, decí qué parte va).' };
     return guardar(carpeta, { estado: 'error', id, error: textos[elegidos.error] ?? elegidos.error, avisos, datos });
   }
   pedidosIA += elegidos.pedidos;

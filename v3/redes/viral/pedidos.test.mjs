@@ -57,6 +57,7 @@ test('leerPedidoEscrito: link, tramo, sin nota por defecto, «con nota», «reco
   assert.equal(leerPedidoEscrito('viral sin link').link, null);
   assert.equal(tramoDelTexto('0:10 a 0:40'), '0:10-0:40');
   assert.equal(tramoDelTexto('el gol'), null);
+  assert.equal(leerPedidoEscrito('viral https://x.com/a completo').tramo, 'completo', '«completo»: el video entero, sin cortar');
   assert.ok(guionValido('Boca salió campeón en la Bombonera.'));
   assert.ok(!guionValido('muy corto'));
   assert.match(nuevoIdDeViral(AHORA), /^viral-20261127-1200-[a-z0-9]{6}$/);

@@ -102,7 +102,7 @@ async function alLlegar(dep, m) {
 
   // 3. «viral <link> [tramo] [sin nota] [recortar]».
   const escrito = leerPedidoEscrito(texto);
-  if (!escrito.link) return dep.enviar('Para un reel viral mandame «viral» y el link, por ejemplo: viral https://x.com/… 1:10-1:40 (el tramo es opcional; «recortar» para sacar un logo). También podés mandarme el video (hasta 20 MB). Cuando esté listo te pregunto si sale solo el reel o con nota.');
+  if (!escrito.link) return dep.enviar('Para un reel viral mandame «viral» y el link, por ejemplo: viral https://x.com/… 1:10-1:40 (el tramo es opcional, o «completo» para que vaya entero sin cortar; «recortar» para sacar un logo). También podés mandarme el video (hasta 20 MB). Cuando esté listo te pregunto si sale solo el reel o con nota.');
   return dep.enviar(respuestaDePedido(await pedirViral(ctxDe(dep), { link: escrito.link, tramo: escrito.tramo, hacerNota: escrito.hacerNota, recorte: escrito.recorte, forzar: escrito.forzar })));
 }
 
@@ -142,7 +142,7 @@ async function alApretar(dep, cb) {
   }
   if (accion === 'corte') {
     await dep.kv.put(CLAVE_ESPERA, JSON.stringify({ que: 'tramo', id }), { expirationTtl: TTL_ESPERA });
-    return dep.enviar('¿Qué tramo? Escribilo así: 1:10-1:40 (minuto y segundo del video original). «cancelar» para dejarlo.');
+    return dep.enviar('¿Qué tramo? Escribilo así: 1:10-1:40 (minuto y segundo del video original), o «completo» para el video entero sin cortar (hasta 90 s). «cancelar» para dejarlo.');
   }
   if (accion === 'rec') {
     if (necesitaOpcion) return dep.enviar('¿Qué opción recorto?', { botones: botonesDeOpciones(id, 'rec', opciones) });

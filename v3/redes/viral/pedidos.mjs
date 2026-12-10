@@ -43,6 +43,7 @@ export function linkDelTexto(texto) {
 
 /** «1:10-1:40», «70-100», «0:10 a 0:40» dentro de un texto (o null). */
 export function tramoDelTexto(texto) {
+  if (/\b(completo|entero)\b/i.test(String(texto ?? '').replace(/https?:\/\/\S+/gi, ' '))) return 'completo';
   const m = /\b(\d{1,4}(?::\d{2}){0,2})\s*(?:-|a|al|hasta)\s*(\d{1,4}(?::\d{2}){0,2})\b/i.exec(String(texto ?? '').replace(/https?:\/\/\S+/gi, ' '));
   return m ? `${m[1]}-${m[2]}` : null;
 }

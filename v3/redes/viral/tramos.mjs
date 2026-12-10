@@ -88,7 +88,8 @@ export function ajustarTramo(pedido, frases, duracion, { minimo = TRAMO.minimo, 
 
 /** Un tramo puesto a mano («1:10-1:40»): se respeta tal cual (sólo se recorta al largo del video). Devuelve { desde, hasta, aviso? } o { error }. */
 export function tramoAMano(texto, duracion, frases = []) {
-  const t = leerTramo(texto);
+  // «completo» (Hernán, dic 2026: «hay videos que tienen que ir completos»): el video entero, sin cortar, si dura hasta 90 s.
+  const t = /^s*completos*$/i.test(String(texto ?? '')) && Number.isFinite(Number(duracion)) ? { desde: 0, hasta: Number(duracion) } : leerTramo(texto);
   if (!t) return { error: 'tramo-ilegible' };
   const dur = Number(duracion);
   if (Number.isFinite(dur) && t.desde >= dur) return { error: 'fuera-del-video' };
