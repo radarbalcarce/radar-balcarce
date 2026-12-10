@@ -229,27 +229,34 @@ export function crearRedes(deps = {}) {
     const fb = buenas.filter((h) => h.red === 'facebook');
     const ig = buenas.filter((h) => h.red === 'instagram');
 
-    const lineas = [];
-    lineas.push(simulado
-      ? `Redes de hoy (SIMULADAS, REDES_ACTIVAS está en «no»): habría publicado ${fb.length} posteos en Facebook y ${ig.length} en Instagram.`
-      : `Redes de hoy: ${fb.length} posteos en Facebook y ${ig.length} en Instagram.`);
-    for (const h of fb) lineas.push(`• ${hora(h.cuando)} · Facebook${esTarjeta(h) ? ' (tarjeta de enlace)' : ''} · ${h.tipo === 'local' ? 'Balcarce' : 'país'} · ${primeraLinea(h.texto)}`);
-    for (const h of ig) lineas.push(`• ${hora(h.cuando)} · Instagram · ${primeraLinea(h.texto)}`);
-    if (errores.length) {
-      lineas.push(`Fallaron ${errores.length} intentos:`);
-      for (const h of errores.slice(0, 5)) lineas.push(`• ${hora(h.cuando)} · ${h.red} · ${h.error ?? 'sin detalle'}`);
-    }
-    for (const [red, nombre] of [['bluesky', 'Bluesky'], ['threads', 'Threads']]) {
-      const hechas = buenas.filter((h) => h.red === red);
-      const falladas = errores.filter((h) => h.red === red);
-      if (hechas.length || falladas.length) lineas.push(`${nombre}: ${simulado ? 'habría publicado' : 'publicó'} ${hechas.length}${falladas.length ? ` (fallaron ${falladas.length}: ${falladas[0].error ?? 'sin detalle'})` : ''}.`);
-    }
+    // Pulido el 10/12/2026 (Hernán: «es medio raro el resumen de lo que llega a Instagram… mucha información toda junta»): un bloque por tema con su emoji;
+    // un posteo que salió en Facebook y en Instagram se nombra una sola vez; la comparación semana contra semana entera, sólo los lunes (los otros días, una línea).
+    const [, mes, d] = dia.split('-');
+    const lineas = [`📱 Redes de hoy (${Number(d)}/${Number(mes)})${simulado ? ' · SIMULADAS: REDES_ACTIVAS está en «no»' : ''}`, ''];
     const piezas = await dbp.piezasDelDia(env, dia, simulado).catch(() => []);
     lineas.push(...lineasDeLasPiezas(piezas, simulado));
-    // Las estadísticas del día (visitas, alcance, seguidores, lo publicado) se miden y se guardan; la línea de semana contra semana va al final. Si algo falla, el resumen sale igual.
+    if (fb.length || ig.length) {
+      const porTexto = new Map();
+      for (const h of [...fb, ...ig]) {
+        const t = primeraLinea(h.texto).slice(0, 90);
+        const x = porTexto.get(t) ?? { cuando: h.cuando, redes: new Set() };
+        x.redes.add(h.red === 'facebook' ? (esTarjeta(h) ? 'Facebook (enlace)' : 'Facebook') : 'Instagram');
+        porTexto.set(t, x);
+      }
+      lineas.push(`📝 Posteos: ${porTexto.size} (${fb.length} en Facebook, ${ig.length} en Instagram)`);
+      for (const [t, x] of porTexto) { const r = [...x.redes].sort().join(' y '); lineas.push(`   ${hora(x.cuando)} · ${t}${r === 'Facebook y Instagram' ? '' : ` · ${r}`}`); }
+    }
+    const otras = [['bluesky', '🦋 Bluesky'], ['threads', '🧵 Threads']].map(([red, nombre]) => [nombre, buenas.filter((h) => h.red === red).length]).filter(([, n]) => n);
+    if (otras.length) lineas.push(otras.map(([nombre, n]) => `${nombre} ${n}`).join(' · '));
+    if (errores.length) {
+      lineas.push(`❌ Fallaron ${errores.length} ${errores.length === 1 ? 'intento' : 'intentos'}:`);
+      for (const h of errores.slice(0, 5)) lineas.push(`   ${hora(h.cuando)} · ${h.red} · ${String(h.error ?? 'sin detalle').slice(0, 120)}`);
+    }
+    // Las estadísticas del día (visitas, alcance, seguidores, lo publicado) se miden y se guardan. Si algo falla, el resumen sale igual.
     try {
       await medirDia(env, { ahora, dia, simulado, clienteMeta, fetchFn });
-      lineas.push(...lineasDeLaComparacion(await compararSemanas(env, dia)));
+      const comp = lineasDeLaComparacion(await compararSemanas(env, dia), { corto: new Date(`${dia}T12:00:00Z`).getUTCDay() !== 1 });
+      if (comp.length) lineas.push('', ...comp);
     } catch (e) { console.error(`estadisticas: ${e.message}`); }
     if (!fb.length && !ig.length && !errores.length && !piezas.length) lineas.push('No hubo nada que publicar (ninguna nota con foto, sin tono triste, de Balcarce o muy contada).');
     const salio = await decirPorTelegram(env, lineas.join('\n'), fetchFn);

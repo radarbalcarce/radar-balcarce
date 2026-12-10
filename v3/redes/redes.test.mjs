@@ -224,8 +224,8 @@ test('el resumen del día: simulado dice «habría publicado», con una línea p
   assert.equal(t.avisos[0].headers['x-radar-contrasena'], await contrasenaDelWebhook(TOKEN_TG));
   const texto = t.avisos[0].textos[0];
   assert.match(texto, /SIMULADAS/);
-  assert.match(texto, /habría publicado 1 posteos en Facebook y 1 en Instagram/);
-  assert.match(texto, /10:00 · Facebook · Balcarce · Titular de la nota aaa1111/);
+  assert.match(texto, /Posteos: 1 \(1 en Facebook, 1 en Instagram\)/);
+  assert.match(texto, /10:00 · Titular de la nota aaa1111/);
 });
 
 test('el resumen del día real cuenta lo publicado y lo que falló; un día sin nada lo dice', async () => {

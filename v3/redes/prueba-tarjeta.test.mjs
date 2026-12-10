@@ -156,7 +156,7 @@ test('/salud dice si la prueba está prendida; el resumen del día marca la tarj
   t.nacional('aaa1111');
   await t.redes.vuelta(t.env, { ahora: AHORA });
   const r = await t.redes.resumen(t.env, { ahora: AHORA });
-  assert.ok(r.lineas.some((l) => /Facebook \(tarjeta de enlace\)/.test(l)), r.lineas.join('\n'));
+  assert.ok(r.lineas.some((l) => /Facebook \(enlace\)/.test(l)), r.lineas.join('\n'));
 });
 
 // ---- la medición ----

@@ -341,9 +341,22 @@ export function resumirNotas(notas, desdeISO) {
  * El texto del informe, en líneas. Función pura.
  *   nucleo: { ok, salud }, notas: null | array (null = no se pudieron leer), problemas: [{texto}] abiertos ahora.
  */
+// Los motivos de freno en palabras de una persona (los de la IA y los del núcleo).
+const MOTIVOS_DE_FRENO = {
+  extranjero: 'del exterior, sin vínculo con la Argentina', verificacion: 'no pasó la verificación', menor: 'nombra a un menor', victima: 'nombra a una víctima',
+  sepelios: 'lista de sepelios', 'sin-material': 'sin material suficiente',
+};
+const SECCIONES_EN_EL_INFORME = 5;
+
+/**
+ * El texto del informe, en líneas. Función pura.
+ *   nucleo: { ok, salud }, notas: null | array (null = no se pudieron leer), problemas: [{texto}] abiertos ahora.
+ * Pulido el 10/12/2026 (Hernán: «me llega mucha información toda junta… tendría que estar más desglosado»): un bloque por tema, con su emoji,
+ * sólo las 5 secciones con más notas, y lo que hay que mirar al final, bien separado. La última línea es siempre el estado (el parte de redes va antes).
+ */
 export function armarInforme({ ahora, desde, nucleo, notas, problemas = [] }) {
   const hora = horaDeBalcarce(ahora);
-  const lineas = [`Radar 3.0 (prueba): informe de las ${hora}:00, ${fechaLarga(ahora)}`];
+  const lineas = [`📋 Radar · informe de las ${hora}:00 · ${fechaLarga(ahora)}`];
   lineas.push(`Desde el informe anterior (${fechaCorta(desde)} ${horaCorta(desde)}).`);
   lineas.push('');
 
@@ -351,43 +364,40 @@ export function armarInforme({ ahora, desde, nucleo, notas, problemas = [] }) {
   if (notas) {
     const r = resumirNotas(notas, desde);
     const verbo = r.enPrueba ? 'habría publicado' : 'publicó';
-    lineas.push(r.salen
-      ? `Notas: el núcleo ${verbo} ${plural(r.salen, 'nota', 'notas')} (${r.porSeccion.map(([s, n]) => `${s} ${n}`).join(', ')}).`
-      : `Notas: el núcleo no ${verbo} ninguna.`);
-    if (r.frenadas) {
-      lineas.push(`Frenó ${plural(r.frenadas, 'nota', 'notas')}:`);
-      for (const [m, n] of r.motivos) lineas.push(`· ${m}${n > 1 ? ` (${n})` : ''}`);
+    if (r.salen) {
+      lineas.push(`📰 Notas: se ${verbo === 'publicó' ? (r.salen === 1 ? 'publicó' : 'publicaron') : 'habrían publicado'} ${plural(r.salen, 'nota', 'notas')}.`);
+      const top = r.porSeccion.slice(0, SECCIONES_EN_EL_INFORME).map(([s, n]) => `${s} ${n}`).join(' · ');
+      const resto = r.porSeccion.length - SECCIONES_EN_EL_INFORME;
+      lineas.push(`   ${top}${resto > 0 ? ` · y ${plural(resto, 'sección', 'secciones')} más` : ''}`);
     } else {
-      lineas.push('No frenó ninguna nota.');
+      lineas.push(`📰 Notas: no se ${verbo === 'publicó' ? 'publicó' : 'habría publicado'} ninguna.`);
     }
+    lineas.push(r.frenadas
+      ? `🛑 Frenadas: ${r.frenadas} (${r.motivos.map(([m, n]) => `${MOTIVOS_DE_FRENO[m] ?? m}${n > 1 ? ` ${n}` : ''}`).join(' · ')}).`
+      : '🛑 Frenadas: ninguna.');
   } else {
-    lineas.push('Notas: no pude leerlas del núcleo.');
+    lineas.push('📰 Notas: no pude leerlas del núcleo.');
   }
 
   if (salud?.uso) {
     const dia = gastoDelDia(salud.uso);
     const mes = salud.uso.mes;
-    const partes = [`hoy ${usd(dia.usd)} (${plural(dia.pedidos, 'pedido', 'pedidos')})`];
-    if (mes) {
-      const pct = mes.frenoUsd > 0 ? ` (${Math.round((mes.gastoEstimadoUsd / mes.frenoUsd) * 100)} % del freno de ${usd(mes.frenoUsd)})` : '';
-      partes.push(`en el mes ${usd(mes.gastoEstimadoUsd)}${pct}`);
-    }
-    lineas.push(`Gasto de IA (estimado): ${partes.join(', ')}.`);
+    const deMes = mes ? ` · en el mes ${usd(mes.gastoEstimadoUsd)}${mes.frenoUsd > 0 ? ` de ${usd(mes.frenoUsd)} (${Math.round((mes.gastoEstimadoUsd / mes.frenoUsd) * 100)} %)` : ''}` : '';
+    lineas.push(`💸 Gasto de IA: hoy ${usd(dia.usd)}${deMes}.`);
   }
 
   if (salud) {
     const caidas = (salud.fuentes?.conFalla ?? []).filter((f) => f.fallasSeguidas >= (f.ultimoOk ? FALLAS_DE_TRES_DIAS : FALLAS_SI_NUNCA_ANDUVO));
-    lineas.push(caidas.length ? `Fuentes caídas hace 3 días o más (${caidas.length}): ${caidas.map((f) => f.id).join(', ')}.` : 'Fuentes caídas: ninguna.');
+    lineas.push(caidas.length ? `📡 Fuentes caídas hace 3 días o más (${caidas.length}): ${caidas.map((f) => f.id).join(', ')}.` : '📡 Fuentes: todas andan.');
   }
 
   lineas.push('');
   if (problemas.length) {
-    lineas.push('Para mirar:');
-    for (const p of problemas) lineas.push(`· ${p.texto}`);
+    lineas.push(`⚠️ Para mirar:\n${problemas.map((p) => `· ${p.texto}`).join('\n')}`);
   } else if (!salud || !notas) {
-    lineas.push('No pude revisar todo: el núcleo no contestó.');
+    lineas.push('⚠️ No pude revisar todo: el núcleo no contestó.');
   } else {
-    lineas.push('Todo en orden.');
+    lineas.push('✅ Todo en orden.');
   }
   return lineas;
 }

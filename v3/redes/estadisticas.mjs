@@ -151,8 +151,19 @@ const miles = (n) => Math.round(n).toLocaleString('es-AR');
 const conSigno = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${miles(Math.abs(n))}`;
 
 /** Las líneas para el informe: una por tema, con la comparación de semana contra semana. Vacío si todavía no hay con qué comparar. Función pura. */
-export function lineasDeLaComparacion(c) {
+export function lineasDeLaComparacion(c, { corto = false } = {}) {
   const m = c?.metricas ?? {};
+  if (corto) {
+    // Una sola línea con lo principal (los días que no son lunes, 10/12/2026): visitas del sitio y alcance de Facebook e Instagram, contra la semana anterior.
+    const uno = (nombre, etiqueta) => {
+      const x = m[nombre];
+      if (!x || x.actual === null) return null;
+      const pct = x.anterior !== null && x.porcentaje !== null ? ` (${x.porcentaje > 0 ? '+' : x.porcentaje < 0 ? '−' : ''}${Math.abs(x.porcentaje)} %)` : '';
+      return `${etiqueta} ${miles(x.actual)}${pct}`;
+    };
+    const t = [uno('visitas', 'sitio'), uno('fb_alcance', 'Facebook'), uno('ig_alcance', 'Instagram'), uno('notas_publicadas', 'notas')].filter(Boolean);
+    return t.length ? [`📊 Últimos 7 días: ${t.join(' · ')} (alcance; entre paréntesis, contra la semana anterior). El detalle, los lunes.`] : [];
+  }
   const parte = (nombre, etiqueta) => {
     const x = m[nombre];
     if (!x || x.actual === null) return null;
@@ -177,7 +188,7 @@ export function lineasDeLaComparacion(c) {
     if (t.length) lineas.push(`${titulo}: ${t.join('; ')}.`);
   }
   if (!lineas.length) return [];
-  return [`Semana contra semana (${c.actual.desde} al ${c.actual.hasta} contra la anterior):`, ...lineas.map((l) => `• ${l}`)];
+  return [`📊 Semana contra semana (${c.actual.desde} al ${c.actual.hasta} contra la anterior):`, ...lineas.map((l) => `   ${l}`)];
 }
 
 // ------------------------------------------------------------------------------------------------ lo propio: cuánto se publicó

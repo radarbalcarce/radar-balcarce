@@ -375,11 +375,11 @@ export function lineasDeLasPiezas(filas, simulado) {
   const fallas = filas.filter((f) => f.estado === 'error');
   const nombre = (id) => PIEZAS_DEL_DIA.find((p) => p.id === (id.startsWith('carrusel-nota-') ? 'carrusel-nota' : id.startsWith('reel-nota-') ? 'reel-nota' : id))?.nombre ?? id;
   const lineas = [simulado
-    ? `Piezas de video (ENSAYO, nada se publicó): ${listas.length} armadas con voz y guardadas.`
-    : `Piezas de video: ${listas.length} publicadas.`];
-  for (const f of listas) lineas.push(`• ${f.hora ?? ''} · ${nombre(f.pieza)}${f.duracion ? ` · ${Math.round(f.duracion)} s` : ''}${f.vozUsada ? '' : ' · sin gastar audio'}`);
+    ? `🎬 Piezas de video (ENSAYO, nada se publicó): ${listas.length} armadas con voz y guardadas.`
+    : `🎬 Videos: ${listas.length} publicados`];
+  for (const f of listas) lineas.push(`   ${f.hora ?? ''} · ${nombre(f.pieza)}`);
   // Un repaso tiene que salir con 3 notas (Hernán, 17/11): con 2 salió corto porque no alcanzaron sin repetir ni mirando 48 h; se avisa para no esconderlo.
   for (const f of listas.filter((x) => ['noticia1', 'noticia2', 'podcast'].includes(x.pieza) && Array.isArray(x.notas) && x.notas.length === 2)) lineas.push(`⚠ ${nombre(f.pieza)} salió con 2 notas: no había 3 válidas (sin repetir posteos ni otros repasos, mirando hasta 48 h).`);
-  if (fallas.length) { lineas.push(`Fallaron ${fallas.length} intentos de piezas:`); for (const f of fallas.slice(0, 4)) lineas.push(`• ${nombre(f.pieza)} · ${f.error ?? 'sin detalle'}`); }
+  if (fallas.length) { lineas.push(`❌ Fallaron ${fallas.length} intentos de videos:`); for (const f of fallas.slice(0, 4)) lineas.push(`   ${nombre(f.pieza)} · ${String(f.error ?? "sin detalle").slice(0, 120)}`); }
   return lineas;
 }

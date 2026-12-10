@@ -215,7 +215,7 @@ test('HTTP: /piezas/plan y /piezas/resultado piden la contraseña; el resultado 
   const r = await redes.resumen(env, { ahora: new Date(AHORA.getTime() + 11 * 3600_000) });
   const texto = r.lineas.join('\n');
   assert.match(texto, /Piezas de video \(ENSAYO, nada se publicó\): 1 armadas/);
-  assert.match(texto, /El repaso de la mañana · 31 s/);
+  assert.match(texto, /11:00 · El repaso de la mañana/);
   assert.match(texto, /ffmpeg se cayó/);
 });
 
@@ -235,7 +235,7 @@ test('HTTP: el ensayo a otra hora y a mano (`ahora`, `solo`) sólo vale con las 
 test('el resumen vacío de las piezas no agrega líneas; hay un texto para fallas', () => {
   assert.deepEqual(lineasDeLasPiezas([], true), []);
   const l = lineasDeLasPiezas([{ pieza: 'farmacia', estado: 'error', error: 'sin red', hora: '19:00' }], false);
-  assert.match(l.join('\n'), /0 publicadas/);
+  assert.match(l.join('\n'), /0 publicados/);
   assert.match(l.join('\n'), /Farmacia de turno · sin red/);
 });
 

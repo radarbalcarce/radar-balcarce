@@ -120,8 +120,8 @@ test('el resumen de las 22:05 mide el día, lo guarda y suma la comparación; si
   guardarNota(sqlite, { id: 'n1', titulo: 'Una nota', creada: '2026-11-08T15:00:00.000Z' });
   const redes = crearRedes({ ahora: () => AHORA });
   const r = await redes.resumen({ DB, TELEGRAM_TOKEN: 'tok', TELEGRAM: telegram });
-  assert.match(r.lineas.join('\n'), /Semana contra semana/);
-  assert.match(r.lineas.join('\n'), /Publicado: notas 1/);
+  assert.match(r.lineas.join('\n'), /Últimos 7 días/);
+  assert.match(r.lineas.join('\n'), /notas 1/);
   assert.ok(sqlite.prepare('SELECT COUNT(*) AS c FROM estadisticas').get().c >= 1);
   sqlite.exec('DROP TABLE estadisticas');
   const r2 = await redes.resumen({ DB, TELEGRAM_TOKEN: 'tok', TELEGRAM: telegram });

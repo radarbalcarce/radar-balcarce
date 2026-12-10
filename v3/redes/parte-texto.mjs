@@ -6,11 +6,11 @@ const MOTIVOS = { 'sin-datos': 'sin datos', 'sin-cupo': 'sin cupo de voz', error
  * Las líneas para el informe de las 8. `anterior` (el parte del día antes, opcional) marca lo que falló dos días seguidos.
  */
 export function lineasDelParte(parte, anterior = null) {
-  if (!parte) return ['Redes de ayer: no pude leer el parte de radar-redes.'];
+  if (!parte) return ['📱 Redes de ayer: no pude leer el parte de radar-redes.'];
   const [, m, d] = parte.dia.split('-');
   const salieron = parte.fijas.filter((p) => p.salio);
   const faltaron = parte.fijas.filter((p) => !p.salio);
-  const lineas = [`Redes de ayer (${Number(d)}/${Number(m)}): salieron ${salieron.length} de ${parte.fijas.length} piezas fijas.`];
+  const lineas = [`📱 Redes de ayer (${Number(d)}/${Number(m)}): salieron ${salieron.length} de ${parte.fijas.length} piezas fijas.`];
   const fallaAntes = new Set((anterior?.fijas ?? []).filter((p) => !p.salio).map((p) => p.id));
   for (const p of faltaron) {
     const seguido = fallaAntes.has(p.id) ? ' — dos días seguidos, hay que mirarlo' : '';

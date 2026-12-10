@@ -234,13 +234,13 @@ test('el informe sin problemas dice cuántas, por sección, el gasto y «Todo en
   const r = await informar(e.deps());
   assert.equal(r.enviado, true);
   const t = e.dichos.join('\n');
-  assert.match(t, /informe de las 20:00, lunes 2\/11/);
+  assert.match(t, /informe de las 20:00 · lunes 2\/11/);
   assert.match(t, /Desde el informe anterior \(2\/11 08:00\)/);
-  assert.match(t, /habría publicado 3 notas \(Balcarce 2, Política 1\)/);
-  assert.match(t, /No frenó ninguna nota/);
-  assert.match(t, /hoy US\$ 0,08 \(40 pedidos\), en el mes US\$ 3,00 \(20 % del freno de US\$ 15,00\)/);
-  assert.match(t, /Fuentes caídas: ninguna/);
-  assert.match(t, /Todo en orden\./);
+  assert.match(t, /habrían publicado 3 notas\.\n   Balcarce 2 · Política 1/);
+  assert.match(t, /Frenadas: ninguna/);
+  assert.match(t, /Gasto de IA: hoy US\$ 0,08 · en el mes US\$ 3,00 de US\$ 15,00 \(20 %\)/);
+  assert.match(t, /Fuentes: todas andan/);
+  assert.match(t, /✅ Todo en orden\./);
   assert.deepEqual(JSON.parse(e.kv.get('informe')), { cuando: AHORA });
 });
 
@@ -258,10 +258,10 @@ test('el informe con problemas: frenadas con su motivo, fuentes caídas y los pr
   ];
   await informar(e.deps());
   const t = e.dichos.join('\n');
-  assert.match(t, /publicó 1 nota \(Balcarce 1\)/);
-  assert.match(t, /Frenó 3 notas:\n· nombra a un menor \(2\)\n· lista de sepelios/);
+  assert.match(t, /se publicó 1 nota\.\n   Balcarce 1/);
+  assert.match(t, /Frenadas: 3 \(nombra a un menor 2 · lista de sepelios\)/);
   assert.match(t, /Fuentes caídas hace 3 días o más \(1\): diario-x/);
-  assert.match(t, /Para mirar:\n· La fuente diario-x falla hace 3 días/);
+  assert.match(t, /⚠️ Para mirar:\n· La fuente diario-x falla hace 3 días/);
   assert.doesNotMatch(t, /Todo en orden/);
 });
 
