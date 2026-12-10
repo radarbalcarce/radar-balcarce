@@ -4,6 +4,37 @@
 
 **Estado al 17/11/2026:** 95 fuentes activas (de 126 en `fuentes.json`), unas 60 notas por día (el 17/11: 32 de Balcarce), redes publicando de verdad, gasto de IA del mes US$ 1,48 (freno US$ 7), repositorio todavía **público**. Pruebas: `node --test "v3/**/*.test.mjs"`, 1.059 pasan.
 
+## 0000000. Lista ordenada del 10/12/2026 (Hernán; manda sobre todo lo de abajo)
+
+*Hecho el 10/12: virales sin nota, «completo», música por categoría (8 temas propios) y sonido; freno sin IA de notas del exterior; informe de Telegram y resumen de redes más prolijos; farmacias; parte diario; programadas desde Cloudflare.*
+
+**A. Comercial (hoy, con el Chrome de Hernán)**
+1. Actualizar el media kit (`docs/propuestas/MEDIA-KIT-2026-11.pdf`, dice «noviembre y diciembre»): planes y fechas de 2027, capturas nuevas; y la nota publicada `/nota/publicita-en-radar-balcarce-mediakit`.
+2. Kit para mandarle al comercio: mensaje de presentación, media kit, preguntas para la nota (`PREGUNTAS-ESTANDAR.pdf`) y qué material pedir (logo, fotos, banners con sus medidas, redes).
+3. **Nota del comercio desde el panel:** pegar las respuestas (texto, o audio que se transcribe), subir fotos y redes → la nota en borrador con vista previa, su reel e historia; publicar con OK. Que ande sin Claude.
+4. **Avisos y banners desde el panel:** cargar, prender y sacar avisos rotativos y fijos (hoy se cargan con `v3/sitio/scripts/cargar-aviso.mjs`, a mano) y el **clima auspiciado** («Hoy el clima llega con…»: franja en el reel y recuadro en la nota del clima) con su calendario.
+5. Revisar AdSense (de radarbalcarce.com y de sehace): estado de la cuenta y qué falta para la aprobación.
+6. Comercios entre los seguidores de Instagram: listarlos y mandar de a poco el ofrecimiento (máximo 10 por día).
+7. Guía comercial (`/guia`, plan en `PLAN-COMERCIAL-26-11.md` § 1).
+
+**B. Manuales (al final del día)**
+8. Manual de uso del panel y del bot de Telegram, con capturas: cómo se carga cada cosa (nota propia, viral, aviso, auspicio, programadas), para usar todo sin Claude.
+9. Carpeta del comerciante: qué ofrecemos, preguntas, cómo queda la página con auspiciantes.
+
+**C. Informes y control**
+10. Informe semanal con gráficos (los lunes, por Telegram): notas por sección, fotos, gráficos, redes, visitas del sitio y Search Console (indexación y mejoras).
+11. Tendencias para virales cada 6 horas por Telegram, a costo cero (Google Trends y lo más compartido; Hernán elige y lo carga a mano). Si no es simple, se sigue a mano.
+12. Virales: guion de la locutora con IA a partir de lo que cuenta Hernán (mostrar antes), varios videos o fotos en un mismo reel, y la categoría de música «Tensión» (generarla).
+13. Retirar las notas del exterior que se colaron (avioneta en La Habana del 4/12, F-16 en Ormuz del 5/12; hay unas 98 en el mes): **espera el OK de Hernán**.
+
+**D. Lo que sólo puede hacer Hernán**
+14. Darle a la PC el permiso de GitHub para tocar workflows y ver los minutos: `gh auth refresh -h github.com -s workflow,user`.
+15. Escuchar la muestra de música (`tmp-envio/muestra-musica-virales.mp3`) y decir qué temas saca.
+16. Repositorio privado: esperar hasta ver los minutos de Actions (si se acaban, dejan de salir los reels).
+
+**E. Después**
+17. Video de presentación del proyecto para el LinkedIn de Hernán: cómo trabaja Radar (el flujo de punta a punta) y qué hace, más explicativo.
+
 ## 000000. Estado al 28/11/2026 a la noche y lo que sigue (manda sobre todo lo de abajo)
 
 **Qué pasó el 28/11.** A las 13:17 GitHub detectó un «inicio de sesión sospechoso», forzó el cambio de contraseña, anuló las llaves y ocultó la cuenta: se frenaron reels, historias, fotos propias y despliegues. En el registro de seguridad no aparece ningún acceso ajeno (todo indica una falsa alarma). Hernán cambió la contraseña y activó el doble factor; se apeló (pedido #5072257) y **GitHub volvió solo a eso de las 20:40**. Mientras tanto los reels salieron desde la PC (plan B). Detalle en la carpeta `plan-b` de `D:/BalcarDev/RadarMedia` (`MANUAL-PLAN-B.md`, `AUDITORIA-28-11.md`).
