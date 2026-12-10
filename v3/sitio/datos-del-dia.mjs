@@ -183,11 +183,17 @@ export function parsearCronograma(texto = '') {
   // asteriscos y la palabra FERIADO suelta. Así «LUNES 23 MARIOLI (FERIADO NACIONAL)» o «LUNES 23 * MARIOLI *» se leen como «LUNES 23 MARIOLI».
   texto = String(texto).replace(/\([^()]*\)/g, ' ').replace(/[()*]/g, ' ')
     .replace(/\bFERIADOS?(?:\s+NACIONAL(?:ES)?)?\b\s*:?/gi, ' ').replace(/\s+/g, ' ');
-  const cab = texto.match(new RegExp(`(${MESES.join('|')})\\s*,?\\s*(20\\d\\d)`, 'i'));
-  let mes = cab ? MESES.indexOf(cab[1].toLowerCase()) + 1 : null;
-  let anio = cab ? Number(cab[2]) : null;
   // Entre el día y el nombre puede haber un guion, dos puntos o un punto («LUNES 23 - MARIOLI», «LUNES 23: MARIOLI»).
   const re = new RegExp(`(${DIAS_RE})\\s+(\\d{1,2})(?:\\s*/\\s*\\d{1,2})?\\s*[-–—:.]?\\s+([A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ0-9'’.\\-–/,+ ]*?)(?=\\s+(?:${DIAS_RE})\\s+\\d|\\s+(?:${MESES.join('|')})\\s*,?\\s*20|\\s+Recordamos|\\s+Turnos|\\s*$)`, 'gi');
+  // El mes es el último «MES AAAA» que aparece ANTES del primer turno: el título de la página puede quedar con el mes anterior
+  // (10/12/2026: decía «NOVIEMBRE, 2026» arriba y «DICIEMBRE 2026» sobre la lista; los turnos se leían en noviembre y no salió la farmacia del 4 al 10/12).
+  const primero = new RegExp(re.source, 'i').exec(texto);
+  const hasta = primero ? primero.index : texto.length;
+  let cab = null;
+  for (const c of texto.matchAll(new RegExp(`(${MESES.join('|')})\\s*,?\\s*(20\\d\\d)`, 'gi'))) { if (c.index < hasta) cab = c; else break; }
+  if (!cab) cab = texto.match(new RegExp(`(${MESES.join('|')})\\s*,?\\s*(20\\d\\d)`, 'i'));
+  let mes = cab ? MESES.indexOf(cab[1].toLowerCase()) + 1 : null;
+  let anio = cab ? Number(cab[2]) : null;
   const turnos = [];
   let anterior = 0;
   let m;

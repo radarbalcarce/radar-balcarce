@@ -257,6 +257,12 @@ test('San José de la Plaza no está en el directorio del Colegio: sale con la d
   assert.equal(t.farmacias[1].direccion, 'Av. Chaves esquina 15', 'no la confunde con San José de Av. Kelly');
 });
 
+test('cronograma: el título de la página con el mes anterior no manda; vale el mes que está sobre la lista (caso 10/12/2026)', () => {
+  const t = parsearCronograma('Farmacias de turno NOVIEMBRE, 2026 LAS FARMACIAS DE GUARDIA ESTÁN DE 9 AM DICIEMBRE 2026 MARTES 1/12 DEL CERRO MIERCOLES 2/12 GALINDO JUEVES 3 MEDRANO Recordamos que');
+  assert.deepEqual(t.map((x) => x.fecha), ['2026-12-01', '2026-12-02', '2026-12-03']);
+  assert.deepEqual(t[0].farmacias, ['DEL CERRO']);
+});
+
 test('cronograma: los días que vuelven para atrás son del mes siguiente; sin el día de hoy no hay farmacia', () => {
   const turnos = parsearCronograma('Farmacias de turno DICIEMBRE 2026 MARTES 30 BENITES MIERCOLES 31 MARIOLI JUEVES 1 GALINDO - NORTE Recordamos que');
   assert.deepEqual(turnos.map((t) => t.fecha), ['2026-12-30', '2026-12-31', '2027-01-01', ]);
