@@ -668,3 +668,30 @@ test('redes: «Reel» sin «Historia» guarda sinHistoria (sale el reel solo); c
   await boton(`rc:${id2}`);
   assert.equal(JSON.parse(t.sqlite.prepare('SELECT redes FROM notas WHERE id = ?').get(id2).redes).sinHistoria, undefined);
 });
+
+// ------------------------------------------------------------------------------------------------------------ bienvenida de un comercio
+
+test('«bienvenida …»: el pedido lleva las instrucciones, la palabra no va a la nota y la sección queda en Balcarce', { skip: sinSqlite }, async () => {
+  const t = armar({ respuestas: [respuestaDeNota({ seccion: 'Economía' })] });
+  await t.dice('Bienvenida: Panadería El Trigal, calle 17 nº 123, abre de 8 a 20');
+  assert.match(t.ultimo(), /bienvenida de un comercio/);
+  await t.dice('armala');
+  const p = t.gemini.pedidos[0];
+  assert.match(p.sistema, /NOTA DE BIENVENIDA/);
+  assert.match(p.sistema, /entre comillas/);
+  assert.match(p.prompt, /Panadería El Trigal/);
+  assert.doesNotMatch(p.prompt, /Bienvenida:/);
+  const pedido = await t.kv.get('pedido', 'json');
+  assert.equal(pedido.material.bienvenida, true);
+  assert.equal(pedido.nota.seccion, 'Balcarce');
+});
+
+test('sin «bienvenida» el pedido no cambia', { skip: sinSqlite }, async () => {
+  const t = armar({ respuestas: [respuestaDeNota()] });
+  await t.dice('Escuela del barrio abandonada, hace meses que nadie la arregla y los vecinos reclaman');
+  await t.dice('armala');
+  assert.doesNotMatch(t.gemini.pedidos[0].sistema, /BIENVENIDA/);
+  const pedido = await t.kv.get('pedido', 'json');
+  assert.equal(pedido.material.bienvenida, undefined);
+  assert.equal(pedido.nota.seccion, 'Balcarce'); // la que puso la IA
+});

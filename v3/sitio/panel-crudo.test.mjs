@@ -262,3 +262,32 @@ test('reel con IA (27/11/2026): hasta 5 fotos, «Sin historia» y las fotos marc
   assert.match(h, /<option value="5">5 fotos<\/option>/);
   assert.match(h, /onsubmit="if\(this.dataset.enviado\)/, 'un segundo toque no vuelve a gastar IA');
 });
+
+test('bienvenida de un comercio: el pedido lleva las instrucciones, la sección es Balcarce y queda anotado; sin la casilla no cambia nada', async () => {
+  const ia = iaFalsa();
+  const m = montar({ ia });
+  const s = await m.sesion();
+  const r = await m.crudo(s, { bienvenida: 'si', seccion: 'Economía' });
+  assert.equal(r.status, 303);
+  assert.equal(ia.pedidos, 2, 'los dos pedidos de siempre');
+  assert.match(ia.prompts[0].op.sistema, /NOTA DE BIENVENIDA/);
+  const [n] = m.notas();
+  assert.equal(n.seccion, 'Balcarce');
+  assert.equal(JSON.parse(n.ficha).crudo.bienvenida, true);
+
+  const ia2 = iaFalsa();
+  const m2 = montar({ ia: ia2 });
+  await m2.crudo(await m2.sesion());
+  assert.doesNotMatch(ia2.prompts[0].op.sistema, /BIENVENIDA/);
+  assert.equal(JSON.parse(m2.notas()[0].ficha).crudo.bienvenida, undefined);
+  assert.equal(m2.notas()[0].seccion, 'Economía');
+});
+
+test('la pantalla de «Nota con IA» trae la casilla de bienvenida y las preguntas estándar', async () => {
+  const m = montar({ ia: iaFalsa() });
+  const s = await m.sesion();
+  const html = await (await m.ir('/panel/crudo', { cookie: s.cookie })).text();
+  assert.match(html, /name="bienvenida"/);
+  assert.match(html, /¿Quiénes son y cómo se llama el emprendimiento\?/);
+  assert.match(html, /bot de Telegram/);
+});

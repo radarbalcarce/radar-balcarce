@@ -11,6 +11,7 @@ import { crearGemini } from '../nucleo/redactar/gemini.mjs';
 import { crearMistral, conRespaldo, MODELO_MISTRAL, TOPE_MISTRAL_POR_DEFECTO } from '../nucleo/redactar/mistral.mjs';
 import { costoEstimado, FRENO_MENSUAL_USD } from '../nucleo/costo.mjs';
 import { anotarUso, usoDelDia, usoDelMes } from '../nucleo/db/db.mjs';
+import { instruccionesSiBienvenida, SECCION_BIENVENIDA } from '../redaccion/bienvenida-comercio.mjs';
 import { SECCIONES } from './util.mjs';
 import { insertarBorrador, POR_DEFECTO_FIRMA, MAX_FOTOS_REEL } from './panel-pedir.mjs';
 import { DESTINOS_DEL_REEL } from './vistas/panel.mjs';
@@ -36,7 +37,9 @@ export function validarCrudo(form) {
     reel: String(form.get('reel') ?? '') === 'si', destinos: destinos.length ? destinos : (String(form.get('reel') ?? '') === 'si' ? [] : DESTINOS_POR_DEFECTO),
     reelFotos: Math.min(MAX_FOTOS_REEL, Math.max(1, Number(form.get('reel_fotos')) || 1)),
     sinHistoria: String(form.get('sin_historia') ?? '') === 'si',
+    bienvenida: String(form.get('bienvenida') ?? '') === 'si',
   };
+  if (v.bienvenida) v.seccion = SECCION_BIENVENIDA; // la bienvenida de un comercio siempre sale en Balcarce
   const error = (e) => ({ error: e, valores: v });
   const texto = v.crudo.trim();
   if (texto.length < MIN_CARACTERES) return error('crudo-corto');
@@ -61,8 +64,8 @@ export function trozosDelMaterial(texto, medio) {
 }
 
 /** Lo que se le suma a las reglas de escritura (REDACCION.md) y al perfil: las reglas de la nota propia del bot, más lo propio de este pedido. */
-export function instruccionesDelPanel({ firma, seccion }) {
-  return instruccionesDeMaterial({ firma, seccion });
+export function instruccionesDelPanel({ firma, seccion, bienvenida = false }) {
+  return instruccionesDeMaterial({ firma, seccion, extra: instruccionesSiBienvenida(bienvenida) });
 }
 
 const numero = (v, def) => { const n = Number(v); return Number.isFinite(n) ? n : def; };
@@ -117,7 +120,7 @@ export async function armarNotaDesdeCrudo(env, v, { por, ahora, textos = {}, ia:
   const medio = v.origen || MEDIO_POR_DEFECTO;
   const articulos = trozosDelMaterial(v.crudo, medio);
   const historia = { id: null, titulo: '', fechaHecho: diaDeBalcarce(ahora) };
-  const redaccion = [textos.redaccion ?? '', instruccionesDelPanel({ firma: v.firma, seccion: v.seccion })].join('\n\n').trim();
+  const redaccion = [textos.redaccion ?? '', instruccionesDelPanel({ firma: v.firma, seccion: v.seccion, bienvenida: !!v.bienvenida })].join('\n\n').trim();
 
   // Los dos pedidos (redactar con ficha y gráfico, y verificar contra el material), sin reintento: el código común del núcleo.
   const r = await redactarYVerificar({ articulos, ia: p.ia, historia, perfil: textos.perfil ?? '', redaccion, conGrafico: true, nombre: 'nota desde crudo' });
@@ -136,7 +139,7 @@ export async function armarNotaDesdeCrudo(env, v, { por, ahora, textos = {}, ia:
   const ficha = {
     ...fichaIA, ...(grafico ? { grafico } : {}), pideCriterio: false, carga: { por, cuando },
     crudo: {
-      por, cuando, pedidos, caracteres: v.crudo.length, seccionPorIA: v.seccion === 'ia',
+      por, cuando, pedidos, caracteres: v.crudo.length, seccionPorIA: v.seccion === 'ia', ...(v.bienvenida ? { bienvenida: true } : {}),
       verificacion: { marcadas, ...(noCorrio ? { noCorrio: true } : {}), ...(nota.verificacion?.graficoDescartado ? { graficoDescartado: nota.verificacion.graficoDescartado } : {}) },
       ...(v.reel ? { reel: { destinos: v.destinos, fotos: v.reelFotos, ...(v.sinHistoria ? { sinHistoria: true } : {}) } } : {}),
     },

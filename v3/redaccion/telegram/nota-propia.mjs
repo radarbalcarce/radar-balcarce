@@ -12,6 +12,7 @@
 
 import { validar, SECCIONES } from '../../nucleo/redactar/redactar.mjs';
 import { textoDePagina } from '../../nucleo/leer/pagina.mjs';
+import { marcaDeBienvenida, instruccionesSiBienvenida, SECCION_BIENVENIDA } from '../bienvenida-comercio.mjs';
 
 export const VENTANA_MS = 10 * 60 * 1000; // lo que llega con menos de 10 minutos entre un mensaje y el siguiente es el mismo pedido
 export const ULTIMO_MATERIAL_MS = 60 * 60 * 1000; // «armala» sobre algo de hace más de una hora no se arma solo
@@ -213,6 +214,7 @@ async function alLlegarUnMensaje(dep, m) {
     if (await dep.kv.get(`grupo:${item.grupo}`)) return;
     await dep.kv.put(`grupo:${item.grupo}`, '1', { expirationTtl: 120 });
   }
+  if (marcaDeBienvenida(texto).es) return dep.enviar('Recibido como bienvenida de un comercio (sección Balcarce, sólo con lo que ellos dijeron). Mandá los audios, el texto y las fotos, y decí «armala».');
   return dep.enviar('Recibido, mandá más o decí «armala».');
 }
 
@@ -274,8 +276,12 @@ async function armar(dep) {
   if ((await dep.iaHoy()) >= TOPE_PEDIDOS_IA) return dep.enviar(`Hoy ya usé los ${TOPE_PEDIDOS_IA} pedidos de IA que tengo para las notas propias. Lo que mandaste queda guardado: decí «armala» mañana.`);
 
   const audios = lote.filter((i) => i.tipo === 'audio');
-  const textos = lote.filter((i) => i.tipo === 'texto').map((i) => i.texto);
+  let textos = lote.filter((i) => i.tipo === 'texto').map((i) => i.texto);
   const fotos = lote.filter((i) => i.tipo === 'foto');
+  // Modo «bienvenida de un comercio»: un mensaje que empieza con «bienvenida» o «/bienvenida» (la palabra no va a la nota).
+  const marcados = textos.map(marcaDeBienvenida);
+  const bienvenida = marcados.some((m) => m.es);
+  if (bienvenida) textos = marcados.map((m) => m.resto).filter(Boolean);
   if (audios.length > MAX_AUDIOS) return dep.enviar(`Me mandaste ${audios.length} audios y puedo con ${MAX_AUDIOS} por nota. Descartá con «no» y juntalos en menos.`);
   // El texto que acompaña a una foto también cuenta (sin la marca de flyer o placa).
   for (const f of fotos) { const { resto } = marcaDePlaca(f.texto); if (resto) textos.push(resto); }
@@ -283,7 +289,7 @@ async function armar(dep) {
   await dep.enviar('Armando la nota… tarda un minuto.');
   const transcripciones = await transcribir(dep, audios);
   const enlaces = await leerEnlaces(dep, enlacesDe([...textos, ...transcripciones]));
-  const material = { textos, transcripciones, enlaces, fotos: fotos.map(fotoDelMaterial), audios: audios.length };
+  const material = { textos, transcripciones, enlaces, fotos: fotos.map(fotoDelMaterial), audios: audios.length, ...(bienvenida ? { bienvenida: true } : {}) };
   if (!textos.length && !transcripciones.length && !enlaces.some((e) => e.texto)) {
     return dep.enviar('Con las fotos solas no alcanzo a armar una nota: contame qué pasó (texto o audio) o pasame un enlace.');
   }
@@ -339,7 +345,7 @@ export function armarPedidoPropio(dep, { material, previo = null, correccion = '
     'Escribí la nota. Devolvé SOLO un JSON con exactamente esta forma:',
     ESQUEMA,
   ].filter(Boolean).join('\n\n');
-  return { sistema: `${dep.perfil ?? ''}\n\n${dep.redaccion ?? ''}\n\n${REGLAS_DE_LA_NOTA_PROPIA}`.trim(), prompt };
+  return { sistema: [dep.perfil ?? '', dep.redaccion ?? '', REGLAS_DE_LA_NOTA_PROPIA, ...instruccionesSiBienvenida(material.bienvenida)].join('\n\n').trim(), prompt };
 }
 
 /** Pide la nota a Gemini; si no valida, un reintento con el error. Devuelve {nota, pedidos} o {noPublicar}. */
@@ -360,7 +366,7 @@ export async function redactarPropia(dep, { material, previo = null, correccion 
     }
     const v = validar(respuesta);
     if (v.nota?.noPublicar) return { noPublicar: v.nota.noPublicar, pedidos };
-    if (v.nota) return { nota: v.nota, pedidos };
+    if (v.nota) return { nota: material.bienvenida ? { ...v.nota, seccion: SECCION_BIENVENIDA } : v.nota, pedidos };
     ultimoError = v.error;
     aviso = `Tu respuesta anterior fue rechazada: ${v.error}. Corregilo y devolvé sólo el JSON.`;
   }

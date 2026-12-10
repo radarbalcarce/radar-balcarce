@@ -72,6 +72,7 @@ Dos cosas a tener en cuenta:
 - Con **fotos solas**, sin nada de texto ni audio, **no arma**.
 - Si lo último que mandaste es de hace **más de una hora**, no lo arma solo: te pide que lo mandes de nuevo.
 - Si la IA detecta algo que no se puede publicar (por ejemplo un menor o una víctima), no arma la nota, te dice el motivo y lo que mandaste sigue guardado.
+- **Bienvenida de un comercio que contrató:** empezá el mensaje con «bienvenida» (o escribí `/bienvenida`) y reenviá sus audios, su texto y sus fotos; después «armala». La nota sale en **Balcarce**, firmada por Hernán, **sin rótulo de publicidad** y sólo con lo que el comercio dijo (lo suyo entre comillas y atribuido, sin promesas de precios ni «el mejor»; al final dirección, horarios y redes si los dieron). La palabra «bienvenida» no entra en la nota. Después todo sigue igual: vista previa, «ok», correcciones y la pregunta de redes. Las instrucciones son las mismas que usa la pantalla «Nota con IA» del panel (casilla «Es la bienvenida de un comercio»), desde `v3/redaccion/bienvenida-comercio.mjs`.
 
 ### Paso 3. La vista previa
 

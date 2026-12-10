@@ -7,6 +7,7 @@ import { REGLAS_PIEZAS } from '../../redes/piezas-plan.mjs';
 import { graficoHtml } from './grafico-nota.mjs';
 import { valoresDeGrafico, enlaceDeBorrador } from '../panel-pedir.mjs';
 import { BASE } from '../util.mjs';
+import { PREGUNTAS_BIENVENIDA } from '../../redaccion/bienvenida-comercio.mjs';
 import { vozDeLaNota, NOMBRE_DE_VOZ } from '../../redes/voz-de-nota.mjs';
 
 const hora = (iso) => { const d = new Date(Date.parse(iso) - 3 * 3600 * 1000); return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(11, 16); };
@@ -273,7 +274,7 @@ ${aviso(null, error)}
 
 const MOTIVOS_DE_FRENO = { menor: 'identifica a un menor', victima: 'identifica a una víctima', sepelios: 'es una lista de sepelios', 'sin-material': 'el material no alcanza para una nota que se sostenga', extranjero: 'pasó afuera y no toca a la Argentina', verificacion: 'la verificación sacó casi todo el texto: lo que pegaste no respalda lo que armó la IA', otro: 'tiene un freno legal o editorial' };
 
-export const VALORES_CRUDO_VACIOS = Object.freeze({ crudo: '', seccion: 'ia', firma: 'Hernán Accomo', origen: '', fuenteUrl: '', credito: 'Radar Balcarce', reel: false, destinos: ['instagram', 'facebook', 'tiktok', 'youtube'], reelFotos: 1, sinHistoria: false });
+export const VALORES_CRUDO_VACIOS = Object.freeze({ crudo: '', seccion: 'ia', firma: 'Hernán Accomo', origen: '', fuenteUrl: '', credito: 'Radar Balcarce', reel: false, destinos: ['instagram', 'facebook', 'tiktok', 'youtube'], reelFotos: 1, sinHistoria: false, bienvenida: false });
 
 /** GET /panel/crudo: un campo grande para pegar todo el material, las fotos y un botón. Termina siempre en un borrador (nunca publica). */
 export function paginaCrudo({ csrf, rol = 'dueno', valores = VALORES_CRUDO_VACIOS, error = null, motivo = null }) {
@@ -290,6 +291,11 @@ ${freno}
 <label for="crudo">Todo el material <span class="nota-chica">(entre 200 y 16.000 letras)</span></label>
 <textarea id="crudo" name="crudo" maxlength="16000" required style="min-height:340px">${esc(v.crudo)}</textarea>
 ${campoDeFotos('fotos-crudo', 'Fotos (opcional; JPG, PNG o WEBP, hasta 10, de 8 MB cada una; la primera es la de portada)')}
+<details class="caja"${v.bienvenida ? ' open' : ''}><summary>Bienvenida de un comercio (opcional)</summary>
+${casilla('bienvenida', 'si', 'Es la bienvenida de un comercio', v.bienvenida)}
+<p class="nota-chica">Nota de redacción firmada por vos, sin rótulo de publicidad, siempre en Balcarce: sólo con lo que el comercio dijo (lo suyo va entre comillas y atribuido), sin promesas de precios ni «el mejor», y al final dónde encontrarlos si dieron dirección, horarios y redes. Ignora la sección que elijas abajo. Pegá acá lo que contestó el comercio (audios pasados a texto o escritos). Las preguntas que hay que hacerle:</p>
+<ol class="nota-chica">${PREGUNTAS_BIENVENIDA.map((p) => `<li>${esc(p)}</li>`).join('')}</ol>
+<p class="nota-chica">También pedile el logo y 5 a 10 fotos horizontales (sin chicos). Y si te resulta más cómodo, reenviale todo al bot de Telegram empezando el mensaje con «bienvenida» y decí «armala».</p></details>
 <label for="credito-crudo">Crédito de las fotos</label><input type="text" id="credito-crudo" name="credito" value="${esc(v.credito)}" maxlength="200">
 <label for="seccion-crudo">Sección</label><select id="seccion-crudo" name="seccion">${opciones([['ia', 'Que decida la IA'], ...SECCIONES.map((s) => [s.nombre, s.nombre])], v.seccion)}</select>
 <label for="firma-crudo">Firma</label><input type="text" id="firma-crudo" name="firma" value="${esc(v.firma)}" maxlength="80" required>

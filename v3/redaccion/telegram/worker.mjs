@@ -144,7 +144,7 @@ export function decidir(actualizacion, dueno, ahora = new Date(), permitidos = [
   } else if (esPedidoViral(m)) {
     // «viral <link>», «/viral …» o un video: el reel viral (viral.mjs).
     return { accion: 'viral', chat, entrada: entradaDe(m, ahora) };
-  } else if (comando === '/nota' || comando === '/cancelar') {
+  } else if (comando === '/nota' || comando === '/cancelar' || comando === '/bienvenida') {
     return { accion: 'nota', chat, entrada: entradaDe(m, ahora) };
   } else if (COMANDOS_ADMIN.includes(comando)) {
     return { accion: 'admin', chat, entrada: entradaDe(m, ahora) };

@@ -13,6 +13,7 @@ Notas propias
 • Mandame texto, audios, fotos o un enlace con lo que quieras contar.
 • «armala» (o /nota): armo la nota y te la muestro antes de publicar.
 • «ok» publica; «no» o /cancelar descarta.
+• Bienvenida de un comercio que contrató: empezá el mensaje con «bienvenida» (o /bienvenida), reenviá sus audios, texto y fotos y decí «armala». Sale en Balcarce, firmada por vos, sólo con lo que ellos dijeron.
 
 Lo ya publicado
 • /ultimas: las 10 últimas notas publicadas, con su enlace.
