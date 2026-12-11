@@ -41,6 +41,14 @@
 20. Retomar las notas propias: los 91 lugares de `LISTADO-UNICO-BALCARCE.md` (Hernán saca las fotos; después se arma cada nota firmada). Es lo que más suma para la aprobación.
 21. Quiénes somos y Cómo trabajamos: revisadas el 10/12, están completas (nombres, criterio, uso de IA, correcciones, contacto). Mejora posible: foto de Hernán.
 22. **Pedir de nuevo la revisión de AdSense a fin de diciembre de 2026**, con el OK de Hernán.
+    *(19 hecho y en el sitio el 10/12 a la noche.)*
+
+**G. Anotado el 10/12 a la noche**
+23. Carrusel semanal del clima (lunes a la mañana, sin voz, FB e IG): la semana contra lo normal, lluvia acumulada del mes, heladas y ventanas para pulverizar, pronóstico de 7 días. Hernán lo aprobó; falta armarlo.
+24. **Agenda en pausa** (Hernán): rehacer la página con mejor diseño, más detallada; después un carrusel y un reel con los 2 o 3 eventos principales de la semana que inviten a entrar a la página. Fuentes y plan en `PLAN-AGENDA-10-12.md`.
+25. Hernán: responder por WhatsApp a la feria agroecológica (Kelly y 21) con las preguntas para la agenda y la nota.
+26. Virales cargados desde el bot sin nota: que salgan solos en TikTok, YouTube y X sin pedir nota (el 8 y 9/12 se subieron a mano sólo a IG/FB y se completaron después).
+27. Sehace: dejar anotado el resultado de cada vuelta y avisar por Telegram si pasan 24 h sin notas (del 4 al 9/12 no salió ninguna y no quedó rastro).
 
 ## 000000. Estado al 28/11/2026 a la noche y lo que sigue (manda sobre todo lo de abajo)
 
