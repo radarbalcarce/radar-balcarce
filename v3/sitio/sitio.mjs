@@ -6,6 +6,7 @@ import { paginaDeNota } from './vistas/nota.mjs';
 import { paginaDePortada, paginaDeSeccion, paginaDeBusqueda, paginaNoEncontrada } from './vistas/listas.mjs';
 import { PORTADA } from './vistas/portada.mjs';
 import { noSeIndexa } from './vistas/clima-diario.mjs';
+import { indexable } from './indexable.mjs';
 import { leerClima, leerFarmacia, leerDolar, leerRegion, leerHistoriaDolar } from './datos-del-dia.mjs';
 import { crearPublicidad, RUTA_MEDIA_KIT } from './vistas/avisos.mjs';
 // (el contador propio y el clic de los avisos: db/lecturas.mjs, REGLAS.md § 11)
@@ -49,11 +50,11 @@ export const CACHE = {
 const HTML = 'text/html; charset=utf-8';
 const XML = 'application/xml; charset=utf-8';
 
-function respuesta(cuerpo, { tipo = HTML, estado = 200, cache = null, indexar = true, cabeceras = {} } = {}) {
+function respuesta(cuerpo, { tipo = HTML, estado = 200, cache = null, indexar = true, seguirEnlaces = false, cabeceras = {} } = {}) {
   const h = { 'content-type': tipo, ...cabeceras };
   if (cache) h['cache-control'] = `public, max-age=${cache[0]}, s-maxage=${cache[1]}`;
   else h['cache-control'] = 'no-store';
-  if (!indexar) h['x-robots-tag'] = 'noindex, nofollow';
+  if (!indexar) h['x-robots-tag'] = seguirEnlaces ? 'noindex, follow' : 'noindex, nofollow';
   return new Response(cuerpo, { status: estado, headers: h });
 }
 
@@ -427,10 +428,12 @@ export function crearSitio({ traer = (...a) => globalThis.fetch(...a), ahora = (
         consultas.paraSeguirLeyendo(env, nota).catch(() => []),
         consultas.listar(env, { limite: 150, despues: new Date(ahora().getTime() - 48 * 3600 * 1000).toISOString() }).catch(() => []),
       ]);
-      const indexarNota = indexar && !noSeIndexa(nota);
+      const indexarNota = indexar && indexable(nota);
+      // Una automática del país no se indexa pero Google sigue sus enlaces («noindex, follow»); la del clima y lo demás de `noSeIndexa` siguen con «noindex, nofollow».
+      const seguirEnlaces = indexar && !indexarNota && !noSeIndexa(nota);
       // «Lo más contado»: lo de las últimas 48 horas con más fuentes, sin repetir lo que ya está en «Seguí leyendo».
       const contadas = masContadas(ultimas, { ahora: ahora(), excluir: [nota.id, ...seguir.map((x) => x.id)] });
-      return { r: respuesta(paginaDeNota(nota, { indexar: indexarNota, contexto: contextoNota, seguir, contadas, conGrafico: env.NOTAS_CON_GRAFICO === 'si', conLineaDeTiempo: env.NOTAS_CON_LINEA_DE_TIEMPO === 'si' }), { cache: contextoNota.publicidad.hayAvisos ? CACHE.conAvisos : CACHE.nota, indexar: indexarNota }), cachear: true };
+      return { r: respuesta(paginaDeNota(nota, { indexar: indexarNota, contexto: contextoNota, seguir, contadas, conGrafico: env.NOTAS_CON_GRAFICO === 'si', conLineaDeTiempo: env.NOTAS_CON_LINEA_DE_TIEMPO === 'si', seguirEnlaces }), { cache: contextoNota.publicidad.hayAvisos ? CACHE.conAvisos : CACHE.nota, indexar: indexarNota, seguirEnlaces }), cachear: true };
     }
 
     // El enlace privado de un borrador (v3/sitio/REGLAS.md § 14): /borrador/<id>/<código largo>. La nota con su formato real pero SIN anuncios, sin medición, sin caché, noindex y sin pasar el código por el Referer.

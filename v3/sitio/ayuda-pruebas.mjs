@@ -9,6 +9,15 @@ export function baseDePrueba() {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(sql('../nucleo/db/schema.sql'));
   sqlite.exec(sql('./db/schema-sitio.sql'));
+  // En producción `notas.origen` existe (la suma schema-redaccion.sql; el sitio la lee en indexable.mjs). Acá se suma sola, y las pruebas que corren schema-redaccion.sql después toleran el «duplicate column».
+  sqlite.exec('ALTER TABLE notas ADD COLUMN origen TEXT');
+  const ejecutar = sqlite.exec.bind(sqlite);
+  sqlite.exec = (texto) => {
+    try { return ejecutar(texto); } catch (e) {
+      if (!/duplicate column name/i.test(String(e?.message))) throw e;
+      for (const l of String(texto).split('\n').map((x) => x.trim()).filter((x) => x && !x.startsWith('--'))) { try { ejecutar(l); } catch (e2) { if (!/duplicate column name/i.test(String(e2?.message))) throw e2; } }
+    }
+  };
   const sentencia = (texto) => ({
     texto,
     params: [],

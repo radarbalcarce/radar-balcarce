@@ -195,7 +195,7 @@ test('la nota diaria del clima: recuadro del auspicio arriba del cuerpo, ilustra
   assert.match(h, /<img src="https:\/\/radarbalcarce\.com\/fotos-notas\/clima-lluvia-[123]\.jpg"/);
   assert.match(h, /<figcaption>Ilustración generada con IA<\/figcaption>/);
   assert.match(h, /Actualizada a las 19:00/);
-  const mapa = sitemapDelMes([{ id: 'clima-2026-11-03', slug: 'x', titulo: 'x', publicada: AHORA.toISOString(), ficha: FICHA_CLIMA }, { id: 'otra1', slug: 'y', titulo: 'y', publicada: AHORA.toISOString(), ficha: null }]);
+  const mapa = sitemapDelMes([{ id: 'clima-2026-11-03', slug: 'x', titulo: 'x', publicada: AHORA.toISOString(), ficha: FICHA_CLIMA }, { id: 'otra1', slug: 'y', titulo: 'y', seccion: 'Balcarce', publicada: AHORA.toISOString(), ficha: null }]);
   assert.equal((mapa.match(/<url>/g) || []).length, 1);
   assert.equal((rss([{ id: 'c', titulo: 'c', publicada: AHORA.toISOString(), seccion: 'Balcarce', ficha: FICHA_CLIMA }]).match(/<item>/g) || []).length, 0);
   const otra = await (await ir(env, '/nota/otra-nota-del-dia-otra1')).text();

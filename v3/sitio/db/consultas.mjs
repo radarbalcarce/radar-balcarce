@@ -2,9 +2,9 @@
 import { slugDe, jsonONull, conFotoHttps } from '../util.mjs';
 import { conCopiaPropia } from '../fotos-copia.mjs';
 import { conDireccionPropia } from '../foto-proxy.mjs';
-import { noSeIndexa } from '../vistas/clima-diario.mjs';
+import { indexable } from '../indexable.mjs';
 
-const CAMPOS = `n.id, n.titulo, n.bajada, n.cuerpo, n.seccion, n.en_dos_lineas, n.ficha, n.foto, n.fuentes, n.fecha_hecho, n.firma, n.creada,
+const CAMPOS = `n.id, n.titulo, n.bajada, n.cuerpo, n.seccion, n.en_dos_lineas, n.ficha, n.foto, n.fuentes, n.fecha_hecho, n.firma, n.creada, n.origen AS n_origen,
   s.slug AS s_slug, s.publicada_en AS s_publicada, s.origen AS s_origen, s.extra AS s_extra`;
 const DESDE = `FROM notas n LEFT JOIN sitio_notas s ON s.id = n.id WHERE n.estado = 'publicada'`;
 const PUBLICADA = `COALESCE(s.publicada_en, n.creada)`;
@@ -45,6 +45,7 @@ export function aNota(f) {
     fuentes: jsonONull(f.fuentes) || [],
     fechaHecho: f.fecha_hecho || null,
     firma: f.firma || '',
+    autoria: f.n_origen || '', // notas.origen: 'redaccion' = propia o escrita a mano (vacío = la escribió el motor); lo usa indexable()
     slug: f.s_slug || slugDe(f.titulo),
     slugFijado: !!f.s_slug,
     publicada: f.s_publicada || f.creada,
@@ -151,10 +152,11 @@ export async function mesesConNotas(env) {
 }
 
 export async function notasDelMes(env, mes) {
-  const r = await env.DB.prepare(`SELECT n.id, n.titulo, n.seccion, n.ficha, n.foto, s.slug AS s_slug, ${PUBLICADA} AS publicada ${DESDE} AND substr(${PUBLICADA}, 1, 7) = ? ORDER BY ${PUBLICADA} DESC`)
+  const r = await env.DB.prepare(`SELECT n.id, n.titulo, n.seccion, n.ficha, n.foto, n.firma, n.fuentes, n.origen AS n_origen, s.slug AS s_slug, ${PUBLICADA} AS publicada ${DESDE} AND substr(${PUBLICADA}, 1, 7) = ? ORDER BY ${PUBLICADA} DESC`)
     .bind(mes).all();
   // Las que no se indexan (la nota diaria del clima, por ejemplo) no van al mapa: antes se colaban porque no se traía la ficha (auditoría del 5/11).
-  return (r.results || []).filter((f) => !noSeIndexa({ id: f.id, ficha: jsonONull(f.ficha) })).map((f) => ({ id: f.id, titulo: f.titulo, seccion: f.seccion, slug: f.s_slug || slugDe(f.titulo), publicada: f.publicada, foto: fotoParaMostrar(jsonONull(f.foto), f.id) }));
+  // Tampoco las automáticas del país (indexable.mjs, decisión del 10/12): por eso se traen la firma, las fuentes y el origen.
+  return (r.results || []).filter((f) => indexable({ id: f.id, seccion: f.seccion, ficha: jsonONull(f.ficha), firma: f.firma || '', autoria: f.n_origen || '', fuentes: jsonONull(f.fuentes) || [] })).map((f) => ({ id: f.id, titulo: f.titulo, seccion: f.seccion, slug: f.s_slug || slugDe(f.titulo), publicada: f.publicada, foto: fotoParaMostrar(jsonONull(f.foto), f.id) }));
 }
 
 /** Fija el titular de la dirección (y la fecha) de las notas que todavía no lo tienen: se hace una vez y no cambia más. */

@@ -1,6 +1,7 @@
 // Mapas del sitio, RSS y robots.txt. Las direcciones son siempre las canónicas (https://radarbalcarce.com/...).
 import { BASE, NOMBRE, SECCIONES, xml, rutaDeNota } from '../util.mjs';
 import { noSeIndexa } from './clima-diario.mjs';
+import { indexable } from '../indexable.mjs';
 
 const CABECERA = '<?xml version="1.0" encoding="UTF-8"?>';
 const fecha = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? new Date(0).toISOString() : d.toISOString(); };
@@ -40,7 +41,7 @@ export function imagenDeMapa(n) {
 export function sitemapDelMes(notas) {
   return `${CABECERA}
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-${notas.filter((n) => !noSeIndexa(n)).map((n) => `<url><loc>${xml(BASE + rutaDeNota(n))}</loc><lastmod>${fecha(n.publicada)}</lastmod>${imagenDeMapa(n)}</url>`).join('\n')}
+${notas.filter((n) => indexable(n)).map((n) => `<url><loc>${xml(BASE + rutaDeNota(n))}</loc><lastmod>${fecha(n.publicada)}</lastmod>${imagenDeMapa(n)}</url>`).join('\n')}
 </urlset>`;
 }
 

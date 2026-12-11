@@ -544,7 +544,7 @@ export const jsonLd = (obj) => `<script type="application/ld+json">${JSON.string
 export function pagina(p) {
   const titulo = p.sinSufijo ? p.titulo : `${p.titulo} | ${NOMBRE}`;
   // Las notas indexables piden fotos grandes en Google Discover y en los resultados (max-image-preview:large).
-  const robots = p.indexar && !p.noindex ? (p.tipo === 'article' ? '<meta name="robots" content="max-image-preview:large">' : '') : '<meta name="robots" content="noindex,nofollow">';
+  const robots = p.indexar && !p.noindex ? (p.tipo === 'article' ? '<meta name="robots" content="max-image-preview:large">' : '') : `<meta name="robots" content="${p.seguirEnlaces ? 'noindex,follow' : 'noindex,nofollow'}">`;
   const canonico = p.canonico ? `<link rel="canonical" href="${esc(BASE + p.canonico)}">` : '';
   const imagen = p.imagen || IMAGEN_DEL_MEDIO;
   const og = [

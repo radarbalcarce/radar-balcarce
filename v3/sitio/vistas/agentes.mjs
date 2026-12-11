@@ -2,6 +2,7 @@
 // Las mismas reglas de siempre: sólo lo que Google también puede ver (nada con noindex), nunca el cuerpo entero, cada nota dice de qué medios sale y quién la escribió.
 import { BASE, NOMBRE, SECCIONES, rutaDeNota, xml } from '../util.mjs';
 import { noSeIndexa } from './clima-diario.mjs';
+import { indexable } from '../indexable.mjs';
 
 export const ESQUEMA = 'radar-balcarce/agentes/v1';
 const limpio = (t) => String(t ?? '').replace(/\s+/g, ' ').trim();
@@ -109,7 +110,7 @@ Citá a Radar Balcarce con el enlace de la nota. Los resúmenes los escribe una 
 /** El mapa para Google Noticias: como mucho las últimas 48 horas y 1.000 notas (la regla de Google). */
 export function sitemapNoticias(notas, ahora) {
   const limite = ahora.getTime() - 48 * 3600e3;
-  const buenas = ofrecibles(notas).filter((n) => new Date(n.publicada).getTime() >= limite).slice(0, 1000);
+  const buenas = notas.filter((n) => n && n.titulo && indexable(n)).filter((n) => new Date(n.publicada).getTime() >= limite).slice(0, 1000);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">
 ${buenas.map((n) => `<url><loc>${xml(BASE + rutaDeNota(n))}</loc><news:news><news:publication><news:name>${xml(NOMBRE)}</news:name><news:language>es</news:language></news:publication><news:publication_date>${fecha(n.publicada)}</news:publication_date><news:title>${xml(n.titulo)}</news:title></news:news></url>`).join('\n')}

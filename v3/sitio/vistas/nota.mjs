@@ -296,7 +296,7 @@ export function placaDeNota(n, ranura) {
   return `<div class="placa-nota" style="--pc:${colorDe(ranura)}" aria-hidden="true"><em>${esc(n.seccion)}</em><b>Radar<i>Balcarce</i></b></div>`;
 }
 
-export function paginaDeNota(n, { indexar, contexto, seguir = [], contadas = [], conGrafico = false, conLineaDeTiempo = false }) {
+export function paginaDeNota(n, { indexar, contexto, seguir = [], contadas = [], conGrafico = false, conLineaDeTiempo = false, seguirEnlaces = false }) {
   const parrafos = parrafosDe(n.cuerpo);
   const canonico = rutaDeNota(n);
   const ranura = ranuraDe(n.seccion);
@@ -329,6 +329,7 @@ ${masContadasHtml(contadas)}
     descripcion: n.bajada || n.enDosLineas || undefined,
     canonico,
     indexar,
+    seguirEnlaces,
     cuerpo,
     imagen: foto?.url ?? placaOgDeNota(n),
     contexto,
