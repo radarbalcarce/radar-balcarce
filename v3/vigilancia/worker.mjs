@@ -7,7 +7,7 @@ import { DIRECCION, contrasenaDelWebhook } from '../redaccion/telegram/worker.mj
 import { chequear, informar, mandarMail } from './vigilancia.mjs';
 import { traerWeb } from './sitio-y-redes.mjs';
 import { VENCIMIENTOS } from './vencimientos.mjs';
-import { URL_TENDENCIAS, chequearTendencias } from './tendencias.mjs';
+import { URL_TENDENCIAS, URL_NOTICIAS, chequearTendencias } from './tendencias.mjs';
 
 /** La dirección pública del núcleo; por el service binding el nombre de host no cuenta, pero hace falta una URL entera. */
 export const DIRECCION_NUCLEO = 'https://radar-nucleo.radarbalcarce.workers.dev';
@@ -45,9 +45,11 @@ export function crearDeps(env, { ahora = () => new Date().toISOString(), claseDe
     // Tendencias de Google para virales (tendencias.mjs); se apagan con TENDENCIAS = "no" en wrangler.toml.
     tendencias: {
       activas: String(env.TENDENCIAS ?? 'si').toLowerCase() !== 'no',
+      // Los dos RSS por separado: si uno falla (null), se usa el otro.
       async traer() {
-        const r = await (fetchDeAfuera ?? ((...a) => fetch(...a)))(URL_TENDENCIAS, { signal: AbortSignal.timeout(ESPERA_MS), headers: { 'user-agent': 'RadarBalcarce/3.0' } });
-        return r.ok ? r.text() : null;
+        const pedir = async (url) => { try { const r = await (fetchDeAfuera ?? ((...a) => fetch(...a)))(url, { signal: AbortSignal.timeout(ESPERA_MS), headers: { 'user-agent': 'RadarBalcarce/3.0' } }); return r.ok ? await r.text() : null; } catch { return null; } };
+        const [trends, noticias] = await Promise.all([pedir(URL_TENDENCIAS), pedir(URL_NOTICIAS)]);
+        return { trends, noticias };
       },
     },
     async traer() {
