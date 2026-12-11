@@ -48,6 +48,7 @@
 24. **Agenda en pausa** (Hernán): rehacer la página con mejor diseño, más detallada; después un carrusel y un reel con los 2 o 3 eventos principales de la semana que inviten a entrar a la página. Fuentes y plan en `PLAN-AGENDA-10-12.md`. **Criterio (Hernán, 10/12):** la agenda es completa y gratis para todos; el que paga tiene un plus (evento destacado) más lo del media kit. Lo mismo cuando haya un **mapa interactivo de todo Balcarce** (idea a futuro: comercios, ferias y lugares, con destacados pagos). Pedir a cada feria o evento sus redes, dirección y horarios: sirven para la agenda y para ofrecerles auspicio más adelante.
 25. Hernán: responder por WhatsApp a la feria agroecológica (Kelly y 21) con las preguntas para la agenda y la nota.
 26. Virales cargados desde el bot sin nota: que salgan solos en TikTok, YouTube y X sin pedir nota (el 8 y 9/12 se subieron a mano sólo a IG/FB y se completaron después).
+28. Mejorar el reel de efemérides (Hernán, 11/12): el «Hace N años» se encimaba con el título de dos renglones (arreglado el 11/12, commit 6bcd7e022); falta revisar el diseño general del reel y, si conviene, rehacer el de Nefertiti del 11/12.
 27. Sehace: dejar anotado el resultado de cada vuelta y avisar por Telegram si pasan 24 h sin notas (del 4 al 9/12 no salió ninguna y no quedó rastro).
 
 ## 000000. Estado al 28/11/2026 a la noche y lo que sigue (manda sobre todo lo de abajo)
