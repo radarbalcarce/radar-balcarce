@@ -54,6 +54,17 @@ Búsquedas y errores: nada.
 `node --test "v3/sitio/*.test.mjs"` (sin red, con SQLite en memoria): la nota con y sin bloques, 404, borradores ocultos, sección paginada,
 mapas, RSS, redirecciones de dirección y la migración con cinco notas reales. Más `portada.test.mjs`: el reparto de la portada, Balcarce primero, los cuatro avisos, el encabezado compartido, el clima y la farmacia con un fetch falso y su caída.
 
+## 6 bis. La página /clima ampliada (10/12/2026, Hernán)
+
+`/clima` es una página fija e indexable (no lleva `noindex`; la nota diaria del clima sí, y no se tocó) pensada como servicio local. Además de lo de siempre (ahora, próximas horas, semana, región, SMN) muestra, todo con plantillas y sin IA:
+
+- **Comparado con lo normal del mes.** «Lo normal» es una tabla fija de 12 meses (`normales-clima.mjs`: máxima y mínima promedio y lluvia total del mes, 1991-2020, del archivo de Open-Meteo / ERA5 para Balcarce). Se calculó una sola vez con `node v3/sitio/scripts/normales-clima.mjs` y no se pide en cada visita; para cambiar de período se vuelve a correr el script. La página dice cuántos grados más cálida o más fresca viene la semana en las máximas y en las mínimas (menos de medio grado es «en línea con lo normal»), muestra los tres valores normales del mes y un gráfico con la mínima y la máxima de cada día sobre la franja normal.
+- **Lluvia acumulada del mes.** Suma lo que llovió desde el día 1 hasta hoy (pedido de Open-Meteo con los últimos 31 días, caché de 1 hora) y lo compara con lo normal de todo el mes y con lo que «tocaría» a esta altura (prorrateado por día): menos de 75 % dice «más seco», más de 125 % «más lluvioso», en el medio «dentro de lo normal». Si falta un solo día del mes en el pedido, no se muestra (nunca un acumulado a medias).
+- **Clima para el campo**, con el criterio escrito debajo de cada dato: **riesgo de helada** (todo día con mínima pronosticada de 3 °C o menos; «a 0° o menos» en negrita); **lluvia prevista de la semana** (suma de los mm de cada día, días con 1 mm o más, gráfico de barras contra el promedio diario del mes); **ventanas para pulverizar** (horas de hoy, mañana y pasado con viento de 3 a 15 km/h a 10 metros y sin lluvia en esa hora, sólo de 6 a 21 h, de 2 horas seguidas o más, sin contar las que ya pasaron; más temperatura y humedad por día). Son datos del pronóstico, no recomendaciones agronómicas: el texto lo aclara. Los números del criterio viven en `CRITERIOS` (`clima-extendido.mjs`).
+- **Título, descripción y títulos H2 para búsqueda** («Clima en Balcarce», «Pronóstico extendido», «heladas», «lluvia acumulada») y un texto al pie, «De dónde salen estos datos», con las fuentes y los criterios.
+- **Si un pedido falla** (`leerExtendido`: uno para los días, uno para las horas, cada uno con su caché y 2,5 s de espera), ese bloque no se muestra y el resto sigue. Si falla todo, quedan lo normal del mes y las heladas con el pronóstico de siempre.
+- Los gráficos son SVG propios (`vistas/grafico-semana.mjs`), con colores de variables, texto alternativo y sin desborde lateral en el celular. Pruebas: `clima-extendido.test.mjs`.
+
 ## 7. Pendientes del clima y la farmacia
 
 - **Farmacia sin cruce de fuentes.** El sistema viejo cruza el cronograma del Colegio con La Vanguardia y Radio Gabal, completa el turno de hoy si el Colegio no lo trae y avisa discrepancias. El sitio nuevo lee sólo el Colegio: si no trae el día, el cuadro dice que no pudo leerlo. Falta decidir si se suma el cruce.

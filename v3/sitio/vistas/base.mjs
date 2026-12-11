@@ -251,6 +251,34 @@ position:relative;max-width:640px;margin:14px 0 4px;border:1px solid var(--sol-b
 .pdia .region td small{display:block;color:var(--pd-s);font-size:12.5px}
 .pdia .region tr.aca td{font-weight:700;background:var(--pd-a)}
 @media(prefers-color-scheme:dark){.pdia{--g-temp:#FF9A6B;--g-lluvia:#6AB0F5;--g-eje:#B9BEC7;--g-grilla:#343A43;--g-fondo:#1D2127}}
+.pdia{--g-frio:#1D4BE0}
+@media(prefers-color-scheme:dark){.pdia{--g-frio:#8FB2FF}}
+.pdia h3{margin:16px 0 6px;font:800 17px var(--serif);color:var(--tinta)}
+.pdia .resalte{margin:0 0 4px;font:700 19px/1.35 var(--serif);color:var(--tinta)}
+.pdia .grafico-lluvia,.pdia .grafico-temp{max-width:560px}
+.g-barra.g-fuerte{opacity:.8}
+.g-normal-linea{stroke:var(--g-temp);stroke-width:2;stroke-dasharray:6 4}
+.g-franja{fill:var(--g-eje);opacity:.16}
+.g-helada{stroke:var(--g-frio);stroke-width:1.5;stroke-dasharray:2 3}
+.g-rango{fill:var(--g-temp);opacity:.75}
+.g-rango.g-rango-frio{fill:var(--g-frio);opacity:.85}
+.g-txt.g-frio{fill:var(--g-frio)}.g-txt.g-eje-t{fill:var(--g-eje)}
+.pdia .leyenda i.rango{height:10px;background:var(--g-temp);opacity:.75}
+.pdia .leyenda i.franja{height:10px;background:var(--g-eje);opacity:.3}
+.pdia .leyenda i.fr{height:10px;background:var(--g-frio)}
+.pdia .leyenda i.pun{height:0;background:none;border-top:2px dashed var(--g-temp);border-radius:0}
+.pdia .campo-caja{margin:0 0 14px;padding:12px 14px;border:1px solid var(--pd-b);border-left:4px solid var(--s-agro);border-radius:12px;background:var(--pd-f);color:var(--pd-t)}
+.pdia .campo-caja h3{margin:0 0 6px;color:var(--pd-t)}
+.pdia .datos.fuera .dato{background:var(--pd-f)}
+.pdia .campo-caja p{margin:4px 0}
+.pdia .cifra{font:800 22px var(--serif);font-variant-numeric:tabular-nums}
+.pdia .criterio{font-size:13.5px;line-height:1.4;color:var(--pd-s)}
+.pdia .lista-campo{margin:0 0 6px;padding-left:20px}
+.pdia .lista-campo li{margin:3px 0}
+.pdia .lista-campo li.fuerte{font-weight:700}
+.pdia .lista-campo.ventanas{list-style:none;padding-left:0}
+.pdia .lista-campo.ventanas li.sin{color:var(--pd-s)}
+.pdia .dato-norm strong,.pdia .dato-acum strong{font-size:22px}
 .pdia{--pd-f:#fff;--pd-t:var(--tinta);--pd-b:var(--linea);--pd-s:var(--suave);--pd-a:var(--crema);--pd-tile:rgba(255,255,255,.72);--pd-sube:#B42318;--pd-baja:#15803D;--pd-acc:#2B7FD0;--h1:#D8EAF8;--h2:#F6FAFD}
 .pdia .t-sol{--h1:#FFE7B0;--h2:#FFF8E6}
 .pdia .t-nube{--h1:#D9E1E8;--h2:#F1F4F7}

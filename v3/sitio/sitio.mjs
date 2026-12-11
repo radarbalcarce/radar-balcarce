@@ -7,6 +7,7 @@ import { paginaDePortada, paginaDeSeccion, paginaDeBusqueda, paginaNoEncontrada 
 import { PORTADA } from './vistas/portada.mjs';
 import { noSeIndexa } from './vistas/clima-diario.mjs';
 import { indexable } from './indexable.mjs';
+import { leerExtendido } from './clima-extendido.mjs';
 import { leerClima, leerFarmacia, leerDolar, leerRegion, leerHistoriaDolar } from './datos-del-dia.mjs';
 import { crearPublicidad, RUTA_MEDIA_KIT } from './vistas/avisos.mjs';
 // (el contador propio y el clic de los avisos: db/lecturas.mjs, REGLAS.md § 11)
@@ -280,7 +281,7 @@ export function crearSitio({ traer = (...a) => globalThis.fetch(...a), ahora = (
     if (DEL_DIA[ruta]) {
       const contexto = await contextoDelDia({ notaClima: ruta === '/clima' });
       // La región se pide sólo para /clima (una llamada con varias coordenadas); si falla, la página sigue sin ese bloque.
-      if (ruta === '/clima') contexto.region = await leerRegion({ traer, cache });
+      if (ruta === '/clima') [contexto.region, contexto.extendido] = await Promise.all([leerRegion({ traer, cache }), leerExtendido({ traer, cache })]);
       if (ruta === '/dolar') contexto.historiaDolar = await leerHistoriaDolar({ traer, cache });
       return { r: respuesta(DEL_DIA[ruta]({ indexar, contexto }), { cache: CACHE.dia, indexar }), cachear: true };
     }

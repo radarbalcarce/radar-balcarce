@@ -390,7 +390,7 @@ test('/clima, /farmacias y /dolar las arma este sitio (no el viejo): título, ca
   assert.equal(c.status, 200);
   assert.match(c.headers.get('cache-control'), /max-age=60, s-maxage=300/);
   const hc = await c.text();
-  assert.match(hc, /<title>El clima en Balcarce hoy y los próximos días \| Radar Balcarce<\/title>/);
+  assert.match(hc, /<title>Clima en Balcarce: pronóstico, heladas y lluvia \| Radar Balcarce<\/title>/);
   assert.match(hc, /<link rel="canonical" href="https:\/\/radarbalcarce\.com\/clima">/);
   assert.match(hc, /<strong class="hc-temp">16°<\/strong>/);
   assert.match(hc, /dc-n">Hoy<\/span>[^]*<b>12°<\/b>[^]*<b>25°<\/b>[^]*18%/);

@@ -20,7 +20,7 @@ export async function conCache(cache, clave, ttl, producir) {
   return valor;
 }
 
-async function pedirTexto(traer, url) {
+export async function pedirTexto(traer, url) {
   const r = await traer(url, { signal: AbortSignal.timeout(ESPERA_MS), headers: { accept: 'application/json,text/html' } });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.text();

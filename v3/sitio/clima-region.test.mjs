@@ -95,14 +95,14 @@ test('/clima: gráfico, región y enlace al SMN; si la región falla, el resto s
   assert.match(h, /Cómo está la región/);
   for (const l of ['Mar del Plata', 'Tandil', 'Necochea', 'Miramar', 'Mar Chiquita']) assert.match(h, new RegExp(l));
   assert.ok(h.includes(`href="${SMN_ALERTAS}"`));
-  assert.match(h, /Los próximos días/);
+  assert.match(h, /Pronóstico extendido: los próximos días/);
 
   const sin = crearSitio({ traer: traerFalso({ fallas: ['latitude=-37.846,'] }), ahora: () => AHORA });
   // Fallan sólo los pedidos con coordenadas múltiples (los de la región).
   const h2 = await (await sin.manejar(new Request('https://radar-sitio.example/clima'), env, null, { cache: null })).text();
   assert.ok(!/Cómo está la región/.test(h2));
   assert.match(h2, /<svg class="grafico-horas"/);
-  assert.match(h2, /Los próximos días/);
+  assert.match(h2, /Pronóstico extendido: los próximos días/);
 });
 
 test('paginaClima sin horarias ni región: no rompe y no muestra esos bloques', () => {

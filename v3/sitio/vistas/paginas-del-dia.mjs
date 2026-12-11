@@ -6,6 +6,7 @@ import { iconoDeClima } from './dia.mjs';
 import { graficoHoras, resumenDeHoras } from './grafico-horas.mjs';
 import { graficoDolar, graficoDolarParaImagen, resumenDeDolar, variacionDe } from './grafico-dolar.mjs';
 import { lugarRotativo } from './avisos.mjs';
+import { bloqueNormal, bloqueCampo, textoDeFuentes } from './clima-campo.mjs';
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -121,7 +122,7 @@ function bloqueSemana(clima, hoyFecha) {
 <span class="dc-t"><b>${grados(d.min)}</b><span class="rango" aria-hidden="true"><i style="left:${izq}%;width:${Math.min(ancho, 100 - izq)}%"></i></span><b>${grados(d.max)}</b></span>
 <span class="dc-ll${llueve && d.lluvia >= 50 ? ' alta' : ''}">${llueve ? `<svg viewBox="0 0 12 16" width="12" height="16" aria-hidden="true"><path d="M6 1C6 1 1 7 1 10.5a5 5 0 0 0 10 0C11 7 6 1 6 1z" fill="currentColor"/></svg>${d.lluvia}%` : '–'}${d.mm != null && d.mm > 0 ? ` <small>${coma(d.mm)} mm</small>` : ''}</span></li>`;
   }).join('');
-  return `<h2>Los próximos días</h2>
+  return `<h2>Pronóstico extendido: los próximos días</h2>
 <ol class="semana">${tarjetas}</ol>
 <p class="nota-chica">Mínima y máxima de cada día. «Lluvia» es la probabilidad de que llueva en el día. La barra compara cada día con la semana.</p>`;
 }
@@ -130,25 +131,27 @@ export function paginaClima({ indexar, contexto = {} } = {}) {
   const clima = contexto.clima;
   let cuerpo;
   if (!clima) {
-    cuerpo = '<h1>El clima en Balcarce</h1><p class="bajada">No pudimos leer el pronóstico en este momento. Probá de nuevo en un rato.</p>';
+    cuerpo = '<h1>Clima en Balcarce</h1><p class="bajada">No pudimos leer el pronóstico en este momento. Probá de nuevo en un rato.</p>';
   } else {
     const hoyFecha = hoyDe(contexto).fecha;
-    cuerpo = `<h1>El clima en Balcarce</h1>
-<p class="bajada">Cómo está el tiempo ahora, hora por hora y cómo viene la semana.</p>
+    cuerpo = `<h1>Clima en Balcarce</h1>
+<p class="bajada">El tiempo en Balcarce ahora, hora por hora y el pronóstico extendido de la semana, comparado con lo normal del mes, con las heladas, la lluvia acumulada y los datos para el campo.</p>
 ${lugarRotativo(contexto, 'clima', 'C1')}
 ${bloqueAhora(clima, contexto)}
 ${contexto.rutaNotaClima ? `<p class="nota-chica"><a class="enlace" href="${esc(contexto.rutaNotaClima)}">La nota de hoy →</a></p>` : ''}
 ${bloqueGrafico(clima.horas)}
 ${bloqueSemana(clima, hoyFecha)}
+${bloqueNormal({ clima, extendido: contexto.extendido, hoy: hoyFecha })}
+${bloqueCampo({ clima, extendido: contexto.extendido, hoy: hoyFecha, minutos: hoyDe(contexto).minutos })}
 ${bloqueRegion(contexto.region)}
 ${bloqueSmn()}
-<p class="nota-chica">Datos de Open-Meteo para Balcarce, que se actualizan cada pocos minutos.</p>`;
+${textoDeFuentes()}`;
   }
   return pagina({
-    titulo: 'El clima en Balcarce hoy y los próximos días',
-    descripcion: 'La temperatura de ahora en Balcarce, la sensación térmica, el viento, la humedad y el pronóstico de los próximos días: mínima, máxima, probabilidad de lluvia.',
+    titulo: 'Clima en Balcarce: pronóstico, heladas y lluvia',
+    descripcion: 'El clima en Balcarce hoy y el pronóstico extendido: temperatura, viento y humedad, comparación con lo normal del mes, riesgo de heladas, lluvia acumulada y ventanas para pulverizar.',
     canonico: '/clima', indexar, contexto, cuerpo: envolver(cuerpo),
-    datos: [paginaLd('El clima en Balcarce hoy y los próximos días', '/clima')],
+    datos: [paginaLd('Clima en Balcarce: pronóstico, heladas y lluvia', '/clima')],
   });
 }
 
