@@ -1,12 +1,12 @@
 // El reel viral desde el bot («Radar sin Claude», etapa 2, 27/11/2026): «viral <link> [tramo]», o un video adjunto (hasta 20 MB, lo que Telegram deja bajar), lanza el workflow
 // «Radar 3.0: viral desde link». Cuando el video está listo, el workflow avisa por POST /viral-aviso y el bot manda el mensaje con los botones:
-//   Publicar · Otro corte · Recortar logo · Con locutora · Sin nota · Descartar
+//   Solo el reel · Publicar · Otro corte · Recortar logo · Sonido y voz · Sin nota · Descartar
 // La lógica común con el panel (pedir, derivar, publicar, descartar) está en v3/redes/viral/pedidos.mjs. Reglas: REGLAS.md de esta carpeta, «El reel viral».
 // Nunca usa IA acá: la IA (tramos y nota) y la voz las usa el workflow. Nada sale a redes sin el botón «Publicar».
 import {
   pedirViral, derivarViral, publicarViral, descartarViral, sinNotaViral, leerPedido, leerResumen, leerNotaDelPedido, leerPedidoEscrito, MAX_BYTES_TELEGRAM, nuevoIdDeViral, ESTADOS, ID_DE_PEDIDO,
 } from '../../redes/viral/pedidos.mjs';
-import { CATEGORIAS } from '../../redes/musica/biblioteca.mjs';
+import { CATEGORIAS, leerAudio, palabraDeAudio, audioEnPalabras } from '../../redes/musica/biblioteca.mjs';
 
 export const POR = 'Hernán (Telegram)';
 const CLAVE_ESPERA = 'viral:espera';
@@ -31,19 +31,43 @@ export function botonesDelViral(id, { recorte = 'no', conNota = true } = {}) {
   return [
     [b('📲 Solo el reel (sin nota)', 'solo')],
     [b(conNota ? '📰 Publicar con nota' : '✅ Publicar', 'pub'), b('✂️ Otro corte', 'corte')],
-    [...(recorte === 'no' ? [b('🔲 Recortar logo', 'rec')] : []), b('🎙️ Con locutora', 'loc'), b('🎵 Música / sonido', 'son')],
+    [...(recorte === 'no' ? [b('🔲 Recortar logo', 'rec')] : []), b('🎚️ Sonido y voz', 'son')],
     [...(conNota ? [b('🔗 Enlazar a otra nota', 'sn')] : []), b('🗑️ Descartar', 'des')],
   ];
 }
 
-/** El menú de sonido: música de fondo debajo del sonido del video, sólo música, o sin sonido. callback «vr:au:<id>:<n>:<código>» (cabe en 64 bytes). */
-export function botonesDeSonido(id, n = 1) {
-  const b = (text, cod) => ({ text, callback_data: `vr:au:${id}:${n}:${cod}` });
+/**
+ * El menú de sonido y voz (Hernán, 10/12/2026): tres preguntas en filas, cualquier combinación (2 × 6 × 3 = 36 con las categorías; 12 sin elegir cuál música).
+ *   fila 1: el sonido del video (con / sin) · filas 2 y 3: la música propia (ninguna o una categoría) · fila 4: la voz (ninguna / locutora / locutor) · «Armar así».
+ * El estado viaja en el botón: «vr:sd:<id>:<n>:<OMV>» (O = 1 con el sonido del video o 0; M = 0 sin música o el número de la categoría; V = n ninguna, a locutora, o locutor),
+ * «vr:sg:<id>:<n>:<OMV>» arma. Cada toque cambia sólo los botones del mismo mensaje. Todo cabe en 64 bytes.
+ */
+const VOCES_DEL_MENU = [['n', 'Sin voz'], ['a', '🎙️ Locutora'], ['o', '🎙️ Locutor']];
+export const estadoDeSonido = (cod) => {
+  const m = /^([01])([0-9])([nao])$/.exec(String(cod ?? ''));
+  const cats = Object.keys(CATEGORIAS);
+  if (!m || Number(m[2]) > cats.length) return null;
+  return { original: m[1] === '1', musica: Number(m[2]) ? cats[Number(m[2]) - 1] : null, voz: m[3] === 'n' ? null : m[3] === 'a' ? 'locutora' : 'locutor' };
+};
+export const codigoDeSonido = ({ original = true, musica = null, voz = null } = {}) => `${original ? 1 : 0}${musica ? Object.keys(CATEGORIAS).indexOf(musica) + 1 : 0}${voz === 'locutora' ? 'a' : voz === 'locutor' ? 'o' : 'n'}`;
+/** El estado de un pedido (su palabra de audio y su voz) → el del menú. */
+export const estadoDePedido = (p) => {
+  const a = leerAudio(p?.audio);
+  const cat = a.musica ? Object.entries(CATEGORIAS).find(([, c]) => c.temas.includes(a.musica))?.[0] ?? null : null;
+  return { original: a.error ? true : a.original, musica: cat, voz: p?.voz === 'locutora' || p?.voz === 'locutor' ? p.voz : null };
+};
+export const textoDelEstado = (e) => `Sonido del video: ${e.original ? 'sí' : 'no'} · Música: ${e.musica ? CATEGORIAS[e.musica].nombre : 'ninguna'} · Voz: ${e.voz === 'locutor' ? 'locutor' : e.voz === 'locutora' ? 'locutora' : 'ninguna'}`;
+
+export function botonesDeSonido(id, n = 1, estado = { original: true, musica: null, voz: null }) {
+  const b = (text, e) => ({ text, callback_data: `vr:sd:${id}:${n}:${codigoDeSonido({ ...estado, ...e })}` });
+  const x = (activo) => (activo ? '✅ ' : '');
   const cats = Object.entries(CATEGORIAS);
   return [
-    ...[cats.slice(0, 3), cats.slice(3)].map((fila) => fila.map(([k, c]) => b(`🔊+🎵 ${c.nombre}`, `+${k}`))),
-    ...[cats.slice(0, 3), cats.slice(3)].map((fila) => fila.map(([k, c]) => b(`🎵 ${c.nombre}`, k))),
-    [b('🔇 Sin sonido', 'no'), b('🔊 Sólo el sonido del video', 'original')],
+    [b(`${x(estado.original)}🔊 Con el sonido del video`, { original: true }), b(`${x(!estado.original)}🔇 Sin el sonido del video`, { original: false })],
+    [b(`${x(!estado.musica)}🔕 Sin música`, { musica: null }), ...cats.slice(0, 2).map(([k, c]) => b(`${x(estado.musica === k)}🎵 ${c.nombre}`, { musica: k }))],
+    cats.slice(2).map(([k, c]) => b(`${x(estado.musica === k)}🎵 ${c.nombre}`, { musica: k })),
+    VOCES_DEL_MENU.map(([c, t]) => b(`${x((estado.voz ?? null) === (c === 'n' ? null : c === 'a' ? 'locutora' : 'locutor'))}${t}`, { voz: c === 'n' ? null : c === 'a' ? 'locutora' : 'locutor' })),
+    [{ text: '▶️ Armar así', callback_data: `vr:sg:${id}:${n}:${codigoDeSonido(estado)}` }, { text: 'Cancelar', callback_data: `vr:no:${id}` }],
   ];
 }
 
@@ -97,9 +121,9 @@ async function alLlegar(dep, m) {
     if (/^\/?(cancelar|no|nada)\b/i.test(texto)) return dep.enviar('Listo, no hago nada.');
     if (espera.que === 'tramo') return dep.enviar(respuestaDePedido(await derivarViral(ctxDe(dep), espera.id, { que: 'corte', tramo: texto })));
     if (espera.que === 'guion') {
-      const locutor = /^locutor\s*:/i.test(texto);
+      const locutor = /^locutor\s*:/i.test(texto) || (espera.voz === 'locutor' && !/^locutora\s*:/i.test(texto));
       const guion = texto.replace(/^locutor[a]?\s*:\s*/i, '').trim();
-      return dep.enviar(respuestaDePedido(await derivarViral(ctxDe(dep), espera.id, { que: 'locutora', n: espera.n, voz: locutor ? 'locutor' : 'locutora', guion })));
+      return dep.enviar(respuestaDePedido(await derivarViral(ctxDe(dep), espera.id, { que: 'locutora', n: espera.n, voz: locutor ? 'locutor' : 'locutora', guion, audio: espera.audio })));
     }
     if (espera.que === 'texto') {
       const r = await publicarViral(ctxDe(dep), espera.id, { n: espera.n ?? 1, modo: 'solo-reel', texto });
@@ -153,10 +177,29 @@ async function alApretar(dep, cb) {
     return dep.enviar(r.error ?? r.texto);
   }
   if (accion === 'son') {
-    if (necesitaOpcion) return dep.enviar('¿A qué opción le cambio el sonido?', { botones: botonesDeOpciones(id, 'son', opciones) });
-    return dep.enviar('¿Qué sonido lleva? «🔊+🎵» = el sonido del video con música bajita de fondo; «🎵» = sólo la música (sin el sonido del video ni subtítulos). La música es propia, sin derechos de nadie. Se arma de nuevo en unos minutos y no gasta voz.', { botones: botonesDeSonido(id, n ?? 1) });
+    if (necesitaOpcion) return dep.enviar('¿A qué opción le cambio el sonido o la voz?', { botones: botonesDeOpciones(id, 'son', opciones) });
+    const e = estadoDePedido(p);
+    return dep.enviar(`Sonido y voz. Elegí las tres cosas y tocá «Armar así». La música es propia, sin derechos de nadie; con voz, la música y el sonido del video van bajitos debajo; sin voz no hay locución. Sin voz no gasta voz ni IA; con voz pide 1 audio (pedido tuyo: no le saca cupo a las piezas automáticas).\n\n${textoDelEstado(e)}`, { botones: botonesDeSonido(id, n ?? 1, e) });
+  }
+  if (accion === 'sd') {
+    const e = estadoDeSonido(String(cb.data ?? '').split(':')[4]);
+    if (!e) return null;
+    if (cb.message?.message_id && dep.editarBotones) await dep.editarBotones(cb.message.message_id, botonesDeSonido(id, n ?? 1, e));
+    return null;
+  }
+  if (accion === 'sg') {
+    const e = estadoDeSonido(String(cb.data ?? '').split(':')[4]);
+    if (!e) return null;
+    const audio = palabraDeAudio({ original: e.original, musica: e.musica ? CATEGORIAS[e.musica].temas[0] : null });
+    if (cb.message?.message_id) await dep.quitarBotones(cb.message.message_id);
+    if (!e.voz) return dep.enviar(respuestaDePedido(await derivarViral(ctx, id, { que: 'audio', n: n ?? 1, audio, voz: 'no' })));
+    // Con la misma voz y el mismo guion de antes, se repite (la memoria de voz no gasta cupo); si no, pide el guion.
+    if (p.voz === e.voz && p.guion) return dep.enviar(respuestaDePedido(await derivarViral(ctx, id, { que: 'audio', n: n ?? 1, audio, voz: e.voz })));
+    await dep.kv.put(CLAVE_ESPERA, JSON.stringify({ que: 'guion', id, n: n ?? 1, voz: e.voz, audio }), { expirationTtl: TTL_ESPERA });
+    return dep.enviar(`Sale ${audioEnPalabras(leerAudio(audio))}, con ${e.voz === 'locutor' ? 'el locutor' : 'la locutora'}. Mandame el guion que lee (de 5 palabras a 600 letras). Pide 1 audio a la voz (pedido tuyo: no le saca cupo a las piezas automáticas). «cancelar» para dejarlo.`);
   }
   if (accion === 'au') {
+    // Botones viejos de mensajes anteriores (antes del menú de sonido y voz): sólo el sonido, sin tocar la voz.
     const cod = String(cb.data ?? '').split(':')[4] ?? '';
     const audio = cod.startsWith('+') ? `original${cod}` : cod;
     if (cb.message?.message_id) await dep.quitarBotones(cb.message.message_id);

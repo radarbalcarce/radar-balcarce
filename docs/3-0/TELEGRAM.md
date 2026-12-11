@@ -223,3 +223,15 @@ El bot también es el canal por donde llegan los avisos del sistema (no hace fal
 | `/ultimas`, `/pendientes`, `/retirar`, `/corregir`, `/ayuda` | `v3/redaccion/telegram/administrar.mjs` |
 | Lo que Claude le dice a Hernán por el bot y lo que Hernán contesta | `v3/redaccion/telegram/herramientas.mjs`; workflow «Radar 3.0: Telegram» (acciones `decir` y `leer`) |
 | Las preguntas del perfil que se le mandaron a Hernán | `v3/redaccion/telegram/mensajes/perfil-preguntas.md` |
+
+## Virales: sonido, música y voz (10/12/2026)
+
+Cuando el viral está listo, el bot manda el video con los botones. **«🎚️ Sonido y voz»** abre un menú de tres preguntas (lo elegido lleva ✅; tocar cambia sólo los botones):
+
+| Pregunta | Opciones |
+|---|---|
+| Sonido del video | 🔊 Con el sonido del video · 🔇 Sin el sonido del video |
+| Música propia (biblioteca, sin derechos de nadie) | 🔕 Sin música · 🎵 Calma · Emotivo · Campo · Elegante · Energía |
+| Voz | Sin voz · 🎙️ Locutora · 🎙️ Locutor |
+
+Después, **«▶️ Armar así»** (o «Cancelar»). Vale cualquier combinación, incluso nada de sonido. Con voz, el bot pide el guion (de 5 palabras a 600 letras) y la música y el sonido del video quedan bajitos debajo de la voz; sin voz no hay guion ni locución. Con voz pide 1 audio (pedido tuyo: no le saca cupo a las piezas automáticas); sin voz no gasta voz ni IA. «📲 Solo el reel (sin nota)» sigue primero. En el panel está igual, en «Sonido, música y voz». Detalle: `v3/redes/viral/REGLAS.md` § 9.

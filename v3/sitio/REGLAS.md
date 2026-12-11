@@ -301,7 +301,7 @@ Se reusó lo que ya había (estado `borrador` de `notas`, la pantalla «Cargar u
 
 - Solapa **«Reel viral»** (`panel-viral.mjs`, rutas `/panel/viral*`): link o video (mp4, mov o webm, hasta 80 MB, a R2 `subidos/`), tramo opcional, «Hacer la nota», «Recortar logo» (al centro o
   a mano `ancho:alto:x:y`) y «Con locutora» con el guion. Lista los pedidos; cada uno muestra los videos desde R2 (`/panel/viral/<id>/archivo/opcion-N.mp4`, con Range; sólo esos nombres),
-  la nota en borrador y los mismos botones del bot (Publicar, Otro corte, Recortar logo, Con locutora, Sin nota, Descartar). Lógica común: `v3/redes/viral/pedidos.mjs`.
+  la nota en borrador y los mismos botones del bot (Publicar, Otro corte, Recortar logo, Sonido, música y voz, Sin nota, Descartar). Lógica común: `v3/redes/viral/pedidos.mjs`.
   Necesita el binding `RENDER` (radar-render) y el secreto `GITHUB_TOKEN_ACCIONES` (lo carga el despliegue desde `RELOJ_GITHUB_TOKEN`); sin token, error claro y nada se lanza.
 - Se sacó la casilla «Sin el aviso de voz con IA» del pedido de reel y de la nota nueva: desde el 22/11 los textos de redes no llevan el aviso (`v3/redes/REGLAS.md` § 32), y `pedirReel` ya no guarda `sinAviso`.
 - Una foto con dirección a medias (`/fotos-notas/x.jpg`) se guarda en el pedido de reel como `https://radarbalcarce.com/fotos-notas/x.jpg` (`fotosConDireccionEntera`); lo mismo hace

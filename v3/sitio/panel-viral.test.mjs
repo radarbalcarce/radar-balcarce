@@ -80,7 +80,7 @@ test('el pedido listo: muestra el video desde R2 (con Range) y los botones; «Re
   await anotarAviso(t.env.DB, { id, estado: 'listo' }, AHORA);
   const h = await (await t.ir(`/panel/viral/${id}`, { cookie: s.cookie })).text();
   assert.match(h, /<video/);
-  for (const accion of ['publicar', 'corte', 'recorte', 'locutora', 'sin-nota', 'descartar']) assert.ok(h.includes(`/panel/viral/${id}/${accion}`), accion);
+  for (const accion of ['publicar', 'sonido', 'corte', 'recorte', 'sin-nota', 'descartar']) assert.ok(h.includes(`/panel/viral/${id}/${accion}`), accion);
   const v = await t.ir(`/panel/viral/${id}/archivo/opcion-1.mp4`, { cookie: s.cookie, cabeceras: { range: 'bytes=0-4' } });
   assert.equal(v.status, 206);
   assert.equal(await v.text(), 'VIDEO');

@@ -210,12 +210,19 @@ export async function derivarViral(ctx, padreId, { que, tramo, n, recorte, voz, 
     if (a.error) return { error: a.error };
     const o = opcionDe(resumen, n ?? 1);
     if (!o) return { error: 'No encuentro esa opción.' };
-    return pedirViral(ctx, { ...base, tramo: tramoDeOpcion(o), voz: padre.voz, guion: padre.guion, audio: palabraDeAudio(a) });
+    // Y la voz (Hernán, 10/12/2026: las 12 combinaciones): `voz` vacía = la que ya tenía; 'no' = sin voz; 'locutora' o 'locutor' (con su `guion`, o el que ya tenía).
+    const v = voz === undefined || voz === null || voz === '' ? padre.voz : voz === 'no' ? null : voz;
+    const g = v ? String(guion ?? '').trim() || padre.guion : null;
+    return pedirViral(ctx, { ...base, tramo: tramoDeOpcion(o), voz: v, guion: g, audio: palabraDeAudio(a) });
   }
   const o = opcionDe(resumen, n ?? 1);
   if (!o) return { error: 'No encuentro esa opción.' };
   if (que === 'recorte') return pedirViral(ctx, { ...base, tramo: tramoDeOpcion(o), recorte: recorte || 'centro', voz: padre.voz, guion: padre.guion });
-  if (que === 'locutora') return pedirViral(ctx, { ...base, tramo: tramoDeOpcion(o), voz: voz || 'locutora', guion });
+  if (que === 'locutora') {
+    const a = audio === undefined || audio === null || audio === '' ? { original: true, musica: null, ...leerAudio(padre.audio) } : leerAudio(audio);
+    if (a.error) return { error: a.error };
+    return pedirViral(ctx, { ...base, tramo: tramoDeOpcion(o), voz: voz || 'locutora', guion, audio: palabraDeAudio(a) });
+  }
   return { error: 'No sé hacer eso.' };
 }
 
