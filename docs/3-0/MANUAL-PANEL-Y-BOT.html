@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manual corto del panel y del bot · Radar Balcarce</title>
+<style>
+@font-face{font-family:"Inter";font-weight:400;src:url("../../reels/marca/fuentes/Inter-400.ttf")}
+@font-face{font-family:"Inter";font-weight:600;src:url("../../reels/marca/fuentes/Inter-600.ttf")}
+@font-face{font-family:"Inter";font-weight:700;src:url("../../reels/marca/fuentes/Inter-700.ttf")}
+@font-face{font-family:"Serif";font-weight:700;src:url("../../reels/marca/fuentes/SourceSerif4-700.ttf")}
+@font-face{font-family:"Serif";font-weight:900;src:url("../../reels/marca/fuentes/SourceSerif4-900.ttf")}
+:root{--tinta:#14161A;--papel:#FFFFFF;--crema:#F4F1EA;--placa:#FAF8F3;--linea:#E4DFD2;--suave:#6B6F6C;--rojo:#C7381C;--rojo-oscuro:#9C2B15}
+@page{size:120mm 230mm;margin:9mm 8mm 11mm}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0 auto;max-width:560px;padding:14px;background:var(--placa);color:var(--tinta);font-family:Inter,Arial,sans-serif;font-size:15px;line-height:1.45}
+h1,h2,h3{font-family:Serif,Georgia,serif;margin:0;color:var(--tinta)}
+.firma{font-family:Serif,Georgia,serif;font-weight:900;font-size:22px}.firma span{color:var(--rojo)}
+.portada{background:var(--crema);border:1px solid var(--linea);border-radius:10px;padding:18px 16px;margin-bottom:14px}
+.portada h1{font-size:30px;line-height:1.1;margin:14px 0 8px}
+.portada p{margin:6px 0;color:#2b2e33}
+.rotulo{font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--suave)}
+.cierre{display:flex;justify-content:space-between;align-items:center;border-top:2px solid var(--tinta);margin-top:14px;padding-top:7px;font-size:12px;color:var(--tinta)}
+.cierre .firma{font-size:15px}
+section{margin:0 0 14px;background:#fff;border:1px solid var(--linea);border-radius:10px;overflow:hidden;break-inside:auto}
+section>header{color:#fff;padding:10px 14px;background:var(--c,var(--tinta))}
+section>header .rotulo{color:rgba(255,255,255,.82)}
+section>header h2{color:#fff;font-size:21px;line-height:1.15;margin-top:2px}
+.cuerpo{padding:12px 14px}
+h3{font-size:16px;margin:12px 0 4px}
+h3:first-child{margin-top:0}
+p{margin:6px 0}
+ol,ul{margin:6px 0;padding-left:21px}
+li{margin:4px 0}
+li::marker{font-weight:700;color:var(--rojo)}
+code,.cmd{font-family:Consolas,"Courier New",monospace;font-size:13px;background:var(--crema);border:1px solid var(--linea);border-radius:4px;padding:0 4px;white-space:normal;word-break:break-word}
+.btn{display:inline-block;font-weight:700;font-size:13.5px;background:var(--tinta);color:#fff;border-radius:6px;padding:1px 7px;margin:1px 0}
+.btn.r{background:var(--rojo)}
+.nota{background:var(--crema);border-left:4px solid var(--rojo);border-radius:4px;padding:7px 10px;margin:9px 0;font-size:14px}
+.no{background:#fbeceb;border-left:4px solid var(--rojo-oscuro)}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:7px 0}
+th{text-align:left;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--suave);border-bottom:2px solid var(--tinta);padding:4px 5px}
+td{border-bottom:1px solid var(--linea);padding:5px;vertical-align:top}
+tr{break-inside:avoid}
+.indice{columns:1;font-size:14px}
+.indice li{margin:2px 0}
+section>header{break-after:avoid;break-inside:avoid}
+.cuerpo{break-before:avoid}
+.cuerpo>*:first-child{break-before:avoid}
+.cuerpo>p:first-child,.cuerpo>h3:first-child{break-inside:avoid}
+@media print{body{font-size:13px;line-height:1.4;padding:0;max-width:none}.cuerpo{padding:9px 11px}section>header{padding:8px 11px}section>header h2{font-size:19px}table{font-size:12.5px}code{font-size:11.5px}}
+section,.nota{orphans:3;widows:3}
+h2,h3{break-after:avoid}
+</style>
+</head>
+<body>
+
+<div class="portada">
+  <div class="firma">Radar <span>Balcarce</span></div>
+  <div class="rotulo" style="margin-top:14px">Manual corto · 11 de diciembre de 2026</div>
+  <h1>El panel y el bot, paso a paso</h1>
+  <p>Para Hernán y Andrés, desde el celular. Cada tarea frecuente en pocas líneas: qué tocar y en qué orden.</p>
+  <p class="rotulo" style="margin-top:12px">Panel: radarbalcarce.com/panel<br>Bot: @radarbalcarce_bot</p>
+  <ol class="indice" style="margin-top:12px">
+    <li>Cómo entrar al panel</li>
+    <li>Cargar una nota propia y verla antes de publicar</li>
+    <li>Publicar un viral</li>
+    <li>Retirar o corregir una nota</li>
+    <li>Mandar una nota a las redes: /redes y /repaso</li>
+    <li>Cargar un aviso de un comercio</li>
+    <li>Qué avisos llegan por Telegram y qué hacer</li>
+    <li>Qué pedirle a Claude</li>
+    <li>Si algo no anda</li>
+  </ol>
+  <div class="cierre"><span class="firma">Radar <span>Balcarce</span></span><span>radarbalcarce.com</span></div>
+</div>
+
+<section style="--c:#14161A">
+  <header><div class="rotulo">1</div><h2>Cómo entrar al panel</h2></header>
+  <div class="cuerpo">
+    <ol>
+      <li>En el bot escribí <code>/panel</code>.</li>
+      <li>Te manda un enlace. Tocalo y después tocá <span class="btn">Entrar al panel</span>.</li>
+      <li>Listo: el teléfono queda adentro 30 días. Si no, pedí otro <code>/panel</code>.</li>
+    </ol>
+    <div class="nota">El enlace sirve <b>una sola vez</b> y vence a los <b>15 minutos</b>. No lo reenvíes: es tu llave.</div>
+    <h3>El menú de arriba</h3>
+    <table>
+      <tr><td><b>Notas</b></td><td>La lista de todo lo publicado. Cada fila trae Ocultar, Mostrar y Reel.</td></tr>
+      <tr><td><b>Redes de hoy</b></td><td>Qué salió hoy, qué no y por qué. Sólo se mira.</td></tr>
+      <tr><td><b>Cargar una nota</b></td><td>Formulario para escribirla vos.</td></tr>
+      <tr><td><b>Nota con IA</b></td><td>Pegás el material y la IA arma la nota.</td></tr>
+      <tr><td><b>Reel viral</b></td><td>Armar un reel desde un link o un video.</td></tr>
+      <tr><td><b>Avisos</b></td><td>Publicidad de los comercios.</td></tr>
+      <tr><td><b>Estado</b></td><td>Cupo de voz, últimos errores y notas de hoy.</td></tr>
+    </table>
+    <p class="nota-chica" style="font-size:13px;color:var(--suave)">Hoy el bot atiende un solo chat de Telegram (el de Hernán). Para sumar a Andrés, pedírselo a Claude (ver sección 8).</p>
+  </div>
+</section>
+
+<section style="--c:#B91C1C">
+  <header><div class="rotulo">2</div><h2>Cargar una nota propia y verla antes de publicar</h2></header>
+  <div class="cuerpo">
+    <p>En los dos caminos la nota <b>nunca sale sola</b>: primero ves cómo queda y recién ahí das el OK.</p>
+
+    <h3>Camino A: por el bot (lo más rápido)</h3>
+    <ol>
+      <li>Mandá lo que tengas: texto, audios (hasta 8), fotos o un enlace. Podés mandar varios mensajes seguidos (menos de 10 minutos entre uno y otro).</li>
+      <li>Escribí <code>armala</code> (o <code>/nota</code>). Tarda cerca de un minuto.</li>
+      <li>El bot te manda la <b>vista previa</b>: título, bajada, cuerpo, sección y la foto que usaría.</li>
+      <li>Para cambiar algo, escribí o grabá la corrección y el bot rehace la vista previa. Una foto sola pasa a ser la de portada.</li>
+      <li>Si está bien, mandá <b>solamente</b> <code>ok</code>. Con <code>no</code> o <code>/cancelar</code> se descarta.</li>
+      <li>El bot te da el enlace y pregunta qué hacer en redes: <span class="btn">Todo</span> <span class="btn">Posteo e historia</span> <span class="btn">Sólo la web</span>. Si no contestás en 1 hora, queda sólo la web.</li>
+    </ol>
+    <div class="nota no"><b>Ojo:</b> «ok pero sacá lo del tránsito» <b>no publica</b>: se toma como corrección. Para publicar, sólo «ok».</div>
+    <ul>
+      <li><b>Flyer, afiche o placa:</b> mandá esa foto con el pie <code>flyer</code> y va entera, sin recortar.</li>
+      <li><b>Bienvenida de un comercio que contrató:</b> empezá el mensaje con <code>bienvenida</code>, reenviá sus audios, texto y fotos, y decí «armala».</li>
+      <li>Fotos solas, sin texto ni audio, no alcanzan para armar.</li>
+    </ul>
+
+    <h3>Camino B: por el panel</h3>
+    <p><b>Con IA:</b> <span class="btn">Nota con IA</span></p>
+    <ol>
+      <li>Pegá todo el material en el campo grande y sumá las fotos.</li>
+      <li>Elegí sección y firma (por defecto «Hernán Accomo») y tocá <span class="btn r">Que la IA arme la nota</span>. Tocalo una sola vez.</li>
+      <li>Cae en <b>borrador</b> con vista previa. Si la verificación marcó frases sin respaldo, salen en rojo y no te deja publicar hasta que edites y guardes, o tildes «Lo revisé y la quiero publicar así».</li>
+    </ol>
+    <p><b>A mano:</b> <span class="btn">Cargar una nota</span> con título, bajada, sección y al menos 3 párrafos. Tocá <span class="btn">Guardar como borrador y ver la vista previa</span>.</p>
+
+    <h3>En la vista previa del borrador</h3>
+    <ul>
+      <li><span class="btn">Seguir editando</span> para cambiar texto y fotos.</li>
+      <li><span class="btn">Crear el enlace privado</span>: te da un enlace para <b>mandarle la nota a alguien</b> con su formato real y una franja roja de «BORRADOR privado». Nadie más la ve ni Google. <span class="btn">Apagar el enlace</span> lo deja sin efecto.</li>
+      <li><span class="btn r">Publicar</span> la saca al sitio. <span class="btn">Descartar</span> la deja de lado (no se borra nada).</li>
+    </ul>
+    <p>Abajo de todo, el bloque <b>Redes</b> deja elegido qué sale al publicar (posteo, historia, reel, voz, fotos del reel). Sin tocar nada, sale sólo en el sitio. Tildá «Que salga ya» para adelantar el armado (sale en unos 15 a 30 minutos).</p>
+  </div>
+</section>
+
+<section style="--c:#7C3AED">
+  <header><div class="rotulo">3</div><h2>Publicar un viral</h2></header>
+  <div class="cuerpo">
+    <h3>Pedirlo</h3>
+    <p><b>Por el bot:</b> escribí <code>viral &lt;link&gt;</code>. Se puede sumar un tramo (<code>1:10-1:40</code>), <code>sin nota</code> o <code>recortar</code> (saca un logo). También podés mandar el video directo (hasta 20 MB).</p>
+    <p><b>Por el panel:</b> <span class="btn">Reel viral</span>, pegá el link o subí el video (hasta 80 MB) y tocá <span class="btn r">Pedir el reel viral</span>.</p>
+    <p>Cuando está listo, el bot te manda el video con botones. En el panel, el pedido aparece en la lista con los mismos botones.</p>
+
+    <h3>Los botones, en orden</h3>
+    <table>
+      <tr><td><span class="btn r">📲 Solo el reel (sin nota)</span></td><td>Lo más usado. Te pide el texto del posteo: primera línea = título; abajo, una o dos frases de qué muestra el video. Publica sin crear ninguna nota.</td></tr>
+      <tr><td><span class="btn">Publicar con nota</span></td><td>Sale el reel con su nota.</td></tr>
+      <tr><td><span class="btn">✂️ Otro corte</span></td><td>Pedís otro tramo (por ejemplo 1:10-1:40).</td></tr>
+      <tr><td><span class="btn">🔲 Recortar logo</span></td><td>Saca esquinas donde suele ir el logo de otro medio.</td></tr>
+      <tr><td><span class="btn">🎚️ Sonido y voz</span></td><td>Ver abajo.</td></tr>
+      <tr><td><span class="btn">🔗 Enlazar a otra nota</span></td><td>Cuando el tema ya tiene nota en el sitio.</td></tr>
+      <tr><td><span class="btn">🗑️ Descartar</span></td><td>Lo tira.</td></tr>
+    </table>
+    <div class="nota"><b>Nada sale a redes sin tu botón de publicar.</b> Si hay varias opciones de corte, el bot pregunta cuál.</div>
+
+    <h3>🎚️ Sonido y voz: tres preguntas</h3>
+    <p>Tocás cada opción (la elegida lleva ✅) y al final <span class="btn">▶️ Armar así</span>. Vale cualquier combinación, incluso sin sonido.</p>
+    <table>
+      <tr><th>Pregunta</th><th>Opciones</th></tr>
+      <tr><td>Sonido del video</td><td>🔊 Con el sonido · 🔇 Sin el sonido</td></tr>
+      <tr><td>Música (propia, sin derechos de nadie)</td><td>🔕 Sin música · Calma · Emotivo · Campo · Elegante · Energía</td></tr>
+      <tr><td>Voz</td><td>Sin voz · 🎙️ Locutora · 🎙️ Locutor</td></tr>
+    </table>
+    <ul>
+      <li><b>Con voz:</b> el bot te pide el guion (de 5 palabras a 600 letras). La música y el sonido del video quedan bajitos debajo. Gasta 1 audio de voz.</li>
+      <li><b>Sin voz:</b> no gasta voz ni IA.</li>
+      <li>En el panel es lo mismo, en «Sonido, música y voz» dentro del pedido.</li>
+    </ul>
+    <div class="nota">¿Qué viral conviene? A las 9, 15 y 21 el bot manda <b>«🔥 Tendencias»</b>: ⭐ marca los temas que sirven para un viral nuestro.</div>
+  </div>
+</section>
+
+<section style="--c:#831843">
+  <header><div class="rotulo">4</div><h2>Retirar o corregir una nota</h2></header>
+  <div class="cuerpo">
+    <p>En los comandos podés pegar el <b>enlace entero</b> o sólo el <b>código del final</b> (en <code>la-escuela-67zuqsi</code> el código es <code>67zuqsi</code>).</p>
+
+    <h3>Retirar (la saca del sitio)</h3>
+    <ol>
+      <li><code>/retirar &lt;enlace o código&gt; &lt;motivo&gt;</code></li>
+      <li>El bot te muestra el título. Contestá <code>sí</code>.</li>
+    </ol>
+    <p>Sin motivo no avanza. La nota no se borra: queda retirada, con motivo y fecha.</p>
+
+    <h3>Corregir</h3>
+    <ol>
+      <li><code>/corregir &lt;enlace o código&gt;</code></li>
+      <li>Escribí lo que cambia, en una de estas tres formas:
+        <ul style="margin-top:3px">
+          <li><code>título: Nuevo título</code></li>
+          <li><code>bajada: Nueva bajada</code></li>
+          <li><code>cuerpo: reemplazá "X" por "Y"</code></li>
+        </ul></li>
+      <li>El bot muestra antes y después. Contestá <code>sí</code>.</li>
+    </ol>
+    <p>El texto original queda anotado. Una nota retirada no se corrige. Las acciones que esperan tu «sí» vencen a los 10 minutos.</p>
+
+    <h3>Más comandos útiles</h3>
+    <table>
+      <tr><td><code>/ultimas</code></td><td>Las 10 últimas publicadas, con enlace.</td></tr>
+      <tr><td><code>/pendientes</code></td><td>Borradores que esperan.</td></tr>
+      <tr><td><code>/ocultar</code> · <code>/mostrar</code></td><td>Saca o devuelve una nota sin retirarla (reversible). <code>/ocultas</code> lista las ocultas.</td></tr>
+      <tr><td><code>/seccion &lt;nota&gt; Argentina</code></td><td>Cambia la sección.</td></tr>
+      <tr><td><code>/foto &lt;nota&gt;</code></td><td>Mandás las fotos nuevas (la primera es la portada) y cerrás con «listo». <code>/foto &lt;nota&gt; ninguna</code> las saca.</td></tr>
+      <tr><td><code>/menciones &lt;nota&gt; @cuenta</code></td><td>Cuentas que se nombran en las redes.</td></tr>
+    </table>
+    <p><b>En el panel:</b> <span class="btn">Notas</span> → tocás la nota. Ahí están Texto, Fotos, Redes y «Retirar la nota» (desplegables). Los cambios se ven en el sitio en hasta 5 minutos.</p>
+  </div>
+</section>
+
+<section style="--c:#0F766E">
+  <header><div class="rotulo">5</div><h2>Mandar una nota a las redes: /redes y /repaso</h2></header>
+  <div class="cuerpo">
+    <h3>/redes</h3>
+    <p><code>/redes &lt;enlace o código&gt; &lt;formatos&gt;</code> manda una nota ya publicada. Formatos: <code>posteo</code>, <code>historia</code>, <code>reel</code> o <code>todo</code> (se pueden juntar).</p>
+    <p>Ejemplo: <code>/redes mi-nota-67zuqsi reel posteo</code></p>
+    <ul>
+      <li>Sirve para notas propias y también para las automáticas.</li>
+      <li>La ley, el tono y la foto se controlan igual: lo que no se puede, no sale.</li>
+      <li>Sin formatos, o con uno que no entiende, explica y no cambia nada.</li>
+    </ul>
+
+    <h3>/repaso</h3>
+    <p><code>/repaso &lt;enlace o código&gt;</code> la pone <b>primera en el próximo repaso en video</b> (el de las 10, las 15 o las 21). El pedido vale 24 horas.</p>
+
+    <h3>Lo mismo en el panel</h3>
+    <ul>
+      <li>En <span class="btn">Notas</span>, el botón <span class="btn">Reel</span> de la fila abre la pantalla del reel: elegís redes, formato (Reel, Historia o Posteo), de 1 a 5 fotos, voz y «sumarla al próximo repaso».</li>
+      <li>«Sin historia» deja sólo el reel.</li>
+      <li>«Que salga ya» adelanta el armado.</li>
+      <li>En la ficha de la nota, <b>¿Qué salió de esta nota?</b> muestra qué se publicó y dónde.</li>
+    </ul>
+    <div class="nota">Los reels salen con la voz de siempre (locutora o locutor). Si se agotó el cupo de voz del día (15), la pieza no sale: nunca sale con otra voz.</div>
+  </div>
+</section>
+
+<section style="--c:#B45309">
+  <header><div class="rotulo">6</div><h2>Cargar un aviso de un comercio</h2></header>
+  <div class="cuerpo">
+    <p>Pestaña <span class="btn">Avisos</span> del panel. Arriba ves los avisos cargados con su estado (Activo, Programado, Vencido, Apagado); abajo, el formulario.</p>
+    <ol>
+      <li><b>Comercio:</b> el nombre. Si ya existe uno igual, se actualiza (no se duplica).</li>
+      <li><b>Texto corto:</b> hasta 120 letras. Sin imagen, es lo que se ve.</li>
+      <li><b>Enlace:</b> empieza con <code>https://</code> (su Instagram, su página o <code>https://wa.me/549…</code>).</li>
+      <li><b>Plan:</b> $ 5.000, 10.000, 20.000, 30.000, 50.000 o Libre. El plan sugiere los lugares; podés tildar otros.</li>
+      <li><b>Desde / Hasta:</b> opcionales. El día siguiente al «hasta» ya no sale.</li>
+      <li><b>Imagen:</b> JPG o PNG, menos de 300 KB. Opcional.</li>
+      <li>Tocá <span class="btn">👁️ Ver cómo queda</span> para mirarlo y <span class="btn r">💾 Guardar el aviso</span> para cargarlo.</li>
+    </ol>
+    <table>
+      <tr><th>Lugar</th><th>Medida</th></tr>
+      <tr><td>Fijo, después de las postales, pie y notas</td><td>1200 × 300 px (4:1)</td></tr>
+      <tr><td>Columna de la tapa</td><td>600 × 500 px (6:5)</td></tr>
+    </table>
+    <p>Texto grande, que en el celular se lea a unos 360 px de ancho.</p>
+    <h3>Apagar, prender y cambiar</h3>
+    <ul>
+      <li>En la lista, el botón de cada aviso lo <b>apaga</b> o lo <b>prende</b>. Apagar no borra: se puede prender de nuevo.</li>
+      <li>Para cambiar texto, imagen o fechas: volvé a cargarlo con <b>el mismo nombre de comercio</b>.</li>
+      <li>Se ve en el sitio en hasta 5 minutos.</li>
+    </ul>
+    <div class="nota">Cada aviso lleva el rótulo «Publicidad». Una <b>bienvenida</b> a un comercio que contrató es una nota (sección 2) y sale sin rótulo de publicidad.</div>
+  </div>
+</section>
+
+<section style="--c:#3F5A8C">
+  <header><div class="rotulo">7</div><h2>Qué avisos llegan por Telegram y qué hacer</h2></header>
+  <div class="cuerpo">
+    <p>Llegan solos al mismo chat del bot. Los problemas se avisan <b>una sola vez</b> y, cuando se arreglan, llega «volvió a andar». Si el bot mismo estuviera caído, se manda un mail a radarbalcarce@gmail.com.</p>
+    <table>
+      <tr><th>Aviso</th><th>Qué hacer</th></tr>
+      <tr><td><b>Informe de las 8 y las 20</b>: notas publicadas y frenadas (y por qué), gasto de IA, fuentes caídas. El de las 8 suma «Redes de ayer».</td><td>Leerlo. Si dice «Todo en orden.», nada más. Si una pieza no salió «dos días seguidos», pasárselo a Claude.</td></tr>
+      <tr><td><b>Resumen de las 21:30</b> (notas del día) y <b>de las 22:05</b> (posteos por red)</td><td>Sólo informan.</td></tr>
+      <tr><td><b>El núcleo no hace vueltas, no contesta, o está en modo prueba</b> (no publica)</td><td>Esperar el «volvió a andar». Si pasa una hora sin volver, pedirle a Claude que lo mire.</td></tr>
+      <tr><td><b>El sitio no publica notas nuevas</b> (de 7 a 24 h) o una nota da error</td><td>Mirar radarbalcarce.com. Si sigue, avisar a Claude.</td></tr>
+      <tr><td><b>Sehace sin notas hace más de 24 horas</b></td><td>El aviso dice cuándo salió la última y qué hizo el sistema después. Pasárselo a Claude.</td></tr>
+      <tr><td><b>Gasto de IA al 80 %</b> del freno (US$ 7) o <b>pedidos del día al 80 %</b> del tope</td><td>No hay que tocar nada. Al llegar al tope, el núcleo deja de redactar hasta mañana. Subir el tope lo decide Hernán.</td></tr>
+      <tr><td><b>Fuente caída hace 3 días</b></td><td>Pedirle a Claude que la corrija o la apague.</td></tr>
+      <tr><td><b>Notas publicadas sin foto</b> (más de 3 horas)</td><td>Ponerles foto con <code>/foto</code> o desde la ficha del panel.</td></tr>
+      <tr><td><b>Una red lleva horas sin publicar</b>, o <b>falló 3 veces</b></td><td>Pasarle a Claude el aviso entero: trae el último error.</td></tr>
+      <tr><td><b>Buffer: un posteo rechazado</b> (por ejemplo, límite diario de YouTube)</td><td>El aviso dice red, pieza y motivo. Si es «reconectar el canal», hacerlo en Buffer.</td></tr>
+      <tr><td><b>Vencimientos</b> (30, 14, 7 y 1 día antes; los lunes un resumen) y <b>token de Meta o Threads</b></td><td>Pedirle a Claude. El token nuevo lo pega una persona en GitHub o Cloudflare, <b>nunca en el chat</b>.</td></tr>
+      <tr><td><b>🔥 Tendencias</b> (9, 15 y 21)</td><td>Ideas para virales; ⭐ = sirve para nosotros.</td></tr>
+    </table>
+  </div>
+</section>
+
+<section style="--c:#1D4BE0">
+  <header><div class="rotulo">8</div><h2>Qué pedirle a Claude</h2></header>
+  <div class="cuerpo">
+    <p>El panel y el bot no hacen esto. Se lo pedís a Claude, en castellano y con todos los datos juntos:</p>
+    <ul>
+      <li><b>Fuentes:</b> sumar, apagar o corregir una.</li>
+      <li><b>Un aviso o un reporte de lecturas</b> para un comercio, o armar el media kit de uno nuevo (hoy no está en el bot).</li>
+      <li><b>Que mire un aviso de Telegram</b> que no entendés: pegale el texto completo.</li>
+      <li><b>Cambios de cómo escribe la IA, tope de notas, cupo de voz</b> o cualquier número fijo.</li>
+      <li><b>Sumar a Andrés al bot</b> (hoy sólo atiende el chat de Hernán).</li>
+      <li><b>Desplegar</b> un cambio al sitio, al bot o a las redes.</li>
+      <li><b>Pausar</b> todo o parte del sistema: no hay botón de pausa en el bot; Claude usa los interruptores de Cloudflare.</li>
+      <li><b>Renovar vencimientos</b>: dominio, voces, tokens.</li>
+      <li><b>Investigar un tema</b> o armar una nota desde gacetillas o mails (el bot todavía no lo hace).</li>
+      <li><b>Arreglar o rehacer</b> una pieza de redes que salió mal.</li>
+    </ul>
+    <div class="nota no"><b>Nunca</b> pegues claves ni tokens en un chat (ni con Claude ni en el bot). Se cargan en GitHub o Cloudflare, y los pega una persona.</div>
+    <div class="nota">Lo rojo no sale a ningún lado: menores, víctimas y sepelios. Esa lista no se toca sin hablar con Hernán.</div>
+  </div>
+</section>
+
+<section style="--c:#4B5563">
+  <header><div class="rotulo">9</div><h2>Si algo no anda</h2></header>
+  <div class="cuerpo">
+    <ul>
+      <li><b>El bot no contesta:</b> abrí <code>radar-telegram.radarbalcarce.workers.dev/salud</code>. Dice si tiene token, si el webhook está registrado y si hay dueño. Sin datos secretos.</li>
+      <li><b>«Este bot es privado»:</b> estás escribiendo desde otra cuenta de Telegram. Usá la de Hernán.</li>
+      <li><b>El panel dice «pedí /panel al bot»:</b> la sesión venció. Escribí <code>/panel</code> otra vez.</li>
+      <li><b>Algo quedó a medias:</b> <code>/cancelar</code> descarta lo que se venía juntando.</li>
+      <li><b>El bot te hace una pregunta de Claude y vos contestás:</b> esa respuesta se junta como material de nota. Si pasa, <code>/cancelar</code>.</li>
+      <li><b>Límite:</b> 20 pedidos de IA por día para las notas propias del bot. Con el tope cumplido no arma, pero lo que mandaste queda guardado y un «ok» a una vista previa ya hecha sigue funcionando.</li>
+      <li>El bot no lee videos ni stickers (te lo dice). El video se manda sólo como viral.</li>
+    </ul>
+    <div class="cierre"><span class="firma">Radar <span>Balcarce</span></span><span>radarbalcarce.com</span></div>
+  </div>
+</section>
+
+</body>
+</html>
