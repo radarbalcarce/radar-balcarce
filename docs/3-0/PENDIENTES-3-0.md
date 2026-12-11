@@ -35,6 +35,13 @@
 **E. Después**
 17. Video de presentación del proyecto para el LinkedIn de Hernán: cómo trabaja Radar (el flujo de punta a punta) y qué hace, más explicativo.
 
+**F. AdSense: plan acordado el 10/12 a la noche (consulta a Gemini, ChatGPT y Grok)**
+18. Dejar el noindex de las notas nacionales automáticas como está (hecho el 10/12).
+19. Página `/clima` completa e indexada: comparación con lo normal del mes, lluvia acumulada, bloque para el campo (heladas, lluvia de la semana, ventanas para pulverizar) y gráficos propios. La nota diaria del clima sigue sin indexar. **En obra el 10/12; Hernán la ve antes de desplegar.**
+20. Retomar las notas propias: los 91 lugares de `LISTADO-UNICO-BALCARCE.md` (Hernán saca las fotos; después se arma cada nota firmada). Es lo que más suma para la aprobación.
+21. Quiénes somos y Cómo trabajamos: revisadas el 10/12, están completas (nombres, criterio, uso de IA, correcciones, contacto). Mejora posible: foto de Hernán.
+22. **Pedir de nuevo la revisión de AdSense a fin de diciembre de 2026**, con el OK de Hernán.
+
 ## 000000. Estado al 28/11/2026 a la noche y lo que sigue (manda sobre todo lo de abajo)
 
 **Qué pasó el 28/11.** A las 13:17 GitHub detectó un «inicio de sesión sospechoso», forzó el cambio de contraseña, anuló las llaves y ocultó la cuenta: se frenaron reels, historias, fotos propias y despliegues. En el registro de seguridad no aparece ningún acceso ajeno (todo indica una falsa alarma). Hernán cambió la contraseña y activó el doble factor; se apeló (pedido #5072257) y **GitHub volvió solo a eso de las 20:40**. Mientras tanto los reels salieron desde la PC (plan B). Detalle en la carpeta `plan-b` de `D:/BalcarDev/RadarMedia` (`MANUAL-PLAN-B.md`, `AUDITORIA-28-11.md`).
