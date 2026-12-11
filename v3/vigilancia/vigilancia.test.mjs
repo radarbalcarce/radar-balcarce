@@ -384,3 +384,21 @@ test('notas publicadas hace más de 3 horas sin foto ni ilustración (caso Espin
   assert.deepEqual(evaluar({ ahora: AHORA, ...sano({ sinFotoViejas: { horas: 3, cantidad: 0, notas: [] } }) }).filter((p) => p.clave === 'notas-sin-foto'), []);
   assert.deepEqual(evaluar({ ahora: AHORA, ...sano() }).filter((p) => p.clave === 'notas-sin-foto'), [], 'un núcleo viejo que no manda el campo no inventa problemas');
 });
+
+test('sehace prendido y más de 24 horas sin nota suya: avisa UNA vez con la última acción y su motivo; no avisa apagado, con una nota reciente ni con un /salud viejo', async () => {
+  const e = escenario();
+  const sehace = (extra = {}) => ({ activo: true, topePorDia: 3, publicadasHoy: 0, descartadasHoy: [], ultimaPublicada: mas(AHORA, -25 * 60), ultimaAccion: { cuando: mas(AHORA, -10), accion: 'sin-candidatas' }, ...extra });
+  e.foto = sano({ sehace: sehace() });
+  await e.chequear(0);
+  assert.equal(e.dichos.length, 1);
+  assert.match(e.dichos[0], /Sehace está prendido pero no sale una nota suya hace más de 24 horas/);
+  assert.match(e.dichos[0], /sin-candidatas/);
+  await e.chequear(30);
+  await e.chequear(60);
+  assert.equal(e.dichos.length, 1, 'sin spam: una sola vez mientras siga abierto');
+  const hay = (n) => evaluar({ ahora: AHORA, ...sano(n) }).some((p) => p.clave === 'sehace-sin-notas');
+  assert.equal(hay({ sehace: sehace({ ultimaPublicada: mas(AHORA, -23 * 60) }) }), false, 'una nota de hace 23 horas está bien');
+  assert.equal(hay({ sehace: sehace({ activo: false }) }), false, 'apagado no avisa');
+  assert.equal(hay({}), false, 'un núcleo viejo sin el campo no inventa problemas');
+  assert.equal(hay({ sehace: sehace({ ultimaAccion: null }) }), true);
+});

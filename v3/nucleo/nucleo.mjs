@@ -389,6 +389,11 @@ export function crearNucleo({ fuentes, perfil, redaccion, umbrales, stock: stock
       r.sehace = { accion: 'error', error: String((e && e.message) || e).slice(0, 120) };
       error('sehace', e);
     }
+    // La última acción de sehace (menos «fuera de hora» y «ya salió», que se repiten todo el día) queda en la base con su hora y su motivo, para que /salud y la vigilancia puedan decir por qué no salió nada.
+    // Va en `fuentes_estado` con la clave `_sehace` (anotarError: no cuenta como falla de fuente ni como pedido de IA).
+    if (r.sehace && r.sehace.accion !== 'fuera-de-hora' && r.sehace.accion !== 'ya-salio') {
+      try { await db.anotarError(env, '_sehace', [r.sehace.accion, r.sehace.motivo || r.sehace.error].filter(Boolean).join(': '), c.ahoraISO); } catch (e) { error('anotar sehace', e); }
+    }
 
     try { await db.anotarFuente(env, '_vuelta', true, null, c.ahoraISO); } catch (e) { error('anotar vuelta', e); }
     r.pedidosAMistral = gem.estado.mistralEstaVuelta;
@@ -992,7 +997,14 @@ export function crearNucleo({ fuentes, perfil, redaccion, umbrales, stock: stock
     let sehace = null;
     try {
       const filas = await db.sehaceDesde(env, desde);
-      sehace = { activo: sehaceActivo(env), topePorDia: SEHACE_TOPE_POR_DIA, publicadasHoy: filas.filter((f) => f.estado === 'publicada').length, descartadasHoy: filas.filter((f) => f.estado === 'descartada').map((f) => ({ slug: f.slug, motivo: String(f.motivo || '').slice(0, 100) })) };
+      // ultimaAccion: { cuando, accion } (lo que anotó la última vuelta con algo para decir, ver paso h) o null; ultimaPublicada: ISO de la última nota de sehace publicada o null.
+      const ult = estados.find((e) => e.fuente_id === '_sehace');
+      const m = ult?.ultima_falla ? /^(\S+) ([\s\S]*)$/.exec(String(ult.ultima_falla)) : null;
+      sehace = {
+        activo: sehaceActivo(env), topePorDia: SEHACE_TOPE_POR_DIA, publicadasHoy: filas.filter((f) => f.estado === 'publicada').length, descartadasHoy: filas.filter((f) => f.estado === 'descartada').map((f) => ({ slug: f.slug, motivo: String(f.motivo || '').slice(0, 100) })),
+        ultimaAccion: m ? { cuando: m[1], accion: m[2].slice(0, 200) } : null,
+        ultimaPublicada: await db.sehaceUltimaPublicada(env),
+      };
     } catch (e) { console.error(`salud sehace: ${e.message}`); }
     // Cómo viene la selección del día: notas publicadas, nacionales contra el cupo de esta hora y por qué quedó afuera cada historia. Si falla, /salud sigue.
     let seleccion = null;

@@ -420,3 +420,31 @@ test('el núcleo la llama en cada vuelta y /salud la cuenta (apagado: nada)', { 
   assert.equal(salud.sehace.activo, false);
   assert.equal(salud.sehace.publicadasHoy, 0);
 });
+
+test('la última acción de sehace queda anotada en `_sehace` (menos fuera-de-hora y ya-salio) y /salud la muestra con la última publicada', { skip: sinSqlite }, async () => {
+  const m = montar({ items: [NOVEDAD], fetchExtra: async (u) => (u === S.URL_DEL_FEED ? new Response('no', { status: 500 }) : null) });
+  const nucleo = crearNucleo({ fuentes: [], perfil: 'P', redaccion: 'R', umbrales: JSON.parse(leer('..', 'agrupar', 'umbrales.json')) });
+  m.env.AI = { run: async () => ({ data: [[0.1, 0.2]] }) };
+  const f404 = async (u) => (u === S.URL_DEL_FEED ? new Response('no', { status: 500 }) : new Response('', { status: 404 }));
+  const usoIA = () => m.sqlite.prepare("SELECT COUNT(*) AS n FROM uso_ia WHERE dia LIKE 'sehace-%'").get().n;
+  // antes de las 10: no anota nada
+  await nucleo.vuelta(m.env, { ahora: '2026-11-20T11:00:00Z', fetch: f404 });
+  assert.equal(m.sqlite.prepare("SELECT 1 FROM fuentes_estado WHERE fuente_id = '_sehace'").get(), undefined);
+  // 10:30 sin clave de IA: queda sin-clave, sin gastar IA y sin contar como falla de fuente
+  await nucleo.vuelta(m.env, { ahora: D10, fetch: f404 });
+  let fila = m.sqlite.prepare("SELECT ultima_falla, fallas_seguidas, avisada FROM fuentes_estado WHERE fuente_id = '_sehace'").get();
+  assert.match(fila.ultima_falla, /^2026-11-20T13:30:00\.000Z sin-clave$/);
+  assert.equal(fila.fallas_seguidas, 0);
+  assert.equal(fila.avisada, 1);
+  assert.equal(usoIA(), 0);
+  let salud = await (await nucleo.manejar(new Request('https://x/salud'), m.env, { ahora: D10 })).json();
+  assert.deepEqual(salud.sehace.ultimaAccion, { cuando: '2026-11-20T13:30:00.000Z', accion: 'sin-clave' });
+  assert.equal(salud.sehace.ultimaPublicada, null);
+  assert.equal(salud.fuentes.conFalla.some((f) => f.id === '_sehace'), false);
+  // una publicada: ultimaPublicada trae su hora; «ya-salio» no pisa la anotación
+  m.sqlite.prepare("INSERT INTO sehace_usadas (slug, estado, categoria, cuando) VALUES ('x-pub', 'publicada', 'Herramientas', '2026-11-20T13:35:00Z')").run();
+  await nucleo.vuelta(m.env, { ahora: '2026-11-20T13:45:00Z', fetch: f404 });
+  salud = await (await nucleo.manejar(new Request('https://x/salud'), m.env, { ahora: D10 })).json();
+  assert.equal(salud.sehace.ultimaPublicada, '2026-11-20T13:35:00Z');
+  assert.equal(salud.sehace.ultimaAccion.accion, 'sin-clave');
+});

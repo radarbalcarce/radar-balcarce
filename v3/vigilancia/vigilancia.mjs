@@ -6,6 +6,7 @@ import { lineasDelParte } from '../redes/parte-texto.mjs';
 
 export const MINUTOS_SIN_VUELTA = 40;        // el núcleo tiene que haber hecho una vuelta en los últimos 40 minutos
 export const UMBRAL_DE_PEDIDOS_DEL_DIA = 0.8;  // se avisa cuando los pedidos de IA del día llegan al 80 % del tope diario (caso 11/11: el tope se llenó a las 13:15 y nadie se enteró)
+export const HORAS_SIN_SEHACE = 24;               // se avisa si sehace está prendido y la última nota suya tiene más de 24 horas
 export const NOTAS_ELEGIDAS_SIN_REDACTAR = 12;  // se avisa si hay tantas notas elegidas esperando redacción durante dos chequeos seguidos (una hora)
 export const UMBRAL_DE_GASTO = 0.8;          // se avisa al 80 % del freno mensual de IA
 export const FALLAS_DE_TRES_DIAS = 288;      // 3 días × 96 vueltas (una cada 15 minutos)
@@ -113,6 +114,17 @@ export function evaluar({ ahora, nucleo, bot, direccionDelBot, web = null, redes
         clave: 'notas-sin-foto',
         texto: `Hay ${plural(viejas.cantidad, 'nota publicada', 'notas publicadas')} hace más de ${viejas.horas || 3} horas sin foto ni ilustración: ${titulos.join(', ')}${mas > 0 ? ` y ${mas} más` : ''}.`,
         confirmar: 2, silencioso: true,
+      });
+    }
+
+    // Sehace prendido y más de 24 horas sin una nota suya publicada (4 al 9/12/2026: no cargó nada y no quedó rastro). Avisa de entrada y una sola vez mientras siga abierto; dice la última acción y su motivo.
+    const sh = s.sehace;
+    if (sh?.activo && sh.ultimaPublicada && !Number.isNaN(new Date(sh.ultimaPublicada).getTime()) && minutos(sh.ultimaPublicada) > HORAS_SIN_SEHACE * 60) {
+      const ua = sh.ultimaAccion;
+      problemas.push({
+        clave: 'sehace-sin-notas',
+        texto: `Sehace está prendido pero no sale una nota suya hace más de ${HORAS_SIN_SEHACE} horas (la última fue el ${fechaCorta(sh.ultimaPublicada)} a las ${horaCorta(sh.ultimaPublicada)}). ${ua ? `Lo último que hizo el núcleo con sehace, a las ${horaCorta(ua.cuando)} del ${fechaCorta(ua.cuando)}: ${ua.accion}.` : 'El núcleo no tiene anotado qué hizo con sehace.'}`,
+        confirmar: 1, silencioso: true,
       });
     }
 

@@ -543,7 +543,13 @@ export async function sehaceDesde(env, desdeISO) {
   return lista(r);
 }
 
-const COLUMNAS_PROPIA = 'id, historia_id, creada, titulo, bajada, cuerpo, seccion, en_dos_lineas, ficha, no_publicar, verificacion, foto, fuentes, fecha_hecho, firma, pedidos, estado, origen, slug, publicada_en, redes';
+/** Cuándo se publicó la última nota de sehace.com (ISO) o null si nunca. Para /salud y el aviso de la vigilancia (REGLAS del núcleo § 14). */
+export async function sehaceUltimaPublicada(env) {
+  const f = await env.DB.prepare("SELECT MAX(cuando) AS cuando FROM sehace_usadas WHERE estado = 'publicada'").bind().first();
+  return (f && f.cuando) || null;
+}
+
+const COLUMNAS_PROPIA ='id, historia_id, creada, titulo, bajada, cuerpo, seccion, en_dos_lineas, ficha, no_publicar, verificacion, foto, fuentes, fecha_hecho, firma, pedidos, estado, origen, slug, publicada_en, redes';
 
 /**
  * Una nota propia (origen `redaccion`, la misma fila que arman el bot y el panel: `notas` + `sitio_notas`). Necesita las columnas de `schema-redaccion.sql` y la tabla de `schema-sitio.sql`.
