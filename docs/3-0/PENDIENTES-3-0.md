@@ -45,7 +45,7 @@
 
 **G. Anotado el 10/12 a la noche**
 23. Carrusel semanal del clima (lunes a la mañana, sin voz, FB e IG): la semana contra lo normal, lluvia acumulada del mes, heladas y ventanas para pulverizar, pronóstico de 7 días. Hernán lo aprobó; falta armarlo.
-24. **Agenda en pausa** (Hernán): rehacer la página con mejor diseño, más detallada; después un carrusel y un reel con los 2 o 3 eventos principales de la semana que inviten a entrar a la página. Fuentes y plan en `PLAN-AGENDA-10-12.md`.
+24. **Agenda en pausa** (Hernán): rehacer la página con mejor diseño, más detallada; después un carrusel y un reel con los 2 o 3 eventos principales de la semana que inviten a entrar a la página. Fuentes y plan en `PLAN-AGENDA-10-12.md`. **Criterio (Hernán, 10/12):** la agenda es completa y gratis para todos; el que paga tiene un plus (evento destacado) más lo del media kit. Lo mismo cuando haya un **mapa interactivo de todo Balcarce** (idea a futuro: comercios, ferias y lugares, con destacados pagos). Pedir a cada feria o evento sus redes, dirección y horarios: sirven para la agenda y para ofrecerles auspicio más adelante.
 25. Hernán: responder por WhatsApp a la feria agroecológica (Kelly y 21) con las preguntas para la agenda y la nota.
 26. Virales cargados desde el bot sin nota: que salgan solos en TikTok, YouTube y X sin pedir nota (el 8 y 9/12 se subieron a mano sólo a IG/FB y se completaron después).
 27. Sehace: dejar anotado el resultado de cada vuelta y avisar por Telegram si pasan 24 h sin notas (del 4 al 9/12 no salió ninguna y no quedó rastro).
