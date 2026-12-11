@@ -75,3 +75,16 @@ test('la plantilla dibuja una escena por hecho: año o «HOY», texto y foto con
   assert.match(fuente, /margenArriba: 170/);
   assert.doesNotThrow(() => new Function(fuente.replace(/export default/g, 'return')));
 });
+
+test('«Hace N años» va en flujo normal debajo del título, nunca en una posición calculada (11/12/2026: con el título en 2 renglones se pisaban)', () => {
+  const fuente = fs.readFileSync(path.join(import.meta.dirname, 'plantillas', 'efemeride.js'), 'utf8');
+  assert.doesNotMatch(fuente, /alturaDe/, 'la altura del título no se estima para ubicar «Hace N años»');
+  assert.doesNotMatch(fuente, /position:absolute[^']*'\s*\+\s*Math\.round\([^)]*(TIT|T1)/, '«Hace N años» no lleva top calculado');
+  const usos = fuente.split(/\r?\n/).filter((l) => /D\.hace/.test(l) && /K\.div/.test(l));
+  assert.equal(usos.length, 2, 'la tapa y la escena principal');
+  for (const l of usos) assert.match(l, /HACE_CSS/, 'usa el estilo en flujo normal');
+  assert.match(fuente, /const HACE_CSS = '(?!position:absolute)[^']*margin-top/);
+  assert.match(fuente, /K\.div\(caja, '', HACE_CSS, D\.hace\)/, 'en la tapa va dentro de la misma caja que el título');
+  assert.match(fuente, /K\.div\(t, '', HACE_CSS, D\.hace\)/, 'en la escena va dentro de la misma caja que el título');
+  assert.match(fuente, /fitBox\(D\.titulo, 960, 110, 54, 34, 1\.12, TITULO_K\)/, 'el título se achica si pasa de 2 renglones');
+});

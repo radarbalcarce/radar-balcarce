@@ -12,7 +12,8 @@ const planoDe = (f, o) => Object.assign({ src: f ? f.src : null, w: f ? f.w : 10
 const VELO_ALTO = 300;
 const VELO = 'linear-gradient(to top,rgba(243,235,216,1) 0%,rgba(243,235,216,.97) 30%,rgba(243,235,216,.88) 55%,rgba(243,235,216,.72) 68%,rgba(243,235,216,.35) 86%,rgba(243,235,216,0) 100%)';
 const velo = (K, parent, PT) => K.div(parent, '', 'position:absolute;left:0;top:' + (PT - VELO_ALTO) + 'px;width:1080px;height:' + VELO_ALTO + 'px;background:' + VELO + ';z-index:4;pointer-events:none');
-const alturaDe =(K, texto, tam, lh, k) => K.lineasDe(texto, 960, tam, k) * tam * lh;
+const TITULO_K = 0.7; // ancho medio de una letra MAYÚSCULA en negrita, en em (con 0.62 se subestimaban los renglones)
+const HACE_CSS = 'margin-top:14px;font-weight:600;font-size:40px;line-height:1.1;color:' + TINTA + ';opacity:.85;white-space:nowrap'; // «Hace N años»: en flujo normal, nunca con posición fija
 function tapa(K, S) {
   const T = K.TAPA, D = S.datos, f = D.foto;
   K.div(T, '', 'position:absolute;inset:0;background:' + PAPEL);
@@ -21,10 +22,12 @@ function tapa(K, S) {
   velo(K, T, PT);
   K.div(T, '', AN(em) + 'top:' + anioTop(em, PT) + 'px', String(D.anio));
   K.div(T, '', 'position:absolute;left:60px;top:315px;height:58px;padding:0 24px;display:flex;align-items:center;background:' + ROJO + ';color:#fff;font-weight:700;font-size:28px;letter-spacing:.16em;text-transform:uppercase;border-radius:4px;z-index:6;white-space:nowrap', D.rotulo);
-  const tam = K.fitBox(D.titulo, 960, 110, 54, 34, 1.12, 0.62);
-  const t = K.div(T, '', 'position:absolute;left:60px;top:' + TIT + 'px;width:960px;font-weight:700;font-size:' + tam + 'px;line-height:1.12;letter-spacing:.01em;text-transform:uppercase;color:' + TINTA + ';z-index:6;text-wrap:balance', '');
+  // El título y «Hace N años» van en UNA caja en flujo normal: «Hace N años» queda siempre debajo del último renglón del título, sea cual sea la cantidad de renglones (11/12/2026: con 2 renglones se pisaban).
+  const tam = K.fitBox(D.titulo, 960, 110, 54, 34, 1.12, TITULO_K);
+  const caja = K.div(T, '', 'position:absolute;left:60px;top:' + TIT + 'px;width:960px;z-index:6');
+  const t = K.div(caja, '', 'font-weight:700;font-size:' + tam + 'px;line-height:1.12;letter-spacing:.01em;text-transform:uppercase;color:' + TINTA + ';text-wrap:balance', '');
   t.textContent = D.titulo;
-  if (D.hace) K.div(T, '', 'position:absolute;left:60px;top:' + Math.round(TIT + alturaDe(K, D.titulo, tam, 1.12, 0.62) + 12) + 'px;font-weight:600;font-size:40px;color:' + TINTA + ';opacity:.85;z-index:6;white-space:nowrap', D.hace);
+  if (D.hace) K.div(caja, '', HACE_CSS, D.hace);
 }
 function escenas(K, S) {
   /* UNA ESCENA POR CADA HECHO QUE DICE LA VOZ (20/11): D.hechos = [principal, ...además], cada uno con su año (o sin año: «HOY»), su texto, su foto (o fondo de marca) y el segundo en que la voz lo empieza (t).
@@ -53,10 +56,10 @@ function escenas(K, S) {
     if (sale !== null) TL.set(an, { autoAlpha: 0 }, sale + 0.05);
     // la franja: el hecho (el principal en grande) y cuánto hace
     if (i === 0) {
-      const tam = K.fitBox(D.titulo, 960, 110, 54, 34, 1.12, 0.62);
+      const tam = K.fitBox(D.titulo, 960, 110, 54, 34, 1.12, TITULO_K);
       const t = K.div(K.CT, '', 'position:absolute;left:60px;top:' + T1 + 'px;width:960px');
       K.linea(t, D.titulo, '', 'font-weight:700;font-size:' + tam + 'px;line-height:1.12;letter-spacing:.01em;text-transform:uppercase;color:' + TINTA + ';text-wrap:balance', 0.45, { salida: sale });
-      if (D.hace) K.aparece(K.div(K.CT, '', 'position:absolute;left:60px;top:' + Math.round(T1 + alturaDe(K, D.titulo, tam, 1.12, 0.62) + 12) + 'px;font-weight:600;font-size:40px;color:' + TINTA + ';opacity:.85;white-space:nowrap', D.hace), 0.7, { y: 20, salida: sale });
+      if (D.hace) K.aparece(K.div(t, '', HACE_CSS, D.hace), 0.7, { y: 20, salida: sale }); // dentro de la misma caja, debajo del título (flujo normal)
     } else {
       const k = K.div(K.CT, '', 'position:absolute;left:60px;top:' + T1 + 'px;font-weight:700;font-size:30px;letter-spacing:.14em;text-transform:uppercase;color:' + ROJO + ';white-space:nowrap', (i === 1 ? 'También' : 'Y además') + (h.hace ? ' · ' + h.hace : ''));
       K.aparece(k, t0 + 0.2, { y: 20, salida: sale });
