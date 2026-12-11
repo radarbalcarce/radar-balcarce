@@ -63,6 +63,8 @@ firma. Una sola imagen para Facebook e Instagram. Sin foto no se arma, salvo una
 **Carrusel** — *(le gustó, queda)* de **3 a 10 láminas** de 1080 × 1350 (el tope de 10 es el de la API de Instagram), en oscuro: la portada primero (foto, titular, «Deslizá →»), una lámina por foto con su epígrafe, y la última con «La nota completa»
 y el botón del sitio. Hacen falta 3 fotos o más; no se rellena para llegar. Todas del mismo tamaño.
 
+**Carrusel semanal del clima** — *(10/12/2026, Hernán)* 4 láminas 1080 × 1350 en claro, con el azul del clima `#3F5A8C` en la banda de arriba, sin fotos y sin voz: la semana contra lo normal del mes (con el gráfico de mínima y máxima), la lluvia del mes, «Para el campo» (heladas y pulverización) y los 7 días con el cierre «Todo el clima en radarbalcarce.com/clima». Todas llevan la raya, la firma y radarbalcarce.com al pie. Los números son los de la página /clima (`clima-semanal.mjs` los junta; no se recalcula nada). Armador `armarCarruselClima`, láminas `lamina-clima-*`. Reglas de cuándo sale y qué dice: `v3/redes/REGLAS.md` § 40.
+
 **Farmacia de turno** — video 9:16, **14 s** (hasta 20 si con tres fichas la voz es más larga), voz del locutor. La escena de hoy: la cruz verde que late, una ficha por farmacia (de 1 a 3; con más la pieza falla: `../REGLAS.md` § 23) con la dirección **escrita y dicha sin «N°»** («Calle 17, 537») y su teléfono, y la franja verde «De turno hasta mañana a las 8:30».
 Color de Farmacias.
 

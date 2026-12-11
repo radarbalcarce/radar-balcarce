@@ -113,6 +113,14 @@ export function lluviaDelMes(dias, hoy, tabla = NORMALES) {
   return { mes, cayo, normalMes: normal.lluvia, aEstaAltura, porcentaje: aEstaAltura > 0 ? Math.round((cayo / aEstaAltura) * 100) : null, diaHoy, diasDelMes: total };
 }
 
+/** Lo que se dice del porcentaje de lluvia a esta altura del mes (lo usan la página /clima y el carrusel semanal de redes). '' si no hay porcentaje. */
+export function juicioDeLaLluvia(porcentaje) {
+  if (porcentaje == null) return '';
+  if (porcentaje >= 125) return 'Va más lluvioso que lo normal.';
+  if (porcentaje <= 75) return 'Va más seco que lo normal.';
+  return 'Va dentro de lo normal.';
+}
+
 /** La lluvia que se espera en los próximos días, en mm: suma y cantidad de días con lluvia (1 mm o más). null si falta algún dato. */
 export function lluviaDeLaSemana(dias) {
   if (!Array.isArray(dias) || !dias.length || dias.some((d) => d.mm == null)) return null;

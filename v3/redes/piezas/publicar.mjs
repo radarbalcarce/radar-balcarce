@@ -329,16 +329,19 @@ export function textoDeCarrusel(pieza, item, red) {
   } else if (item.arma === 'carrusel-finde') {
     const eventos = (pieza.laminas ?? []).filter((l) => l.tipo === 'lamina-eventos').flatMap((l) => l.datos.eventos ?? []);
     for (const e of eventos) lineas.push(`• ${limpiar(e.cuando)} · ${limpiar(e.nombre)}${e.lugar ? ` (${limpiar(e.lugar)})` : ''}`);
+  } else if (item.arma === 'carrusel-clima') {
+    // La semana del clima (10/12/2026): las frases que dejó el armador (lo normal, la lluvia del mes, las heladas). Sin aviso de IA ni créditos (REGLAS § 32).
+    for (const l of pieza.resumen ?? []) lineas.push(`• ${limpiar(l)}`);
   } else if (item.arma === 'carrusel-nota') {
     lineas.push('Todas las fotos, en el carrusel.');
   }
   // Las cuentas que se nombran (la persona de la nota y la nuestra), si se pidieron.
   if (item.datos?.menciones?.length) lineas.push('', item.datos.menciones.join(' '));
   lineas.push('');
-  if (red === 'instagram') lineas.push(item.arma === 'carrusel-nota' ? 'La nota completa: link en la bio.' : 'Todo en Radar Balcarce: link en la bio.');
+  if (red === 'instagram') lineas.push(item.arma === 'carrusel-nota' ? 'La nota completa: link en la bio.' : item.arma === 'carrusel-clima' ? 'Todo el clima en Radar Balcarce: link en la bio.' : 'Todo en Radar Balcarce: link en la bio.');
   else {
-    const destino = item.arma === 'carrusel-nota' && item.datos?.nota?.id ? enlaceDeNota(item.datos.nota) : SITIO;
-    lineas.push(`${item.arma === 'carrusel-nota' ? 'La nota completa' : 'Todo en radarbalcarce.com'}: ${ponerOrigen(destino, { fuente: 'facebook', campana: 'carrusel', contenido: item.id })}`);
+    const destino = item.arma === 'carrusel-nota' && item.datos?.nota?.id ? enlaceDeNota(item.datos.nota) : item.arma === 'carrusel-clima' ? `${SITIO}/clima` : SITIO;
+    lineas.push(`${item.arma === 'carrusel-nota' ? 'La nota completa' : item.arma === 'carrusel-clima' ? 'Todo el clima en radarbalcarce.com/clima' : 'Todo en radarbalcarce.com'}: ${ponerOrigen(destino, { fuente: 'facebook', campana: 'carrusel', contenido: item.id })}`);
   }
   lineas.push('', `${HASHTAGS_FIJOS} #${item.hashtag}`);
   return lineas.join('\n').slice(0, MAXIMO_DEL_PIE);

@@ -509,6 +509,25 @@ export function armarCarruselFinde(eventos, { fechaTexto = null } = {}) {
   laminas.push({ tipo: 'lamina-cierre', datos: { seccion: 'Cultura y agenda', titulo: 'Toda la agenda en radarbalcarce.com', subtitulo: 'Los eventos de Balcarce, siempre al día.' } });
   return carruselDeLaminas('carrusel-finde', laminas);
 }
+/**
+ * «La semana del clima en Balcarce» (lunes a la mañana, sin voz; Hernán, 10/12/2026): cuatro placas con los datos de /clima. 1) cómo viene la semana contra lo normal del mes, con el gráfico de mínimas y
+ * máximas; 2) la lluvia acumulada del mes contra lo normal a esta altura; 3) para el campo: riesgo de helada y ventanas para pulverizar; 4) el pronóstico de 7 días y el cierre con el enlace a /clima.
+ * `c` es lo que arma `datosDelClimaSemanal` (clima-semanal.mjs). Una placa sin su dato no sale; hace falta la comparación con lo normal y al menos dos placas.
+ */
+export function armarCarruselClima(c) {
+  if (!c?.comparacion || !c.dias?.length || !c.normal) throw new Error('clima semanal: faltan los días o lo normal del mes');
+  const seccion = 'Clima';
+  const laminas = [{ tipo: 'lamina-clima-semana', datos: { seccion, kicker: `Clima · ${c.rango}`, titulo: 'La semana del clima en Balcarce', titular: c.comparacion.titular, dias: c.dias, normal: c.normal, nombreMes: c.nombreMes, limiteHelada: c.limiteHelada, periodoNormal: c.periodoNormal } }];
+  if (c.lluviaMes || c.lluviaSemana) laminas.push({ tipo: 'lamina-clima-lluvia', datos: { seccion, kicker: 'Clima · Balcarce', titulo: `La lluvia de ${c.nombreMes}`, nombreMes: c.nombreMes, lluviaMes: c.lluviaMes, lluviaSemana: c.lluviaSemana, dias: c.dias } });
+  if (c.pulverizar || c.dias.length) laminas.push({ tipo: 'lamina-clima-campo', datos: { seccion, kicker: 'Clima · Balcarce', titulo: 'Para el campo', heladas: c.heladas, limiteHelada: c.limiteHelada, diasMirados: c.dias.length, pulverizar: c.pulverizar, criterio: c.criterioPulverizar } });
+  if (c.pronostico?.length >= 2) laminas.push({ tipo: 'lamina-clima-pronostico', datos: { seccion, kicker: 'Clima · Balcarce', titulo: 'Los próximos 7 días', pronostico: c.pronostico } });
+  if (laminas.length < 2) throw new Error('clima semanal: hacen falta al menos 2 placas');
+  const resumen = [c.comparacion.titular];
+  if (c.lluviaMes) resumen.push(`Lluvia de ${c.nombreMes}: ${String(c.lluviaMes.cayo).replace('.', ',')} mm hasta hoy; lo normal a esta altura, ${String(c.lluviaMes.aEstaAltura).replace('.', ',')} mm.`);
+  resumen.push(c.heladas.length ? `Riesgo de helada: ${c.heladas.map((h) => h.dia).join(', ')}.` : `Sin riesgo de helada en los próximos ${c.dias.length} días.`);
+  return carruselDeLaminas('carrusel-clima', laminas, { resumen });
+}
+
 // ------------------------------------------------------------------ 8. farmacia de turno
 
 /** Cómo se dice una dirección en voz alta. */
@@ -666,5 +685,5 @@ export const ARMADORES = Object.freeze({
   'numero-del-dia': armarNumeroDelDia, clima: armarClima, repaso: armarRepaso, efemeride: armarEfemeride, 'nota-reel': armarNotaReel, 'nota-propia': armarNotaPropia, 'pieza-escrita': armarPiezaEscrita, 'historia-nota': armarHistoriaDeNota,
   posteo: armarPosteo, carrusel: armarCarrusel, farmacia: armarFarmacia, participa: armarParticipa, enlace: armarEnlace,
   agenda: armarAgenda, utiles: armarUtiles, feriado: armarFeriado, aviso: armarAviso,
-  'carrusel-nota': armarCarrusel, 'carrusel-semana': armarCarruselSemana, 'carrusel-finde': armarCarruselFinde,
+  'carrusel-nota': armarCarrusel, 'carrusel-semana': armarCarruselSemana, 'carrusel-finde': armarCarruselFinde, 'carrusel-clima': armarCarruselClima,
 });

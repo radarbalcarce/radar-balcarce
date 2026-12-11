@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { armarCarruselSemana, armarCarruselFinde, armarCarrusel } from './piezas/armadores.mjs';
+import { armarCarruselSemana, armarCarruselFinde, armarCarrusel, armarCarruselClima } from './piezas/armadores.mjs';
+import { datosDelClimaSemanal } from './piezas/clima-semanal.mjs';
 import { imagenComoSvg } from './piezas/escenas.mjs';
 import { creditoConPrefijo, lineaDeCredito } from './texto.mjs';
 import { textoDeCarrusel, accionesDeCarrusel, nombreDeLamina, publicarCarrusel } from './piezas/publicar.mjs';
@@ -513,4 +514,166 @@ test('placas y flyers marcados en la nota van ENTEROS en el reel (25/11/2026)', 
   assert.equal(esImagenConTexto({ credito: 'Imagen: EEPA N.º 701' }), true);
   assert.equal(esImagenConTexto({ esPlaca: true, credito: 'Foto: x' }), true);
   assert.equal(esImagenConTexto({ credito: 'Foto: Municipio' }), false);
+});
+
+// ------------------------------------------------------------------ «La semana del clima en Balcarce» (lunes a la mañana, sin voz; Hernán, 10/12/2026)
+
+const LUNES_8 = new Date('2026-12-14T11:07:00.000Z'); // lunes 14 de diciembre, 8:07 de Balcarce (la vuelta del reloj de piezas)
+
+/** Un pedido largo de Open-Meteo de mentira: desde el 14/11 hasta el 20/12, con lluvia de 2 mm por día, y el pronóstico del 14 al 20 con un día de helada (15) y otro de helada fuerte (16). */
+function climaDeMentira() {
+  const dias = [];
+  for (let t = Date.UTC(2026, 10, 14); t <= Date.UTC(2026, 11, 20); t += 86400000) dias.push({ fecha: new Date(t).toISOString().slice(0, 10), max: 20, min: 10, mm: 2 });
+  const minimas = { '2026-12-14': 6, '2026-12-15': 2.5, '2026-12-16': -0.5, '2026-12-17': 5, '2026-12-18': 7, '2026-12-19': 8, '2026-12-20': 9 };
+  for (const d of dias) if (minimas[d.fecha] !== undefined) d.min = minimas[d.fecha];
+  const horas = [];
+  for (const dia of ['2026-12-14', '2026-12-15', '2026-12-16']) for (let h = 0; h < 24; h += 1) horas.push({ t: `${dia}T${String(h).padStart(2, '0')}:00`, temp: 12, hum: 70, mm: 0, viento: dia === '2026-12-15' ? 30 : 10, rafaga: 18 });
+  const pron = dias.filter((d) => d.fecha >= '2026-12-14').map((d) => ({ fecha: d.fecha, max: d.max, min: Math.round(d.min), lluvia: 40, cielo: 'Parcialmente nublado', mm: d.mm }));
+  return { clima: { dias: pron }, extendido: { dias, horas } };
+}
+
+test('clima semanal: los datos salen de las cuentas de /clima (lo normal, lluvia del mes, heladas, ventanas, pronóstico)', () => {
+  const c = datosDelClimaSemanal({ ...climaDeMentira(), hoy: '2026-12-14', minutos: 8 * 60 + 7 });
+  assert.equal(c.dias.length, 7);
+  assert.equal(c.nombreMes, 'diciembre');
+  assert.equal(c.rango, 'Del 14 al 20 de diciembre');
+  assert.match(c.comparacion.titular, /5,5 °C más frescas que lo normal/);
+  assert.match(c.comparacion.titular, /mínimas, 8 °C|mínimas, \d+(,\d)? °C más frescas/);
+  assert.deepEqual(c.heladas.map((h) => [h.cuando, h.min, h.fuerte]), [['mañana', 2.5, false], ['miércoles 16', -0.5, true]]);
+  assert.equal(c.lluviaMes.cayo, 28); // 14 días de 2 mm
+  assert.equal(c.lluviaMes.juicio, 'Va dentro de lo normal.');
+  assert.deepEqual([c.lluviaSemana.mm, c.lluviaSemana.diasConLluvia], [14, 7]);
+  // Pulverizar: el lunes de 8 a 21 h (las horas de antes de las 8 no cuentan); el martes hay 30 km/h de viento: sin horas.
+  assert.deepEqual(c.pulverizar.map((p) => [p.cuando, p.ventanas.map((v) => [v.desde, v.hasta])]), [['hoy', [[8, 21]]], ['mañana', []], ['miércoles 16', [[6, 21]]]]);
+  assert.equal(c.pronostico.length, 7);
+  assert.deepEqual([c.pronostico[0].dia, c.pronostico[0].cielo, c.pronostico[0].lluvia], ['Lunes 14', 'Parcialmente nublado', 40]);
+  assert.doesNotThrow(() => JSON.stringify(c), 'son datos puros: viajan en el JSON de la pieza');
+});
+
+test('clima semanal: sin pronóstico (o sin fecha) no hay datos; lo que falta queda en null y no se inventa', () => {
+  assert.equal(datosDelClimaSemanal({ clima: null, extendido: null, hoy: '2026-12-14' }), null);
+  assert.equal(datosDelClimaSemanal({ ...climaDeMentira(), hoy: 'hoy' }), null);
+  const { extendido } = climaDeMentira();
+  const sinHoras = datosDelClimaSemanal({ extendido: { dias: extendido.dias }, hoy: '2026-12-14' });
+  assert.equal(sinHoras.pulverizar, null);
+  assert.equal(sinHoras.pronostico[0].cielo, '', 'sin el pronóstico con cielo, los días del pedido largo (sin cielo)');
+  const pocos = datosDelClimaSemanal({ extendido: { dias: extendido.dias.filter((d) => d.fecha >= '2026-12-14') }, hoy: '2026-12-14' });
+  assert.equal(pocos.lluviaMes, null, 'el mes entero hasta hoy tiene que estar: si no, el acumulado sería falso');
+  assert.ok(pocos.lluviaSemana);
+});
+
+test('clima semanal: cuatro placas (semana, lluvia, campo, 7 días) 1080 × 1350, sin voz, numeradas, y el cierre con /clima', () => {
+  const p = armarCarruselClima(datosDelClimaSemanal({ ...climaDeMentira(), hoy: '2026-12-14', minutos: 487 }));
+  assert.equal(p.id, 'carrusel-clima');
+  assert.equal(p.tipo, 'carrusel');
+  assert.deepEqual(p.laminas.map((l) => l.tipo), ['lamina-clima-semana', 'lamina-clima-lluvia', 'lamina-clima-campo', 'lamina-clima-pronostico']);
+  assert.deepEqual([p.ancho, p.alto, p.guion, p.voz, p.duracion], [1080, 1350, '', null, 0]);
+  assert.deepEqual(p.laminas.map((l) => `${l.datos.n}/${l.datos.de}`), ['1/4', '2/4', '3/4', '4/4']);
+  assert.equal(p.laminas[0].datos.titulo, 'La semana del clima en Balcarce');
+  assert.equal(p.escenas.length, 4);
+  const svgs = p.escenas.map((e) => imagenComoSvg(e));
+  for (const s of svgs) {
+    assert.match(s, /^<svg [^>]*width="1080" height="1350"/);
+    assert.match(s, /radarbalcarce\.com/, 'todas cierran con la firma y la dirección');
+    assert.match(s, /Radar <tspan[^>]*>Balcarce/);
+    assert.ok(!/Foto:|inteligencia artificial/i.test(s));
+    assert.ok(s.includes('#3F5A8C'), 'el azul del clima del manual de marca');
+  }
+  assert.match(svgs[0], /3° helada/);
+  assert.match(svgs[1], /CAYÓ EN DICIEMBRE HASTA HOY/);
+  assert.match(svgs[2], /RIESGO DE HELADA/);
+  assert.match(svgs[2], /Mañana: mínima de 2,5°/);
+  assert.match(svgs[2], /Miércoles 16: mínima de −0,5° \(a 0° o menos\)/);
+  assert.match(svgs[2], /VENTANAS PARA PULVERIZAR/);
+  assert.match(svgs[3], /Todo el clima en/);
+  assert.match(svgs[3], /radarbalcarce\.com\/clima/);
+  assert.match(svgs[3], /Lunes 14/);
+});
+
+test('clima semanal: el armador pide la comparación con lo normal; sin dato de lluvia la placa de lluvia no sale; sin helada lo dice', () => {
+  assert.throws(() => armarCarruselClima(null), /faltan los días/);
+  assert.throws(() => armarCarruselClima({ dias: [], normal: null }), /faltan los días/);
+  const c = datosDelClimaSemanal({ ...climaDeMentira(), hoy: '2026-12-14', minutos: 487 });
+  const sinLluvia = armarCarruselClima({ ...c, lluviaMes: null, lluviaSemana: null });
+  assert.deepEqual(sinLluvia.laminas.map((l) => l.tipo), ['lamina-clima-semana', 'lamina-clima-campo', 'lamina-clima-pronostico']);
+  const sinHelada = armarCarruselClima({ ...c, heladas: [] });
+  assert.match(imagenComoSvg(sinHelada.escenas[2]), /No se esperan mínimas de 3° o menos en los/);
+  assert.match(sinHelada.resumen.join(' '), /Sin riesgo de helada/);
+});
+
+test('clima semanal: la tabla (lunes, sin voz, sin Buffer, Instagram carrusel y Facebook álbum) y la hora en que sale', () => {
+  const f = PIEZAS_DEL_DIA.find((p) => p.id === 'carrusel-clima');
+  assert.deepEqual([f.formato, [...f.dias], f.sinVoz, f.condicional ?? false, f.pausada ?? false, f.hashtag], ['carrusel', [1], true, false, false, 'Clima']);
+  assert.deepEqual(accionesDe(f).map((a) => `${a.red}/${a.tipo}`), ['instagram/CARRUSEL', 'facebook/ALBUM']);
+  assert.ok(piezasQueTocan(LUNES_8).some((p) => p.id === 'carrusel-clima'), 'a las 8:07 del lunes toca');
+  assert.ok(!piezasQueTocan(new Date('2026-12-14T10:07:00.000Z')).some((p) => p.id === 'carrusel-clima'), 'a las 7:07 todavía no');
+  assert.ok(!piezasQueTocan(new Date('2026-12-14T16:07:00.000Z')).some((p) => p.id === 'carrusel-clima'), 'ventana de 4 horas: a las 13:07 ya no');
+  assert.ok(!piezasQueTocan(new Date('2026-12-15T11:07:00.000Z')).some((p) => p.id === 'carrusel-clima'), 'el martes no');
+  assert.ok(!piezasQueTocan(new Date('2026-12-13T11:07:00.000Z')).some((p) => p.id === 'carrusel-clima'), 'el domingo no');
+});
+
+test('clima semanal: el texto del posteo es corto, con el enlace a /clima y sin aviso de IA ni créditos', () => {
+  const p = armarCarruselClima(datosDelClimaSemanal({ ...climaDeMentira(), hoy: '2026-12-14', minutos: 487 }));
+  const item = { id: 'carrusel-clima', nombre: 'La semana del clima en Balcarce', arma: 'carrusel-clima', hashtag: 'Clima', datos: {} };
+  const fb = textoDeCarrusel(p, item, 'facebook');
+  const ig = textoDeCarrusel(p, item, 'instagram');
+  assert.match(fb, /^La semana del clima en Balcarce\n\n• Las máximas vienen/);
+  assert.match(fb, /Lluvia de diciembre: 28 mm hasta hoy; lo normal a esta altura, 36,2 mm/);
+  assert.match(fb, /Riesgo de helada: martes 15, miércoles 16\./);
+  assert.match(fb, /Todo el clima en radarbalcarce\.com\/clima: https:\/\/radarbalcarce\.com\/clima\?utm_source=facebook&utm_medium=social&utm_campaign=carrusel&utm_content=carrusel-clima/);
+  assert.match(ig, /Todo el clima en Radar Balcarce: link en la bio\./);
+  assert.ok(!/https?:/.test(ig), 'Instagram no lleva enlaces: link en la bio');
+  for (const t of [fb, ig]) {
+    assert.match(t, /#Balcarce #RadarBalcarce #Clima$/);
+    assert.ok(!/inteligencia artificial|Voz generada|Foto:/i.test(t), t);
+    assert.ok(t.length < 700);
+  }
+});
+
+test('clima semanal: el plan del lunes a las 8 lo reserva sin gastar audio ni pasar por Buffer, una sola vez', async () => {
+  const base = baseDePrueba();
+  const p = await planDe(base, LUNES_8);
+  const c = p.piezas.find((x) => x.id === 'carrusel-clima');
+  assert.ok(c, JSON.stringify(p.descartes));
+  assert.deepEqual([c.formato, c.buffer, c.hashtag], ['carrusel', [], 'Clima']);
+  assert.equal(base.sqlite.prepare("SELECT voz_usada FROM piezas WHERE pieza = 'carrusel-clima'").get().voz_usada, 0);
+  const otra = await planDe(base, LUNES_8);
+  assert.ok(!otra.piezas.some((x) => x.id === 'carrusel-clima'), 'ya reservada: no sale dos veces');
+  const m = await planDe(baseDePrueba(), new Date('2026-12-15T11:07:00.000Z'));
+  assert.ok(![...m.piezas, ...m.descartes].some((x) => (x.id ?? x.pieza) === 'carrusel-clima'));
+  const sinCupo = await planear({ DB: baseDePrueba().DB, VOZ_TOPE_DIARIO: '1' }, { ahora: LUNES_8, simulado: true });
+  assert.ok(sinCupo.piezas.some((x) => x.id === 'carrusel-clima'), 'el cupo de voz agotado no lo frena');
+});
+
+test('clima semanal ENSAYO: el programa lee Open-Meteo, dibuja las 4 placas y no llama a Meta ni sube ni pide voz', async () => {
+  const t = armarCorrida({ ahora: LUNES_8 });
+  t.deps.leerClimaSemana = async () => climaDeMentira();
+  const r = await correr({ env: t.env, ahora: LUNES_8, carpeta: t.carpeta, deps: t.deps });
+  const c = r.piezas.find((p) => p.pieza === 'carrusel-clima');
+  assert.equal(c.estado, 'lista', c.error);
+  assert.equal(c.laminas, 4);
+  assert.equal(t.llamadasMeta.length, 0);
+  assert.equal(t.subidas.length, 0);
+  assert.ok(t.pedidosDeVoz.every((p) => !p.startsWith('carrusel')));
+  assert.deepEqual(JSON.parse(t.filas().find((x) => x.pieza === 'carrusel-clima').acciones).map((a) => [a.red, a.tipo, a.estado]), [['instagram', 'CARRUSEL', 'simulada'], ['facebook', 'ALBUM', 'simulada']]);
+});
+
+test('clima semanal REAL: sube las 4 placas y publica el carrusel en Instagram y el álbum en Facebook; sin Open-Meteo queda «sin-datos» y no publica nada', async () => {
+  const t = armarCorrida({ ahora: LUNES_8, activas: true });
+  t.deps.leerClimaSemana = async () => climaDeMentira();
+  const r = await correr({ env: t.env, ahora: LUNES_8, carpeta: t.carpeta, deps: t.deps });
+  const c = r.piezas.find((p) => p.pieza === 'carrusel-clima');
+  assert.equal(c.estado, 'publicada', c.error);
+  assert.deepEqual(t.subidas.filter((s) => s.includes('-cli-')), ['lam-20261214-cli-1', 'lam-20261214-cli-2', 'lam-20261214-cli-3', 'lam-20261214-cli-4']);
+  const [ig, fb] = [t.llamadasMeta.find((l) => l[0] === 'instagram'), t.llamadasMeta.find((l) => l[0] === 'facebook')];
+  assert.equal(ig[1].length, 4);
+  assert.deepEqual(ig[1], fb[1]);
+  assert.match(fb[2], /radarbalcarce\.com\/clima\?utm_source=facebook/);
+
+  const caido = armarCorrida({ ahora: LUNES_8, activas: true });
+  caido.deps.leerClimaSemana = async () => null;
+  const r2 = await correr({ env: caido.env, ahora: LUNES_8, carpeta: caido.carpeta, deps: caido.deps });
+  assert.ok(!r2.piezas.some((p) => p.pieza === 'carrusel-clima' && ['lista', 'publicada'].includes(p.estado)));
+  assert.equal(caido.llamadasMeta.length, 0);
+  assert.equal(caido.filas().find((x) => x.pieza === 'carrusel-clima').estado, 'sin-datos');
 });

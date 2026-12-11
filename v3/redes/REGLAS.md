@@ -23,7 +23,7 @@ Cada red tiene su propio `REGLAS.md` con el detalle: `facebook/REGLAS.md` e `ins
   `INSTAGRAM_ESPEJO = si`, `X_CON_ENLACE = no`, `TOPE_YOUTUBE_POR_DIA = 60`. El cupo de voz (15 por día) está en el código (§ 11).
 - **Qué publica hoy cada red** (según el código; el detalle por pieza, en `docs/3-0/CONTENIDO-REDES-3-0.md`):
   - **Facebook:** posteos de notas (placa 4:5 con el enlace tocable; hasta 10 por día: 5 de Balcarce y 5 de lo más contado, § 4), y las piezas de video: reels y historias de los repasos, clima, farmacia, efeméride, Participá, útiles, feriado y avisos de clima (§ 11), más el álbum de «La semana en Balcarce» los domingos.
-  - **Instagram:** el espejo de cada posteo de Facebook (la misma placa, sin enlace: «link en la bio») y reels e historias con voz; el carrusel del domingo.
+  - **Instagram:** el espejo de cada posteo de Facebook (la misma placa, sin enlace: «link en la bio») y reels e historias con voz; el carrusel del domingo y el del clima de los lunes (§ 40).
   - **TikTok, YouTube Shorts y X (por Buffer):** el mismo mp4 de cada pieza de video (YouTube con tope de 60 por día y sin los de más de 180 s; 3/12/2026, Hernán: en YouTube todo igual que Instagram); X además publica la placa de cada nota que salió en Facebook, sin enlace (§ 12). TikTok modo foto: sin confirmar.
   - **Threads y Bluesky:** las notas que ya salieron en Facebook, con su placa y el enlace, hasta 3 por red y por corrida (§ 12). La tarjeta de servicio (clima, farmacia, efeméride) está **apagada** (`TARJETAS_DE_SERVICIO: 'no'` en `v3-piezas.yml`, § 19).
   - **Canal de Telegram:** sin programa (`docs/3-0/REDES.md`).
@@ -419,3 +419,20 @@ Desde el 22/11/2026, por decisión de Hernán («para eso ya está todo en la no
 ## 39. El parte del día para la vigilancia (10/12/2026, 4.0)
 
 - `GET /parte?dia=AAAA-MM-DD` (con la contraseña) devuelve qué piezas fijas tocaban ese día y cómo terminó cada una, lo programado y los posteos por red (`parte.mjs`). Lo usa el informe de las 8 de la vigilancia («Redes de ayer»). El texto lo arma `parte-texto.mjs`, sin dependencias.
+
+## 40. «La semana del clima en Balcarce»: carrusel de los lunes, sin voz (10/12/2026, Hernán)
+
+Cuarto carrusel de la tabla (`carrusel-clima` en `piezas-del-dia.mjs`): **lunes, hora 08:00, ventana de 4 horas**. Como el reloj de piezas pasa a los :07, sale en la vuelta de las **8:07** (si Open-Meteo falla, se reintenta a las 9:07, 10:07 y 11:07). Es un carrusel de **4 imágenes 4:5 (1080 × 1350), sin voz**: no gasta cupo de audios (`sinVoz: true`; el cupo agotado no lo frena), no va a Buffer y sale en **Instagram (carrusel) y Facebook (álbum)**, como los otros. No es condicional ni está pausado: no hace falta un cron nuevo (usa el de las piezas, 7 10-23,0-2) y por eso `wrangler.toml` y `disparar-acciones.mjs` no cambian.
+
+1. **«La semana del clima en Balcarce»**: cómo viene la semana contra lo normal del mes (una frase, por ejemplo «las máximas vienen 1,5 °C más frescas que lo normal y las mínimas, 0,6 °C más cálidas») y el gráfico de mínima y máxima de cada día sobre la franja de lo normal, con la línea de los 3 °C.
+2. **«La lluvia de <mes>»**: lo que cayó en el mes hasta hoy, contra lo normal a esta altura y contra el total normal del mes (barra), con «Va más seco / dentro de lo normal / más lluvioso»; abajo, la lluvia de los próximos 7 días con el promedio diario del mes. Sin el acumulado completo del mes no se muestra el acumulado (nunca se inventa); si no hay ninguno de los dos datos, la placa no sale.
+3. **«Para el campo»**: riesgo de helada (los días con mínima de 3 °C o menos; a 0 °C o menos, marcado como fuerte) y ventanas para pulverizar de hoy y los dos días que siguen (de 6 a 21 h, viento de 3 a 15 km/h, sin lluvia, 2 horas seguidas como mínimo), con el aviso de que es un dato del pronóstico y no una recomendación.
+4. **«Los próximos 7 días»**: día, cielo, mínima y máxima y lluvia (probabilidad), y el cierre «Todo el clima en radarbalcarce.com/clima» con la firma de la marca.
+
+**Los números no se calculan acá**: son los de la página /clima (`v3/sitio/clima-extendido.mjs`, `normales-clima.mjs`, el mismo criterio de heladas y de pulverización); `piezas/clima-semanal.mjs` sólo los junta y arma las frases, y el programa de GitHub los lee de Open-Meteo (`leerClimaSemana`, `piezas/datos.mjs`, hasta 3 intentos). Sin al menos dos días de pronóstico la pieza queda «sin datos» y no publica nada. Todo son plantillas: nada de IA.
+
+**Diseño.** Azul del clima `#3F5A8C` (los días de helada, `#2E7C93`, el de los avisos de helada), papel de la marca, título en serif, cifras y rótulos en Inter, raya de tinta y la firma «Radar Balcarce · radarbalcarce.com» al pie de cada placa, y el botón naranja del sitio en la última. Sin fotos ni créditos de otros. Láminas `lamina-clima-semana|lluvia|campo|pronostico` en `piezas/escenas.mjs`.
+
+**Texto del posteo** (corto, sin aviso de IA ni créditos, § 32): el nombre, tres viñetas (la frase de lo normal, la lluvia del mes y el riesgo de helada), «Todo el clima en radarbalcarce.com/clima» con su enlace (Facebook) o «link en la bio» (Instagram) y `#Balcarce #RadarBalcarce #Clima`.
+
+**Código y pruebas.** Armador `armarCarruselClima` (`piezas/armadores.mjs`), datos `piezas/clima-semanal.mjs`, caso `carrusel-clima` de `armarDelPlan` y prefijo `cli` de las láminas (`piezas/correr.mjs`), texto en `textoDeCarrusel` (`piezas/publicar.mjs`). Pruebas al final de `carruseles.test.mjs` (datos, láminas, tabla y hora, texto, plan, ensayo y real). `juicioDeLaLluvia` se compartió con la página /clima. El tablero (`docs/3-0/TABLERO-DE-PIEZAS.md`) lo lista como excepción aprobada (carrusel de imágenes).

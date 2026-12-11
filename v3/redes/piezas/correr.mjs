@@ -17,12 +17,13 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import {
-  armarClima, armarRepaso, armarEfemeride, armarFarmacia, armarParticipa, armarAgenda, armarUtiles, armarFeriado, armarAviso, armarNotaPropia, armarNumeroDelDia, armarPiezaEscrita, armarCarrusel, armarCarruselSemana, armarCarruselFinde,
+  armarClima, armarRepaso, armarEfemeride, armarFarmacia, armarParticipa, armarAgenda, armarUtiles, armarFeriado, armarAviso, armarNotaPropia, armarNumeroDelDia, armarPiezaEscrita, armarCarrusel, armarCarruselSemana, armarCarruselFinde, armarCarruselClima,
 } from './armadores.mjs';
 import {
-  avisoDelClima, datosDelFeriado, efemerideDelDia, eventosParaLaAgenda, fechaLarga, feriadoDelDia, leerClima, leerFarmaciaDeTurno,
+  avisoDelClima, datosDelFeriado, efemerideDelDia, eventosParaLaAgenda, fechaLarga, feriadoDelDia, leerClima, leerClimaSemana, leerFarmaciaDeTurno,
 } from './datos.mjs';
-import { condicionalesQueTocan } from '../piezas-del-dia.mjs';
+import { datosDelClimaSemanal } from './clima-semanal.mjs';
+import { condicionalesQueTocan, relojDeBalcarce } from '../piezas-del-dia.mjs';
 import {
   accionesConTexto, accionesDeCarrusel, nombreDeLamina, publicarCarrusel, publicarPieza, publicarPorBuffer, simularBuffer, simularPublicacion, tapaDeLaPieza, textoDePieza,
 } from './publicar.mjs';
@@ -58,7 +59,7 @@ export function notasDeAfueraConFotoCaida(item, urlsQueNoBajaron = []) {
 
 /** La pieza armada (datos puros) de una entrada del plan. Tira `SinDatos` si falta algo de afuera. */
 export function armarDelPlan(item, {
-  dia, ahora = new Date(), clima = null, farmacia = null, efemeride = null, agenda = null, feriado = null, aviso = null, finde = null,
+  dia, ahora = new Date(), clima = null, farmacia = null, efemeride = null, agenda = null, feriado = null, aviso = null, finde = null, climaSemana = null,
 }) {
   const op = { hora: item.horaDelDia, primeraDelBloque: item.primeraDelBloque };
   switch (item.arma) {
@@ -91,6 +92,12 @@ export function armarDelPlan(item, {
     case 'carrusel-finde':
       if (!finde?.length) throw new SinDatos('no hay eventos en la agenda de los próximos días');
       return armarCarruselFinde(finde, { fechaTexto: `Desde el ${fechaLarga(ahora).toLowerCase()}` });
+    case 'carrusel-clima': {
+      // La semana del clima (10/12/2026): con lo que leyó el programa de Open-Meteo; sin al menos dos días de pronóstico no sale y se reintenta en la hora siguiente.
+      const c = climaSemana ? datosDelClimaSemanal({ clima: climaSemana.clima, extendido: climaSemana.extendido, hoy: dia, minutos: relojDeBalcarce(ahora).minuto }) : null;
+      if (!c) throw new SinDatos('no hay pronóstico de la semana (Open-Meteo no respondió)');
+      return armarCarruselClima(c);
+    }
     case 'nota-propia':
       if (!item.datos?.nota) throw new SinDatos('falta la nota del reel');
       if (![item.datos.nota.foto, ...(item.datos.nota.fotos ?? [])].some((f) => f && (f.url || f.ruta))) throw new SinDatos('nota propia sin foto: el reel no se arma'); // REGLAS § 27: todo lleva foto
@@ -157,7 +164,7 @@ async function hacerCarrusel({ pieza, item, plan, carpeta, env, deps, informe, r
   informe.laminas = r.archivos.length;
   informe.archivos = [...r.archivos.map((a) => path.basename(a)), `${item.id}.json`];
   if (plan.activas) {
-    const clave = item.arma === 'carrusel-semana' ? 'sem' : item.arma === 'carrusel-finde' ? 'fin' : `n${item.datos?.nota?.id ?? 'x'}`;
+    const clave = item.arma === 'carrusel-semana' ? 'sem' : item.arma === 'carrusel-finde' ? 'fin' : item.arma === 'carrusel-clima' ? 'cli' : `n${item.datos?.nota?.id ?? 'x'}`;
     const urls = [];
     for (const [i, png] of r.archivos.entries()) urls.push(await deps.subirLamina(png, { prefijo: `lam-${String(plan.dia).replace(/-/g, '')}-${clave}-${i + 1}` }));
     informe.acciones = await publicarCarrusel({ cliente: deps.clienteMeta(), urls, acciones, sinToken: (t) => String(t).split(env.META_TOKEN || '\u0000').join('[token]') });
@@ -311,6 +318,7 @@ export async function correr({ env = {}, ahora = new Date(), carpeta, deps, solo
     feriado: previos.feriado ?? (necesita('feriado') && deps.leerFeriados ? (({ feriados, elegidas }) => feriadoDelDia(feriados, plan.dia, elegidas))(await deps.leerFeriados()) : null),
     aviso: previos.aviso ?? null,
     finde: previos.finde ?? (necesita('carrusel-finde') && deps.leerAgenda ? eventosParaLaAgenda(await deps.leerAgenda(), { ahora: reloj, maximo: FINDE.eventosMax }) : null),
+    climaSemana: necesita('carrusel-clima') && deps.leerClimaSemana ? await deps.leerClimaSemana() : null,
     farmacia: necesita('farmacia') ? await deps.leerFarmacia() : null,
     efemeride: necesita('efemeride') ? efemerideDelDia(await deps.leerEfemerides(), plan.dia) : null,
   };
@@ -455,6 +463,7 @@ export async function dependenciasReales(env = process.env) {
   return {
     fetchFn: fetch,
     leerClima: () => leerClima({}),
+    leerClimaSemana: () => leerClimaSemana({ traer: fetch }),
     leerFarmacia: () => leerFarmaciaDeTurno({ leerDelSitio: leerFarmacia }),
     leerAgenda: async () => (await leerAgenda({ traer: fetch })).eventos,
     leerFeriados: async () => ({

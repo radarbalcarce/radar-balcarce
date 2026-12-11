@@ -4,7 +4,7 @@
 import { esc } from '../util.mjs';
 import { NORMALES, PERIODO_NORMAL } from '../normales-clima.mjs';
 import {
-  CRITERIOS, comparacionConLoNormal, palabraDeLaDiferencia, lluviaDelMes, lluviaDeLaSemana, heladasDeLaSemana, ventanasDePulverizacion, resumenPorDia, diasDelMes, normalDelMes,
+  CRITERIOS, comparacionConLoNormal, palabraDeLaDiferencia, juicioDeLaLluvia, lluviaDelMes, lluviaDeLaSemana, heladasDeLaSemana, ventanasDePulverizacion, resumenPorDia, diasDelMes, normalDelMes,
 } from '../clima-extendido.mjs';
 import { graficoLluviaSemana, graficoTemperaturaSemana, resumenDeLluviaSemana, resumenDeTemperaturaSemana } from './grafico-semana.mjs';
 
@@ -64,11 +64,7 @@ function bloqueLluviaDelMes({ extendido, hoy, tabla }) {
   const l = lluviaDelMes(extendido?.dias, hoy, tabla);
   if (!l) return '';
   const mes = MESES[l.mes - 1];
-  let juicio;
-  if (l.porcentaje == null) juicio = '';
-  else if (l.porcentaje >= 125) juicio = 'Va más lluvioso que lo normal.';
-  else if (l.porcentaje <= 75) juicio = 'Va más seco que lo normal.';
-  else juicio = 'Va dentro de lo normal.';
+  const juicio = juicioDeLaLluvia(l.porcentaje);
   return `<h3>Lluvia acumulada en ${mes}</h3>
 <ul class="datos fuera">${dato('acum', `Cayó en ${mes} hasta hoy`, `${coma(l.cayo)} mm`, `${arco(l.normalMes ? (l.cayo / l.normalMes) * 100 : 0)}<small>${l.porcentaje != null ? `A esta altura del mes (día ${l.diaHoy} de ${l.diasDelMes}) lo normal son ${coma(l.aEstaAltura)} mm. ${juicio}` : ''} La barra es contra los ${coma(l.normalMes)} mm de todo el mes.</small>`)}</ul>`;
 }

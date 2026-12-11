@@ -274,6 +274,191 @@ function laminaCierre(d) {
   ${pieDeLamina(d)}`);
 }
 
+// ------------------------------------------------------------------ láminas del carrusel semanal del clima (10/12/2026, Hernán): «La semana del clima en Balcarce», lunes a la mañana, sin voz
+// Cuatro placas con el azul del clima (MANUAL-DE-MARCA: Clima #3F5A8C; los días de helada, #2E7C93, el de los avisos de helada), papel de la marca y la firma al pie. Los números son los de /clima
+// (clima-semanal.mjs). Sin foto, sin crédito de otro medio. Todo el texto entre las filas 135 y 1215, como el posteo.
+
+const AZUL_CLIMA = '#3F5A8C';
+const AZUL_HELADA = '#2E7C93';
+const BORDE_CLIMA = '#E4DFD3';
+const comaClima = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+const mayusClima = (t) => String(t).charAt(0).toUpperCase() + String(t).slice(1);
+const Y_RAYA = IMAGEN_FEED_ALTO - INSTAGRAM.abajo - INSTAGRAM.pie;
+
+/** La banda azul de arriba con el rótulo, el «n / de» y el título en blanco. Devuelve { svg, fin } (fin = dónde empieza el contenido). */
+function cabeceraDeClima(d, { escalones = [{ tam: 84, max: 2 }, { tam: 72, max: 2 }, { tam: 64, max: 3 }] } = {}) {
+  const q = titular(d.titulo, { y: 300, escalones, color: '#FFFFFF', ancho: ANCHO_F, x: MARGEN_F });
+  const alto = q.fin + 70;
+  return {
+    svg: `<rect x="0" y="0" width="${IMAGEN_FEED_ANCHO}" height="${alto}" fill="${AZUL_CLIMA}"/>${anillos(IMAGEN_FEED_ANCHO - 90, 150, 1.5, 0.16)}
+  ${texto(String(d.kicker ?? 'Clima · Balcarce').toUpperCase(), MARGEN_F, 215, String(d.kicker ?? '').length > 24 ? { tam: 28, peso: 800, color: '#FFFFFF', espaciado: 4 } : { tam: 34, peso: 800, color: '#FFFFFF', espaciado: 5 })}
+  ${texto(`${d.n} / ${d.de}`, IMAGEN_FEED_ANCHO - MARGEN_F, 215, { tam: 34, peso: 700, color: '#FFFFFF', ancla: 'end' })}${q.svg}
+  <rect x="0" y="${alto}" width="${IMAGEN_FEED_ANCHO}" height="${INSTAGRAM.franja}" fill="${TINTA}"/>`,
+    fin: alto + INSTAGRAM.franja,
+  };
+}
+
+/** El cierre de toda imagen nuestra: raya de tinta, la firma a la izquierda y radarbalcarce.com a la derecha. */
+const pieDeClima = () => `<rect x="${MARGEN_F}" y="${Y_RAYA}" width="${ANCHO_F}" height="3" fill="${TINTA}"/>
+  <text x="${MARGEN_F}" y="${Y_RAYA + 56}" font-family="${DISPLAY}" font-size="40" font-weight="900" letter-spacing="-0.4" fill="${TINTA}">Radar <tspan fill="${ROJO}" dx="10">Balcarce</tspan></text>
+  ${texto(DIRECCION_DEL_SITIO, IMAGEN_FEED_ANCHO - MARGEN_F, Y_RAYA + 54, { tam: 28, peso: 600, color: GRIS_TARJETA, ancla: 'end' })}`;
+
+/** Mínima y máxima de cada día (barras) sobre la franja de lo normal del mes y con la línea de los 3 °C. Mismo dibujo que el gráfico de /clima, pero con colores de la marca (acá no hay CSS). */
+function graficoDeTemperaturas({ dias, normal, limiteHelada = 3 }, x0, y0, w, h) {
+  const izq = 56; const arriba = 46; const abajo = 52;
+  const pw = w - izq; const ph = h - arriba - abajo;
+  const paso = pw / dias.length;
+  const cx = (i) => x0 + izq + paso * (i + 0.5);
+  const todos = [...dias.flatMap((x) => [x.min, x.max]), limiteHelada, normal.min, normal.max];
+  const lo = Math.floor((Math.min(...todos) - 2) / 5) * 5;
+  let hi = Math.ceil((Math.max(...todos) + 2) / 5) * 5; if (hi === lo) hi += 5;
+  const y = (v) => y0 + arriba + ph * (1 - (v - lo) / (hi - lo));
+  const base = y0 + arriba + ph;
+  const marcas = []; for (let v = lo; v <= hi + 1e-9; v += hi - lo > 25 ? 10 : 5) marcas.push(v);
+  const grilla = marcas.map((v) => `<line x1="${x0 + izq}" x2="${x0 + w}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${BORDE_CLIMA}" stroke-width="2"/>${texto(`${v}°`, x0 + izq - 10, y(v) + 8, { tam: 24, peso: 500, color: GRIS_TARJETA, ancla: 'end' })}`).join('');
+  const franja = `<rect x="${x0 + izq}" y="${y(normal.max).toFixed(1)}" width="${pw}" height="${Math.max(2, y(normal.min) - y(normal.max)).toFixed(1)}" fill="${AZUL_CLIMA}" fill-opacity="0.16"/>`;
+  const helada = limiteHelada >= lo && limiteHelada <= hi
+    ? `<line x1="${x0 + izq}" x2="${x0 + w}" y1="${y(limiteHelada).toFixed(1)}" y2="${y(limiteHelada).toFixed(1)}" stroke="${AZUL_HELADA}" stroke-width="3" stroke-dasharray="12 9"/>${texto(`${limiteHelada}° helada`, x0 + izq + 8, y(limiteHelada) - 10, { tam: 24, peso: 700, color: AZUL_HELADA })}` : '';
+  const barras = dias.map((d, i) => {
+    const frio = d.min <= limiteHelada;
+    const color = frio ? AZUL_HELADA : AZUL_CLIMA;
+    const ancho = Math.min(58, paso * 0.5);
+    return `<rect x="${(cx(i) - ancho / 2).toFixed(1)}" y="${y(d.max).toFixed(1)}" width="${ancho.toFixed(1)}" height="${Math.max(6, y(d.min) - y(d.max)).toFixed(1)}" rx="${(ancho / 2).toFixed(1)}" fill="${color}"/>
+  ${texto(`${Math.round(d.max)}°`, cx(i), y(d.max) - 12, { tam: 34, peso: 800, color: TINTA, ancla: 'middle' })}
+  ${texto(`${Math.round(d.min)}°`, cx(i), y(d.min) + 36, { tam: 34, peso: 800, color, ancla: 'middle' })}
+  ${texto(d.dia, cx(i), base + 46, { tam: 26, peso: 600, color: GRIS_TARJETA, ancla: 'middle' })}`;
+  }).join('');
+  return `${grilla}${franja}${helada}${barras}`;
+}
+
+function laminaClimaSemana(d) {
+  const cab = cabeceraDeClima(d);
+  const frase = envolverAncho(d.titular ?? '', 44, ANCHO_F * 0.97, 'sans').slice(0, 3);
+  const yFrase = cab.fin + 82;
+  const yGraf = yFrase + frase.length * 54 - 14;
+  const yLeyenda = Y_RAYA - 70;
+  const sw = (x, y, relleno, extra = '') => `<rect x="${x}" y="${y - 20}" width="40" height="22" rx="8" fill="${relleno}" ${extra}/>`;
+  const leyenda = `${sw(MARGEN_F, yLeyenda, AZUL_CLIMA)}${texto('Mínima a máxima', MARGEN_F + 52, yLeyenda, { tam: 25, peso: 500, color: GRIS_TARJETA })}
+  ${sw(MARGEN_F + 340, yLeyenda, AZUL_CLIMA, 'fill-opacity="0.16"')}${texto(`Normal de ${d.nombreMes}: ${Math.round(d.normal.min)}° a ${Math.round(d.normal.max)}°`, MARGEN_F + 392, yLeyenda, { tam: 25, peso: 500, color: GRIS_TARJETA })}
+  ${texto(`Lo normal es el promedio de ${String(d.periodoNormal ?? '1991-2020').replace('-', ' a ')} para ${d.nombreMes} en Balcarce.`, MARGEN_F, yLeyenda + 38, { tam: 22, peso: 400, color: GRIS_TARJETA })}`;
+  return lienzoDe(IMAGEN_FEED_ANCHO, IMAGEN_FEED_ALTO, PAPEL_TARJETA, `${cab.svg}
+  ${renglones(frase, { x: MARGEN_F, y: yFrase, tam: 44, interlinea: 54, familia: TEXTO, peso: 700, color: TINTA })}
+  ${graficoDeTemperaturas(d, MARGEN_F, yGraf, ANCHO_F, yLeyenda - 40 - yGraf)}${leyenda}${pieDeClima()}`);
+}
+
+/** Las barras de lluvia de cada día contra el promedio diario del mes (línea punteada). */
+function graficoDeLluviaDiaria(dias, promedio, x0, y0, w, h) {
+  const conMm = dias.filter((x) => Number.isFinite(x.mm));
+  if (conMm.length < 2) return '';
+  const arriba = 34; const abajo = 40;
+  const ph = h - arriba - abajo; const paso = w / conMm.length;
+  const tope = Math.max(...conMm.map((x) => x.mm), promedio ?? 0, 1);
+  const y = (v) => y0 + arriba + ph * (1 - v / tope);
+  const base = y0 + arriba + ph;
+  const barras = conMm.map((x, i) => {
+    const cx = x0 + paso * (i + 0.5); const ancho = Math.min(64, paso * 0.5); const alto = x.mm > 0 ? Math.max(6, base - y(x.mm)) : 0;
+    return `${alto ? `<rect x="${(cx - ancho / 2).toFixed(1)}" y="${(base - alto).toFixed(1)}" width="${ancho.toFixed(1)}" height="${alto.toFixed(1)}" rx="8" fill="${AZUL_CLIMA}"/>` : ''}
+  <text x="${cx}" y="${base - alto - 10}" font-family="${TEXTO}" font-size="28" font-weight="800" text-anchor="middle" fill="${x.mm > 0 ? TINTA : GRIS_TARJETA}" stroke="${PAPEL_TARJETA}" stroke-width="8" stroke-linejoin="round" paint-order="stroke">${comaClima(x.mm)}</text>
+  ${texto(x.dia, cx, base + 32, { tam: 24, peso: 600, color: GRIS_TARJETA, ancla: 'middle' })}`;
+  }).join('');
+  const normal = promedio ? `<line x1="${x0}" x2="${x0 + w}" y1="${y(promedio).toFixed(1)}" y2="${y(promedio).toFixed(1)}" stroke="${ROJO}" stroke-width="3" stroke-dasharray="12 9"/>` : '';
+  return `<line x1="${x0}" x2="${x0 + w}" y1="${base}" y2="${base}" stroke="${BORDE_CLIMA}" stroke-width="3"/>${normal}${barras}`;
+}
+
+function laminaClimaLluvia(d) {
+  const cab = cabeceraDeClima(d);
+  const l = d.lluviaMes; const s = d.lluviaSemana;
+  let y = cab.fin + 40; let partes = '';
+  if (l) {
+    const nombre = String(d.nombreMes ?? l.nombreMes ?? '');
+    partes += `<rect x="${MARGEN_F}" y="${y}" width="${ANCHO_F}" height="226" rx="28" fill="#FFFFFF" stroke="${BORDE_CLIMA}" stroke-width="2"/>
+  <rect x="${MARGEN_F}" y="${y}" width="16" height="226" rx="8" fill="${AZUL_CLIMA}"/>
+  ${texto(`CAYÓ EN ${nombre.toUpperCase()} HASTA HOY`, MARGEN_F + 48, y + 54, { tam: 28, peso: 800, color: AZUL_CLIMA, espaciado: 2 })}
+  ${texto(`${comaClima(l.cayo)} mm`, MARGEN_F + 48, y + 148, { tam: 100, peso: 800, color: TINTA, espaciado: -2 })}
+  ${l.juicio ? renglones(envolverAncho(l.juicio, 36, 360, 'sans').slice(0, 3), { x: MARGEN_F + 560, y: y + 112, tam: 36, interlinea: 44, familia: TEXTO, peso: 800, color: AZUL_CLIMA }) : ''}
+  ${texto(`Lo normal a esta altura (día ${l.diaHoy} de ${l.diasDelMes}): ${comaClima(l.aEstaAltura)} mm`, MARGEN_F + 48, y + 202, { tam: 30, peso: 500, color: GRIS_TARJETA })}`;
+    y += 226 + 66;
+    const yBarra = y;
+    const parte = (v) => Math.max(0, Math.min(1, v / l.normalMes));
+    const xNormal = MARGEN_F + ANCHO_F * parte(l.aEstaAltura);
+    partes += `<rect x="${MARGEN_F}" y="${yBarra}" width="${ANCHO_F}" height="34" rx="17" fill="${BORDE_CLIMA}"/>
+  <rect x="${MARGEN_F}" y="${yBarra}" width="${Math.max(34, ANCHO_F * parte(l.cayo)).toFixed(1)}" height="34" rx="17" fill="${AZUL_CLIMA}"/>
+  <rect x="${(xNormal - 3).toFixed(1)}" y="${yBarra - 14}" width="6" height="62" rx="3" fill="${TINTA}"/>
+  ${texto('normal a hoy', Math.min(MARGEN_F + ANCHO_F - 70, Math.max(MARGEN_F + 70, xNormal)), yBarra - 24, { tam: 24, peso: 700, color: TINTA, ancla: 'middle' })}
+  ${texto('0', MARGEN_F, yBarra + 82, { tam: 24, peso: 500, color: GRIS_TARJETA })}
+  ${texto(`Lo normal de todo ${nombre}: ${comaClima(l.normalMes)} mm`, MARGEN_F + ANCHO_F, yBarra + 82, { tam: 26, peso: 500, color: GRIS_TARJETA, ancla: 'end' })}`;
+    y = yBarra + 82 + 52;
+  }
+  if (s) {
+    const conLluvia = s.diasConLluvia === 0 ? 'ningún día de 1 mm o más' : `${s.diasConLluvia} ${s.diasConLluvia === 1 ? 'día' : 'días'} de 1 mm o más`;
+    partes += `${texto(`Próximos ${s.dias} días: ${comaClima(s.mm)} mm`, MARGEN_F, y + 14, { tam: 38, peso: 800, color: TINTA })}
+  ${texto(`${mayusClima(conLluvia)}. La línea roja es el promedio diario de ${d.nombreMes} (${s.promedioDiario != null ? comaClima(s.promedioDiario) : '–'} mm).`, MARGEN_F, y + 54, { tam: 24, peso: 500, color: GRIS_TARJETA })}`;
+    partes += graficoDeLluviaDiaria(d.dias ?? [], s.promedioDiario, MARGEN_F, y + 64, ANCHO_F, Y_RAYA - 24 - (y + 64));
+  }
+  return lienzoDe(IMAGEN_FEED_ANCHO, IMAGEN_FEED_ALTO, PAPEL_TARJETA, `${cab.svg}${partes}${pieDeClima()}`);
+}
+
+/** Una tarjeta con rótulo de color, renglones (que se parten si no entran) y una nota chica. Devuelve { svg, fin }. */
+function tarjetaDeCampo({ y, color, rotulo, lineas, nota, tam = 34 }) {
+  const ancho = (ANCHO_F - 48 - 36) * 0.97;
+  const cuerpo = lineas.flatMap((l) => envolverAncho(l.texto, tam, ancho, 'sans').slice(0, 2).map((t, i) => ({ t, color: l.color ?? TINTA, peso: l.peso ?? 600, i })));
+  const notaL = envolverAncho(nota ?? '', 24, ancho, 'sans').slice(0, 3);
+  const alto = 56 + 22 + cuerpo.length * 46 + (notaL.length ? 14 + notaL.length * 31 : 0) + 22;
+  let yy = y + 56 + 22 + 30;
+  const lin = cuerpo.map((c) => { const s = texto(c.t, MARGEN_F + 48, yy, { tam, peso: c.peso, color: c.color }); yy += 46; return s; }).join('\n  ');
+  const nt = notaL.length ? renglones(notaL, { x: MARGEN_F + 48, y: yy + 8, tam: 24, interlinea: 31, familia: TEXTO, peso: 400, color: GRIS_TARJETA }) : '';
+  return {
+    svg: `<rect x="${MARGEN_F}" y="${y}" width="${ANCHO_F}" height="${alto}" rx="28" fill="#FFFFFF" stroke="${BORDE_CLIMA}" stroke-width="2"/>
+  <rect x="${MARGEN_F}" y="${y}" width="16" height="${alto}" rx="8" fill="${color}"/>
+  ${texto(rotulo.toUpperCase(), MARGEN_F + 48, y + 54, { tam: 28, peso: 800, color, espaciado: 2 })}
+  ${lin}${nt}`,
+    fin: y + alto,
+  };
+}
+
+function laminaClimaCampo(d) {
+  const cab = cabeceraDeClima(d);
+  const hs = d.heladas ?? [];
+  const lineasHelada = hs.length
+    ? [...hs.slice(0, 4).map((h) => ({ texto: `${mayusClima(h.cuando)}: mínima de ${comaClima(h.min).replace('-', '−')}°${h.fuerte ? ' (a 0° o menos)' : ''}`, color: h.fuerte ? AZUL_HELADA : TINTA, peso: 700 })), ...(hs.length > 4 ? [{ texto: `Y ${hs.length - 4} ${hs.length - 4 === 1 ? 'día más' : 'días más'}.`, color: GRIS_TARJETA, peso: 500 }] : [])]
+    : [{ texto: `No se esperan mínimas de ${d.limiteHelada ?? 3}° o menos en los próximos ${d.diasMirados ?? 7} días.`, peso: 600 }];
+  const a = tarjetaDeCampo({ y: cab.fin + 36, color: AZUL_HELADA, rotulo: 'Riesgo de helada', lineas: lineasHelada, nota: `Se marca todo día con mínima pronosticada de ${d.limiteHelada ?? 3}° o menos. A ras del suelo suele hacer menos que lo que marca el termómetro.` });
+  let b = { svg: '', fin: a.fin };
+  const c = d.criterio ?? { vientoMin: 3, vientoMax: 15, desdeLas: 6, hastaLas: 21 };
+  if (d.pulverizar?.length) {
+    const lineas = d.pulverizar.slice(0, 3).map((p) => (p.ventanas.length
+      ? { texto: `${mayusClima(p.cuando)}: ${p.ventanas.map((v) => `de ${v.desde} a ${v.hasta} h`).join(' · ')} (hasta ${Math.max(...p.ventanas.map((v) => v.vientoMax))} km/h)`, peso: 600 }
+      : { texto: `${mayusClima(p.cuando)}: sin horas que cumplan`, color: GRIS_TARJETA, peso: 500 }));
+    b = tarjetaDeCampo({ y: a.fin + 30, color: AZUL_CLIMA, rotulo: 'Ventanas para pulverizar', lineas, tam: 32, nota: `Con viento de ${c.vientoMin} a ${c.vientoMax} km/h (el máximo es el de cada ventana) y sin lluvia, de ${c.desdeLas} a ${c.hastaLas} h, al menos 2 horas seguidas. Es un dato del pronóstico, no una recomendación.` });
+  }
+  return lienzoDe(IMAGEN_FEED_ANCHO, IMAGEN_FEED_ALTO, PAPEL_TARJETA, `${cab.svg}${a.svg}${b.svg}${pieDeClima()}`);
+}
+
+function laminaClimaPronostico(d) {
+  const cab = cabeceraDeClima(d, { escalones: [{ tam: 84, max: 1 }, { tam: 72, max: 2 }] });
+  const filas = (d.pronostico ?? []).slice(0, 7);
+  const yEnc = cab.fin + 56; const alto = 64;
+  const xCielo = MARGEN_F + 270; const xTemp = MARGEN_F + 690; const xLluvia = MARGEN_F + ANCHO_F;
+  const enc = (s, x, ancla = 'start') => texto(s, x, yEnc, { tam: 22, peso: 700, color: GRIS_TARJETA, ancla, espaciado: 2 });
+  const lineas = filas.map((f, i) => {
+    const y = yEnc + 26 + alto * (i + 1) - 18;
+    const lluvia = f.lluvia != null ? `${f.lluvia} %` : (f.mm != null ? `${comaClima(f.mm)} mm` : '');
+    return `<rect x="${MARGEN_F}" y="${y - alto + 18}" width="${ANCHO_F}" height="2" fill="${BORDE_CLIMA}"/>
+  ${texto(f.dia, MARGEN_F, y, { tam: 34, peso: 800, color: TINTA })}
+  ${texto(acortarCaracteres(f.cielo ?? '', 22), xCielo, y, { tam: 28, peso: 500, color: GRIS_TARJETA })}
+  ${texto(`${Math.round(f.min)}°`, xTemp, y, { tam: 34, peso: 800, color: f.min <= (d.limiteHelada ?? 3) ? AZUL_HELADA : AZUL_CLIMA, ancla: 'end' })}${texto(' / ', xTemp + 24, y, { tam: 30, peso: 500, color: GRIS_TARJETA, ancla: 'middle' })}${texto(`${Math.round(f.max)}°`, xTemp + 100, y, { tam: 34, peso: 800, color: TINTA, ancla: 'end' })}
+  ${texto(lluvia, xLluvia, y, { tam: 32, peso: 700, color: AZUL_CLIMA, ancla: 'end' })}`;
+  }).join('\n  ');
+  const yBoton = Y_RAYA - 190;
+  return lienzoDe(IMAGEN_FEED_ANCHO, IMAGEN_FEED_ALTO, PAPEL_TARJETA, `${cab.svg}
+  ${enc('DÍA', MARGEN_F)}${enc('CIELO', xCielo)}${enc('MÍN / MÁX', xTemp + 100, 'end')}${enc('LLUVIA', xLluvia, 'end')}
+  ${lineas}
+  <rect x="${MARGEN_F}" y="${yBoton}" width="${ANCHO_F}" height="160" rx="42" fill="${NARANJA}"/>
+  ${texto('Todo el clima en', IMAGEN_FEED_ANCHO / 2, yBoton + 62, { tam: 36, peso: 600, color: '#FFFFFF', ancla: 'middle' })}
+  ${texto(`${DIRECCION_DEL_SITIO}/clima`, IMAGEN_FEED_ANCHO / 2, yBoton + 126, { tam: 58, peso: 800, color: '#FFFFFF', ancla: 'middle', espaciado: -1 })}
+  ${pieDeClima()}`);
+}
+
 /** La placa de una nota sin foto en una caja angosta (la imagen de enlace): el color de la sección con su nombre en blanco, que se achica hasta que entre. */
 function placaDeSeccionEnCaja(seccion, color, ancho, alto) {
   const nombre = String(seccion || 'Balcarce').toUpperCase();
@@ -590,6 +775,10 @@ export const IMAGENES = {
   'lamina-nota': laminaNota,
   'lamina-eventos': laminaEventos,
   'lamina-cierre': laminaCierre,
+  'lamina-clima-semana': laminaClimaSemana,
+  'lamina-clima-lluvia': laminaClimaLluvia,
+  'lamina-clima-campo': laminaClimaCampo,
+  'lamina-clima-pronostico': laminaClimaPronostico,
 };
 
 /** Una imagen fija (posteo, lámina de carrusel o enlace) como SVG completo. */

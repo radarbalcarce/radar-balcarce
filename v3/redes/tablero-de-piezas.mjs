@@ -14,6 +14,7 @@ export const EXCEPCIONES_APROBADAS = Object.freeze({
   'carrusel-semana': 'carrusel 4:5 (imágenes, no video): el kit sólo dibuja video; rediseño por decidir con Hernán',
   'carrusel-finde': 'carrusel 4:5 (imágenes)',
   'carrusel-nota': 'carrusel 4:5 (imágenes)',
+  'carrusel-clima': 'carrusel 4:5 (imágenes), sin voz (Hernán, 10/12/2026)',
   agenda: 'Hernán, 5/11 (sin eventos al día)',
 });
 

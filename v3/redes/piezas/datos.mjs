@@ -4,6 +4,8 @@
 
 import { avisosDelClima } from '../../../ingesta/alertas.mjs';
 import { proximos, nombreDeEvento } from '../../sitio/eventos.mjs';
+import { leerExtendido } from '../../sitio/clima-extendido.mjs';
+import { leerClima as leerClimaDelSitio } from '../../sitio/datos-del-dia.mjs';
 
 const CODIGOS = {
   0: 'Despejado', 1: 'Mayormente despejado', 2: 'Parcialmente nublado', 3: 'Nublado', 45: 'Niebla', 48: 'Niebla', 51: 'Llovizna leve', 53: 'Llovizna', 55: 'Llovizna intensa',
@@ -58,6 +60,19 @@ export async function leerClima({ traer = fetch, intentos = 3, espera = 4000 } =
       const r = await traer(URL_DEL_CLIMA, { signal: AbortSignal.timeout(15_000) });
       if (r.ok) { const c = aClimaDePieza(await r.json()); if (c) return c; }
     } catch { /* se reintenta */ }
+    if (i < intentos - 1 && espera > 0) await new Promise((ok) => setTimeout(ok, espera));
+  }
+  return null;
+}
+
+/**
+ * Lo que lee el carrusel semanal del clima (clima-semanal.mjs): el pedido largo de la página /clima (últimos 31 días + próximos 7, y las horas de los próximos tres días) y el pronóstico de 7 días con cielo.
+ * Devuelve { clima, extendido } o null si no hay al menos dos días de pronóstico (nunca se inventa: la pieza queda «sin datos» y se reintenta en la hora siguiente). Se reintenta hasta 3 veces.
+ */
+export async function leerClimaSemana({ traer = fetch, intentos = 3, espera = 4000 } = {}) {
+  for (let i = 0; i < intentos; i += 1) {
+    const [extendido, clima] = await Promise.all([leerExtendido({ traer }), leerClimaDelSitio({ traer })]);
+    if ((extendido?.dias?.length ?? 0) >= 2) return { clima, extendido };
     if (i < intentos - 1 && espera > 0) await new Promise((ok) => setTimeout(ok, espera));
   }
   return null;

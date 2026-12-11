@@ -1,6 +1,6 @@
 # Tablero de piezas de redes (generado)
 
-*Generado el 2026-12-03 por `node v3/redes/tablero-de-piezas.mjs` desde `v3/redes/piezas-del-dia.mjs` y `PIEZAS_DEL_KIT` (`v3/redes/kit3/variables.mjs`). No se edita a mano: se regenera cuando cambie la tabla o la lista del kit. La prueba `tablero-de-piezas.test.mjs` falla si una pieza activa de video no tiene kit ni excepción.*
+*Generado el 2026-12-10 por `node v3/redes/tablero-de-piezas.mjs` desde `v3/redes/piezas-del-dia.mjs` y `PIEZAS_DEL_KIT` (`v3/redes/kit3/variables.mjs`). No se edita a mano: se regenera cuando cambie la tabla o la lista del kit. La prueba `tablero-de-piezas.test.mjs` falla si una pieza activa de video no tiene kit ni excepción.*
 
 Marcas: ✅ lo dibuja el kit 3.0 · ❌ sale con el diseño anterior sin excepción aprobada (o es excepción de video) · ⚠️ en obra, mixto o dudoso · ➖ pausada o no aplica. Horas de Balcarce (UTC−3); cada pieza sale en la primera vuelta (a los :07) dentro de su ventana. Reel e historia son el mismo video; el mismo mp4 sigue a las demás redes.
 
@@ -13,6 +13,7 @@ Marcas: ✅ lo dibuja el kit 3.0 · ❌ sale con el diseño anterior sin excepci
 | 07:00 (ventana) | Aviso de helada (`aviso-helada`) | reel + historia con voz | cond. | cond. | cond. | cond. | cond. | cond. | cond. | ✅ | kit3 `aviso-helada` |
 | 07:00 (ventana) | Aviso de viento (`aviso-viento`) | reel + historia con voz | cond. | cond. | cond. | cond. | cond. | cond. | cond. | ✅ | kit3 `aviso-viento` |
 | 07:00 | El clima de la mañana (`clima-manana`) | reel + historia con voz | x | x | x | x | x | x | x | ✅ | kit3 `clima` |
+| 08:00 | La semana del clima en Balcarce (`carrusel-clima`) | carrusel 4:5 | x |  |  |  |  |  |  | ⚠️ | excepción aprobada: carrusel 4:5 (imágenes), sin voz (Hernán, 10/12/2026) |
 | 08:00 (ventana) | Las fotos de la nota (`carrusel-nota`) | carrusel 4:5 | pausa | pausa | pausa | pausa | pausa | pausa | pausa | ➖ | pausada: carrusel 4:5 (imágenes) |
 | 08:00 | El feriado (`feriado`) | reel con voz | cond. | cond. | cond. | cond. | cond. | cond. | cond. | ✅ | kit3 `feriado` |
 | 09:00 | Un día como hoy (`efemeride`) | reel con voz | x | x | x | x | x | x | x | ✅ | kit3 `efemeride` |
@@ -54,8 +55,9 @@ Marcas: ✅ lo dibuja el kit 3.0 · ❌ sale con el diseño anterior sin excepci
 
 - ninguna
 
-### Excepciones aprobadas activas (1)
+### Excepciones aprobadas activas (2)
 
+- `carrusel-clima` (La semana del clima en Balcarce; Lun 08:00): excepción aprobada: carrusel 4:5 (imágenes), sin voz (Hernán, 10/12/2026)
 - `carrusel-semana` (La semana en Balcarce; Dom 11:00): excepción aprobada: carrusel 4:5 (imágenes, no video): el kit sólo dibuja video; rediseño por decidir con Hernán
 
 ### ➖ Pausadas (3)
@@ -70,7 +72,7 @@ Marcas: ✅ lo dibuja el kit 3.0 · ❌ sale con el diseño anterior sin excepci
 - Enlace de una nota (imagen 1,91:1 o placa + enlace): ⚠️ `armarEnlace` con resvg; el kit sólo hace video
 - Estadísticas y resumen por Telegram: ➖ no aplica
 
-Resumen: 18 de 22 filas de la tabla las dibuja el kit 3.0.
+Resumen: 18 de 23 filas de la tabla las dibuja el kit 3.0.
 
 ## Cómo se usa para autoauditarse
 
