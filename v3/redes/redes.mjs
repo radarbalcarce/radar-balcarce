@@ -22,6 +22,7 @@ import { esCronDeDisparo, dispararAcciones } from './disparar-acciones.mjs';
 import { vigilarTokenDelReloj } from './vigilar-token-reloj.mjs';
 import { correrProgramadas } from './programadas.mjs';
 import { parteDelDia } from './parte.mjs';
+import { youtubeMasVistos } from './youtube-tendencias.mjs';
 import { cargarSiNoHay, leerToken, renovarSiToca, estadoPublico as estadoDelTokenDeThreads } from './threads-token.mjs';
 
 /** El cron del resumen del día: 01:05 UTC = 22:05 de Balcarce. Cualquier otro cron es una vuelta. */
@@ -413,6 +414,12 @@ export function crearRedes(deps = {}) {
       const dia = url.searchParams.get('dia') || diaDeBalcarce(reloj());
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return json({ error: 'dia' }, 400);
       return json(await parteDelDia(env, dia));
+    }
+    // Lo más visto de YouTube Argentina, para el mensaje de tendencias de la vigilancia (youtube-tendencias.mjs). Sólo lectura; nunca tira.
+    if (pedido.method === 'GET' && url.pathname === '/youtube-tendencias') {
+      const no = await autorizado(pedido, env);
+      if (no) return no;
+      return json(await youtubeMasVistos(env, { fetchFn }));
     }
     if (pedido.method === 'GET' && url.pathname === '/piezas/estado') {
       const no = await autorizado(pedido, env);

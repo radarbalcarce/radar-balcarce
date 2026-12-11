@@ -1,98 +1,113 @@
-// Pruebas de las tendencias, sin red: los RSS, el KV y Telegram son falsos.
+// Pruebas de los virales (YouTube + curiosos de Google Noticias), sin red: los videos, los RSS, el KV y Telegram son falsos.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parsearTendencias, parsearNoticias, elegirTendencias, armarTendencias, franjaDeTendencias, chequearTendencias, enlaceDeBusqueda } from './tendencias.mjs';
+import { parsearNoticias, elegirVideos, elegirCuriosos, armarTendencias, franjaDeTendencias, chequearTendencias, urlDeConsulta, CONSULTAS } from './tendencias.mjs';
 
-const RSS = `<?xml version="1.0"?><rss xmlns:ht="https://trends.google.com/trending/rss"><channel>
-<item><title>Dólar blue</title><ht:approx_traffic>2.000+</ht:approx_traffic><ht:news_item><ht:news_item_title>Hoy sube el dólar &amp; la bolsa</ht:news_item_title><ht:news_item_url>https://ex.com/a</ht:news_item_url></ht:news_item></item>
-<item><title>Choque en la Ruta 226</title><ht:approx_traffic>500+</ht:approx_traffic><ht:news_item><ht:news_item_title><![CDATA[Choque frontal cerca de Balcarce]]></ht:news_item_title><ht:news_item_url>https://ex.com/b</ht:news_item_url></ht:news_item></item>
-<item><title>Caso triste</title><ht:approx_traffic>1.000+</ht:approx_traffic><ht:news_item><ht:news_item_title>Murió un nene de 5 años</ht:news_item_title></ht:news_item></item>
-<item><title>Tema solo</title></item>
-<item><title>Faustino Oro</title><ht:approx_traffic>10.000+</ht:approx_traffic></item>
-</channel></rss>`;
+const AHORA = '2026-12-10T18:00:00Z'; // 15:00 en Balcarce
+const hace = (h) => new Date(new Date(AHORA).getTime() - h * 3_600_000).toISOString();
+const video = (id, titulo, categoria, vistas, h, extra = {}) => ({ id, titulo, canal: `Canal ${id}`, categoria: String(categoria), vistas, publicado: hace(h), duracionSeg: 600, url: `https://www.youtube.com/watch?v=${id}`, ...extra });
 
-const NOTICIAS = `<?xml version="1.0"?><rss><channel>
-<item><title>Rescataron a un perro atrapado en un pozo - Diario Uno</title><link>https://news.google.com/rss/articles/AAA</link></item>
+const VIDEOS = [
+  video('m1', 'Canción nueva (video oficial)', 10, 9_000_000, 10),
+  video('d1', 'Golazo de Colapinto en el karting', 17, 120_000, 4, { duracionSeg: 45, url: 'https://www.youtube.com/shorts/d1' }),
+  video('e1', 'Se rió con el perro del vecino', 23, 500_000, 20),
+  video('n1', 'Noticiero de la mañana completo', 25, 800_000, 5),
+  video('n2', 'Rescataron a un perro en una ruta', 25, 90_000, 6),
+  video('p1', 'Boca vs River: resumen', 17, 2_000_000, 3),
+  video('x1', 'Murió un nene en un accidente', 24, 300_000, 3),
+  video('g1', 'Tutorial de cocina', 26, 400_000, 3),
+  video('v1', 'Mural del lobo marino en Mar del Plata', 22, 30_000, 2),
+];
+
+const NOTICIAS_A = `<?xml version="1.0"?><rss><channel>
+<item><title>Saturnino, el lobo marino de Mar del Plata, tiene su mural - Diario Uno</title><link>https://news.google.com/rss/articles/AAA</link></item>
 <item><title>Inflación de noviembre: qué dijo el Indec - Ámbito</title><link>https://news.google.com/rss/articles/BBB</link></item>
-<item><title>Faustino Oro gana el torneo de ajedrez - Clarín</title><link>https://news.google.com/rss/articles/CCC</link></item>
+<item><title>Dólar blue hoy: cuánto cotiza - Clarín</title><link>https://news.google.com/rss/articles/CCC</link></item>
 </channel></rss>`;
+const NOTICIAS_B = `<?xml version="1.0"?><rss><channel>
+<item><title>Saturnino, el lobo marino de Mar del Plata, tiene su mural - La Capital</title><link>https://news.google.com/rss/articles/DDD</link></item>
+<item><title>Rescataron a un perro atrapado en un pozo - Infobae</title><link>https://news.google.com/rss/articles/EEE</link></item>
+<item><title>Murió un bebé en un incendio - TN</title><link>https://news.google.com/rss/articles/FFF</link></item>
+</channel></rss>`;
+const noticias = (...xmls) => xmls.flatMap((x) => parsearNoticias(x));
 
-const tema = (t) => ({ tema: t, trafico: '', titulo: '', url: '', origen: 'trends' });
-const temas = (lista) => lista.map((t) => t.tema);
-const AHORA = '2026-12-10T18:00:00Z';
+test('las consultas de Google Noticias son RSS de búsqueda con hl, gl y ceid de Argentina', () => {
+  assert.ok(CONSULTAS.includes('Balcarce when:1d'));
+  assert.equal(urlDeConsulta('viral when:1d'), 'https://news.google.com/rss/search?q=viral%20when%3A1d&hl=es-419&gl=AR&ceid=AR:es-419');
+});
 
-test('parsea Trends (CDATA, entidades) y Noticias (título sin medio)', () => {
-  const t = parsearTendencias(RSS);
-  assert.equal(t.length, 5);
-  assert.deepEqual(t[0], { tema: 'Dólar blue', trafico: '2.000+', titulo: 'Hoy sube el dólar & la bolsa', url: 'https://ex.com/a', origen: 'trends' });
-  assert.equal(t[1].titulo, 'Choque frontal cerca de Balcarce');
-  assert.equal(parsearTendencias('basura').length, 0);
-  const n = parsearNoticias(NOTICIAS);
+test('parsea Noticias (CDATA, entidades, título sin medio) y no tira con basura', () => {
+  const n = parsearNoticias(NOTICIAS_A.replace('Inflación', 'Inflación &amp; <![CDATA[precios]]>'));
   assert.equal(n.length, 3);
-  assert.equal(n[0].tema, 'Rescataron a un perro atrapado en un pozo');
+  assert.equal(n[0].tema, 'Saturnino, el lobo marino de Mar del Plata, tiene su mural');
   assert.equal(n[0].medio, 'Diario Uno');
   assert.equal(n[0].url, 'https://news.google.com/rss/articles/AAA');
+  assert.match(n[1].tema, /Inflación & precios/);
+  assert.equal(parsearNoticias('basura').length, 0);
   assert.equal(parsearNoticias(null).length, 0);
 });
 
-test('filtra lo que nunca va y pone primero lo de nuestro tono', () => {
-  const e = elegirTendencias(parsearTendencias(RSS));
-  assert.deepEqual(temas(e), ['Choque en la Ruta 226', 'Faustino Oro', 'Tema solo']);
-  assert.ok(e[0].estrella && e[1].estrella && !e[2].estrella);
-  assert.equal(elegirTendencias([{ tema: 'x', titulo: 'Se suicidó un joven' }]).length, 0);
-  assert.equal(elegirTendencias([{ tema: 'Murió un bebé en un incendio', titulo: '' }]).length, 0);
+test('videos: sin música, ruido ni muertes; Noticias y el resto sólo con nuestro tono; por vistas por hora', () => {
+  const ids = elegirVideos(VIDEOS, AHORA).map((v) => v.id);
+  assert.deepEqual(ids, ['e1', 'd1', 'n2', 'v1'].sort((a, b) => ids.indexOf(a) - ids.indexOf(b)));
+  assert.ok(!ids.includes('m1') && !ids.includes('p1') && !ids.includes('x1') && !ids.includes('n1') && !ids.includes('g1'));
+  // vistas por hora: e1 25.000, d1 30.000, n2 15.000, v1 15.000 -> d1 primero
+  assert.equal(ids[0], 'd1');
+  assert.equal(elegirVideos(VIDEOS, AHORA, 2).length, 2);
+  assert.deepEqual(elegirVideos(null, AHORA), []);
 });
 
-test('filtros nuevos: dólar, quinielas, horóscopo, clima ajeno, partidos y obituarios', () => {
-  const malos = ['dólar blue hoy', 'Cotización del dólar', 'Riesgo país', 'quiniela de tucumán', 'Quini 6 resultados', 'Loto', 'Tómbola', 'Brinco', 'horóscopo de hoy', 'Pronóstico del tiempo en Córdoba',
-    'boca vs river', 'Boca contra River', 'River - Racing', 'Posiciones de la Liga', 'Independiente resultado', 'Lanús en vivo', 'dónde ver Argentina', 'a qué hora juega Boca', 'Murió un vecino de Tandil', 'Falleció el comerciante'];
-  for (const m of malos) assert.equal(elegirTendencias([tema(m)]).length, 0, m);
-  // el clima de Balcarce y lo que contiene «contra» como palabra común sí quedan
-  assert.equal(elegirTendencias([tema('Pronóstico de tormenta en Balcarce')]).length, 1);
-  assert.equal(elegirTendencias([tema('Medidas contra la inflación')]).length, 1);
+test('curiosos: sin repetidos entre consultas, sin dólar ni muertes de menores, ⭐ primero', () => {
+  const e = elegirCuriosos(noticias(NOTICIAS_A, NOTICIAS_B));
+  assert.deepEqual(e.map((t) => t.tema), ['Saturnino, el lobo marino de Mar del Plata, tiene su mural', 'Rescataron a un perro atrapado en un pozo', 'Inflación de noviembre: qué dijo el Indec']);
+  assert.ok(e[0].estrella && e[1].estrella && !e[2].estrella);
+  assert.equal(elegirCuriosos(noticias(NOTICIAS_A, NOTICIAS_B), 1).length, 1);
 });
 
 test('el tono nuevo lleva ⭐', () => {
-  for (const t of ['Faustino Oro', 'campeón argentino', 'récord de ajedrez', 'Rescate de un caballo', 'Colapinto', 'Lobo de Ruta', 'granizo', 'Turismo Carretera', 'video viral', 'emprendedor de Balcarce']) {
-    assert.equal(elegirTendencias([tema(t)])[0].estrella, true, t);
+  for (const t of ['Saturnino, lobo marino', 'Un mural homenaje', 'Emotivo rescate', 'Publicidad de Messi', 'tráiler nuevo', 'Scaloni y Tevez', 'Un golazo', 'Qué jugada', 'Un dron filmó', 'Cortaron la ruta']) {
+    assert.equal(elegirCuriosos([{ tema: t, titulo: t, url: 'u', medio: 'm' }])[0].estrella, true, t);
   }
-  assert.equal(elegirTendencias([tema('Boca y River')])[0].estrella, false);
+  assert.equal(elegirCuriosos([{ tema: 'Boca y River', titulo: '', url: '', medio: '' }])[0].estrella, false);
 });
 
-test('sin repetir temas entre Trends y Noticias', () => {
-  const e = elegirTendencias(parsearTendencias(RSS), parsearNoticias(NOTICIAS));
-  assert.deepEqual(temas(e), ['Choque en la Ruta 226', 'Faustino Oro', 'Tema solo', 'Rescataron a un perro atrapado en un pozo', 'Inflación de noviembre: qué dijo el Indec']);
-});
-
-test('el mensaje: un bloque por tema separado por línea en blanco, enlace de noticia o búsqueda', () => {
-  const l = armarTendencias(parsearTendencias(RSS), AHORA, parsearNoticias(NOTICIAS));
-  assert.equal(l[0], '🔥 Tendencias de las 15:00');
-  assert.equal(l[1], '⭐ = sirve para un viral nuestro');
-  assert.deepEqual(l.slice(2, 6), ['', '⭐ Choque en la Ruta 226 (500+)', '📰 Choque frontal cerca de Balcarce', '🔗 https://ex.com/b']);
-  const i = l.indexOf('⭐ Faustino Oro (10.000+)');
-  assert.ok(i > 0);
-  assert.equal(l[i + 1], '🔗 ' + enlaceDeBusqueda('Faustino Oro')); // sin noticia: búsqueda
-  assert.equal(l[i - 1], '');
-  assert.ok(l.includes('🔹 Tema solo'));
+test('el mensaje: encabezado, las dos secciones, enlaces directos y pie', () => {
+  const l = armarTendencias(VIDEOS, AHORA, noticias(NOTICIAS_A, NOTICIAS_B));
+  const texto = l.join('\n');
+  assert.equal(l[0], '🔥 Para virales de las 15:00');
+  assert.ok(l.includes('🎬 Videos que más crecen en YouTube (Argentina)'));
+  assert.ok(l.includes('😮 Curiosos y virales en las noticias'));
+  assert.ok(l.includes('▪️ Golazo de Colapinto en el karting'));
+  assert.ok(l.includes('📺 Canal d1 · 120.000 vistas · hace 4 h'));
+  assert.ok(l.includes('🔗 https://www.youtube.com/shorts/d1'));
+  assert.ok(l.includes('⭐ Saturnino, el lobo marino de Mar del Plata, tiene su mural'));
+  assert.ok(l.includes('📰 Diario Uno'));
+  assert.ok(l.includes('🔗 https://news.google.com/rss/articles/AAA'));
   assert.ok(l.includes('🔹 Inflación de noviembre: qué dijo el Indec'));
-  assert.ok(l.includes('📰 Inflación de noviembre: qué dijo el Indec - Ámbito'));
-  assert.ok(l.includes('🔗 https://news.google.com/rss/articles/BBB'));
-  assert.equal(l.at(-1), 'Para hacer un viral: mandá el link al bot con /viral');
-  assert.match(enlaceDeBusqueda('Faustino Oro'), /^https:\/\/news\.google\.com\/search\?q=Faustino%20Oro&hl=es-419&gl=AR&ceid=AR:es-419$/);
+  assert.ok(texto.indexOf('🎬') < texto.indexOf('😮'));
+  assert.equal(l.at(-2), 'Para hacer un viral: mandá el link al bot con /viral.');
+  assert.equal(l.at(-1), 'Para TikTok e Instagram: TikTok Creative Center y el Centro de inspiración de Meta Business Suite.');
+  assert.ok(!/Tendencias de las|Trends/.test(texto));
   assert.equal(armarTendencias([], AHORA, []), null);
+  assert.equal(armarTendencias(null, AHORA), null);
 });
 
-test('completa hasta 10 con Noticias y nunca pasa de 12; entra en 4096', () => {
-  const P = ['manzana','tractor','guitarra','volcan','bufanda','cohete','pirata','faro','tambor','jirafa','sombrero','molino','ballena','pizarron','cometa','laguna','piano','ventana','escalera','mercado','cascada','puente','relampago','biblioteca','castillo','tren','isla','payaso','bosque','nube'];
-  const trends = P.slice(0, 4).map((p, i) => tema(p + ' ' + P[i + 4]));
-  const noticias = P.slice(8).map((p, i) => ({ tema: p + ' ' + P[(i + 13) % 30] + ' ' + P[(i + 21) % 30], trafico: '', titulo: 'T'.repeat(300), url: 'https://news.google.com/rss/articles/' + 'Z'.repeat(2000), origen: 'noticias' }));
-  const e = elegirTendencias(trends, noticias);
-  assert.equal(e.length, 12);
-  assert.equal(e.filter((t) => t.origen === 'trends').length, 4);
-  const poco = elegirTendencias(trends.slice(0, 2), noticias.slice(0, 8));
-  assert.ok(poco.length >= 10);
-  const l = armarTendencias(trends, AHORA, noticias);
-  assert.ok(l.join('\n').length <= 4096);
+test('con una sola fuente sale su sección y no la otra', () => {
+  const soloVideos = armarTendencias(VIDEOS, AHORA, []).join('\n');
+  assert.match(soloVideos, /🎬/);
+  assert.doesNotMatch(soloVideos, /😮/);
+  const soloNoticias = armarTendencias(null, AHORA, noticias(NOTICIAS_B)).join('\n');
+  assert.match(soloNoticias, /😮/);
+  assert.doesNotMatch(soloNoticias, /🎬/);
+});
+
+test('hasta 6 de cada lista y siempre entra en 4096', () => {
+  const P = ['manzana','tractor','guitarra','volcan','bufanda','cohete','pirata','faro','tambor','jirafa','sombrero','molino','ballena','pizarron','cometa','laguna','piano','ventana','escalera','mercado'];
+  const muchos = P.map((p, i) => video(`v${i}`, `${p} ${P[(i + 7) % 20]} ${P[(i + 3) % 20]} ${'T'.repeat(300)}`, 24, 1000 + i, 5, { url: `https://www.youtube.com/watch?v=${'Z'.repeat(1500)}${i}` }));
+  const noti = P.map((p, i) => ({ tema: `${p} ${P[(i + 9) % 20]} ${P[(i + 5) % 20]} viral`, titulo: '', url: 'https://news.google.com/rss/articles/' + 'Z'.repeat(1500), medio: 'M' }));
+  assert.equal(elegirVideos(muchos, AHORA).length, 6);
+  assert.equal(elegirCuriosos(noti).length, 6);
+  assert.ok(armarTendencias(muchos, AHORA, noti).join('\n').length <= 4096);
 });
 
 test('las franjas: 9, 15 y 21 de Balcarce, sólo la primera media hora', () => {
@@ -103,9 +118,9 @@ test('las franjas: 9, 15 y 21 de Balcarce, sólo la primera media hora', () => {
   assert.equal(franjaDeTendencias('2026-12-10T13:00:00Z'), null);
 });
 
-function deps({ activas = true, rss = { trends: RSS, noticias: NOTICIAS }, decir = true } = {}) {
+function deps({ activas = true, datos = { videos: VIDEOS, noticias: [NOTICIAS_A, NOTICIAS_B] }, decir = true } = {}) {
   const kv = {}; const dichos = [];
-  return { kv, dichos, ahora: () => AHORA, tendencias: { activas, traer: async () => { if (rss === 'tira') throw new Error('x'); return rss; } },
+  return { kv, dichos, ahora: () => AHORA, tendencias: { activas, traer: async () => { if (datos === 'tira') throw new Error('x'); return datos; } },
     decir: async (m) => { dichos.push(m); return decir; }, leer: async (k) => kv[k] ?? null, guardar: async (k, v) => { kv[k] = v; } };
 }
 
@@ -114,21 +129,23 @@ test('manda una sola vez por franja, y sólo si Telegram lo entregó', async () 
   assert.equal((await chequearTendencias(d)).enviado, true);
   assert.equal((await chequearTendencias(d)).enviado, false);
   assert.equal(d.dichos.length, 1);
+  assert.equal(d.kv.tendencias.franja, '2026-12-10-15');
   const f = deps({ decir: false });
   await chequearTendencias(f); await chequearTendencias(f);
   assert.equal(f.dichos.length, 2); // reintenta
 });
 
-test('un RSS caído usa el otro; los dos caídos, apagado o fuera de hora: no manda y no tira', async () => {
-  const soloNoticias = deps({ rss: { trends: null, noticias: NOTICIAS } });
+test('una fuente caída usa la otra; las dos caídas, apagado o fuera de hora: no manda y no tira', async () => {
+  const soloNoticias = deps({ datos: { videos: null, noticias: [NOTICIAS_A, null, NOTICIAS_B] } });
   assert.equal((await chequearTendencias(soloNoticias)).enviado, true);
-  assert.match(soloNoticias.dichos[0][0], /Rescataron a un perro/);
-  const soloTrends = deps({ rss: { trends: RSS, noticias: null } });
-  assert.equal((await chequearTendencias(soloTrends)).enviado, true);
-  assert.match(soloTrends.dichos[0][0], /Choque en la Ruta 226/);
+  assert.match(soloNoticias.dichos[0][0], /Saturnino/);
+  assert.doesNotMatch(soloNoticias.dichos[0][0], /🎬/);
+  const soloVideos = deps({ datos: { videos: VIDEOS, noticias: [null, null] } });
+  assert.equal((await chequearTendencias(soloVideos)).enviado, true);
+  assert.match(soloVideos.dichos[0][0], /Golazo de Colapinto/);
   assert.equal(await chequearTendencias(deps({ activas: false })), null);
-  for (const rss of ['tira', { trends: null, noticias: null }, { trends: 'no es rss', noticias: 'basura' }]) {
-    const d = deps({ rss }); assert.equal((await chequearTendencias(d)).enviado, false); assert.equal(d.dichos.length, 0);
+  for (const datos of ['tira', null, { videos: null, noticias: [null, null] }, { videos: [], noticias: ['basura'] }]) {
+    const d = deps({ datos }); assert.equal((await chequearTendencias(d)).enviado, false); assert.equal(d.dichos.length, 0);
   }
   assert.equal(await chequearTendencias(deps(), '2026-12-10T13:00:00Z'), null);
 });

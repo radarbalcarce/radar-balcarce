@@ -7,7 +7,7 @@ import { DIRECCION, contrasenaDelWebhook } from '../redaccion/telegram/worker.mj
 import { chequear, informar, mandarMail } from './vigilancia.mjs';
 import { traerWeb } from './sitio-y-redes.mjs';
 import { VENCIMIENTOS } from './vencimientos.mjs';
-import { URL_TENDENCIAS, URL_NOTICIAS, chequearTendencias } from './tendencias.mjs';
+import { CONSULTAS, urlDeConsulta, chequearTendencias } from './tendencias.mjs';
 
 /** La dirección pública del núcleo; por el service binding el nombre de host no cuenta, pero hace falta una URL entera. */
 export const DIRECCION_NUCLEO = 'https://radar-nucleo.radarbalcarce.workers.dev';
@@ -35,6 +35,13 @@ async function traerActividadDeRedes(env) {
   return r.ok && r.salud?.redes ? r.salud : null;
 }
 
+/** Lo más visto de YouTube Argentina (GET /youtube-tendencias de radar-redes, con la contraseña derivada del token). null = no se pudo leer. */
+async function traerYoutubeTendencias(env) {
+  if (!env.REDES?.fetch || !env.TELEGRAM_TOKEN) return null;
+  const r = await pedirSalud(env.REDES, `${DIRECCION_REDES}/youtube-tendencias`, { headers: { 'x-radar-contrasena': await contrasenaDelWebhook(env.TELEGRAM_TOKEN) } });
+  return r.ok && r.salud?.ok && Array.isArray(r.salud.videos) ? r.salud.videos : null;
+}
+
 /** Todo lo que necesitan chequear() e informar(), conectado a este entorno. `ahora` se puede cambiar en las pruebas. */
 export function crearDeps(env, { ahora = () => new Date().toISOString(), claseDeMensaje, fetchDeAfuera } = {}) {
   const kv = env.ESTADO;
@@ -42,14 +49,15 @@ export function crearDeps(env, { ahora = () => new Date().toISOString(), claseDe
     ahora,
     direccionDelBot: DIRECCION,
     vencimientos: VENCIMIENTOS, // la tabla de lo que hay que renovar (vencimientos.mjs)
-    // Tendencias de Google para virales (tendencias.mjs); se apagan con TENDENCIAS = "no" en wrangler.toml.
+    // Para buscar virales (tendencias.mjs); se apagan con TENDENCIAS = "no" en wrangler.toml.
     tendencias: {
       activas: String(env.TENDENCIAS ?? 'si').toLowerCase() !== 'no',
-      // Los dos RSS por separado: si uno falla (null), se usa el otro.
+      // Las dos fuentes por separado: lo más visto de YouTube (lo pide radar-redes, que tiene las credenciales) y los RSS de búsqueda de Google Noticias.
+      // Si una falla (null / XML null), se usa la otra.
       async traer() {
         const pedir = async (url) => { try { const r = await (fetchDeAfuera ?? ((...a) => fetch(...a)))(url, { signal: AbortSignal.timeout(ESPERA_MS), headers: { 'user-agent': 'RadarBalcarce/3.0' } }); return r.ok ? await r.text() : null; } catch { return null; } };
-        const [trends, noticias] = await Promise.all([pedir(URL_TENDENCIAS), pedir(URL_NOTICIAS)]);
-        return { trends, noticias };
+        const [videos, ...noticias] = await Promise.all([traerYoutubeTendencias(env), ...CONSULTAS.map((q) => pedir(urlDeConsulta(q)))]);
+        return { videos, noticias };
       },
     },
     async traer() {
