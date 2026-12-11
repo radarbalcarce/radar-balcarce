@@ -73,7 +73,8 @@ export function bloquesDeFicha(ficha, { conLineaDeTiempo = false, seccion = 'Bal
 }
 
 /** ¿Es una foto vertical? Sólo si se guardaron las medidas (ancho y alto) y es retrato de verdad (alto de 1,3 veces el ancho o más: 3:4, 9:16; una lámina casi cuadrada no cuenta). Sin medidas no se sabe: lo resuelve el guion de abajo en el navegador (3/12/2026). */
-export const esVertical = (f) => !f?.grafico && !f?.principal && Number(f?.ancho) > 0 && Number(f?.alto) >= Number(f.ancho) * 1.3;
+// Una lámina (`lamina: true`, las del media kit: texto en columna, hechas para el celular) ocupa todo el ancho de la nota aunque sea alta: nunca se achica al 60 % ni se junta de a dos.
+export const esVertical = (f) => !f?.grafico && !f?.principal && !f?.lamina && Number(f?.ancho) > 0 && Number(f?.alto) >= Number(f.ancho) * 1.3;
 
 /** ¿Se recorta 16:9 como en la portada? (Hernán, 3/12/2026: «que esas fotos también tengan el mismo formato».) No: un gráfico, un flyer o placa (`esPlaca`) ni una foto marcada «entera» en el panel. */
 export const recorta169 = (f) => !f?.grafico && f?.esPlaca !== true && f?.entera !== true;

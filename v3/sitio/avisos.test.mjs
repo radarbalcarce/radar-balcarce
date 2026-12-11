@@ -1,10 +1,10 @@
 // Avisos locales, AdSense apagado/prendido, aviso de cookies, medición de Cloudflare, páginas de texto y fotos de la nota. Sin red.
 import { test } from 'node:test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { crearSitio } from './sitio.mjs';
 import { crearPublicidad, RUTA_MEDIA_KIT, RUTA_PUBLICIDAD, NOMBRES_DE_LUGARES } from './vistas/avisos.mjs';
-import { sqlDeLaNota, NOTA, ID, SLUG, textoParaLeer, FOTO_DE_PORTADA, FOTOS_EN_CUERPO } from './scripts/nota-media-kit.mjs';
+import { sqlDeLaNota, sqlDeVistaPrevia, NOTA, ID, SLUG, textoParaLeer, FOTO_DE_PORTADA, FOTOS_EN_CUERPO, URL_MEDIA_KIT_PDF, URL_PREGUNTAS_PDF } from './scripts/nota-media-kit.mjs';
 import { configDe, adsTxt } from './vistas/consentimiento.mjs';
 import { sqlDeAviso, sqlParaSacar, validar } from './scripts/cargar-aviso.mjs';
 import { baseDePrueba, insertarNota } from './ayuda-pruebas.mjs';
@@ -95,7 +95,6 @@ test('avisos locales: el activo del día sale con el rótulo «Publicidad» y su
   assert.equal((sinAvisos.match(/data-aviso-propio="1"/g) || []).length, 4, 'los cuatro lugares de la tapa con el aviso propio');
   for (const t of ['T1', 'T2', 'T3', 'T4']) assert.match(sinAvisos, new RegExp(`data-lugar="${t}"[^>]*data-aviso-propio="1">.*?Espacio ${t}<`), t);
   assert.match(sinAvisos, /Querés publicitar en el diario y en las redes\?[\s\S]*href="\/publicidad"[\s\S]*wa\.me\/5492266511612\?text=Hola%2C%20quiero%20publicitar%20en%20Radar%20Balcarce[\s\S]*<small/);
-  assert.ok(!/$ 5.000/.test(sinAvisos.slice(sinAvisos.indexOf('<main'))), 'el aviso propio no lleva precios');
   assert.ok(sinAvisos.includes(`href="${RUTA_PUBLICIDAD}"`) && RUTA_PUBLICIDAD === "/publicidad", "el aviso propio lleva a /publicidad (que redirige a la nota del media kit)");
   const poner = (id, lugares, desde, hasta, activo = 1) => sqlite.prepare('INSERT INTO avisos (id, comercio, texto, enlace, plan, lugares, desde, hasta, activo) VALUES (?,?,?,?,?,?,?,?,?)')
     .run(id, `Comercio ${id}`, `Texto ${id}`, `https://${id}.example/`, 'libre', JSON.stringify(lugares), desde, hasta, activo);
@@ -194,7 +193,7 @@ test('la nota muestra todas sus fotos: la de portada arriba y las demás entre p
   assert.equal(((await html(env, '/nota/una-foto-solo001')).match(/<figure( class="f169")?>/g) || []).length, 1);
 });
 
-test('/publicidad ya no tiene precios: redirige (301) a la nota del media kit', async () => {
+test('/publicidad no es una página: redirige (301) a la nota del media kit (la que muestra los precios)', async () => {
   const { env } = baseDePrueba();
   const r = await ir(env, '/publicidad');
   assert.equal(r.status, 301);
@@ -211,7 +210,7 @@ test('direcciones mal escritas: /farmacia, /rss y /media-kit redirigen (301) a l
   }
 });
 
-test('la nota del media kit: el SQL corre sobre la base, la nota sale firmada por Hernán, sin precios, sin 2027', async () => {
+test('la nota del media kit: el SQL corre sobre la base, la nota sale firmada por Hernán, con los tres precios, los números de crecimiento y las descargas', async () => {
   const { sqlite, env } = baseDePrueba();
   sqlite.exec(readFileSync(new URL('../redaccion/telegram/schema-redaccion.sql', import.meta.url), 'utf8')); // las columnas que suma el bot de Telegram (ya están en la base de verdad)
   sqlite.exec(sqlDeLaNota());
@@ -226,16 +225,39 @@ test('la nota del media kit: el SQL corre sobre la base, la nota sale firmada po
   assert.equal(r.status, 200);
   const h = await r.text();
   assert.match(h, /<h1>Publicitá en Radar Balcarce/);
-  for (const t of ['noviembre y diciembre de 2026', '2266 51-1612', 'clima auspiciado', 'por WhatsApp', 'arriba de la nota diaria del clima']) assert.match(h, new RegExp(t), t);
-  assert.ok(!/\$ ?\d/.test(JSON.stringify(NOTA)) && !/\$ ?\d/.test(textoParaLeer()), 'la nota pública no lleva precios');
+  for (const t of ['diciembre de 2026 a marzo de 2027', '2266 51-1612', 'contacto@radarbalcarce.com', 'clima auspiciado', 'arriba de la nota diaria del clima']) assert.match(h, new RegExp(t), t);
+  // Desde el 10/12/2026 (Hernán) los precios se muestran: los tres planes, con el espacio duro que evita partir «$» de la cifra.
+  for (const precio of ['10.000', '20.000', '45.000']) assert.match(h, new RegExp('\\$(?: |&nbsp;|\\u00a0)' + precio.replace('.', '\\.')), 'el plan de $ ' + precio);
   assert.match(h, /<span class="por">Hernán Accomo<\/span>/);
-  assert.ok(!/2027/.test(JSON.stringify(NOTA)) && !/2027/.test(textoParaLeer()), 'no promete nada para 2027');
+  const texto = JSON.stringify(NOTA) + textoParaLeer();
+  assert.ok(!/de acá|comercios de acá|de aca/i.test(texto), 'nunca «de acá»');
+  // Los números de crecimiento viven en la lámina (su alt y la ficha), no repetidos en el texto (Hernán, 11/12/2026).
+  assert.match(FOTOS_EN_CUERPO[0].alt, /seguidores/); assert.match(FOTOS_EN_CUERPO[0].alt, /vistas en 30 días/); assert.match(JSON.stringify(NOTA.ficha), /seguidores/);
+  assert.ok(FOTOS_EN_CUERPO.every((f) => f.esPlaca === true && f.lamina === true), 'las láminas se ven enteras, sin el recorte 16:9');
+  assert.ok(!/regal|sin costo|gratis|presentado por vos|reel con voz/i.test(texto), 'nada que se regale ni «reel con voz» en la nota');
+  assert.ok(!/class="f169"/.test(h.slice(h.indexOf('mediakit-12-crecimiento'))), 'ninguna lámina con recorte 16:9');
+  assert.match(NOTA.cuerpo.join(' '), /todavía no medimos esas redes/, 'dice qué redes no se suman');
   assert.match(h, /Espacio N2/, 'en la nota sin comercio fijo hay un solo aviso local, al pie');
   assert.ok(!h.includes('data-lugar="N1"'));
-  assert.equal((h.match(/<figure( class="f169")?>/g) || []).length, 6, 'la portada y cinco láminas adentro');
-  assert.match(h, /fotos-notas\/mediakit-portada\.png/);
-  assert.ok(h.indexOf('mediakit-bienvenida') < h.indexOf('mediakit-clima') && h.indexOf('mediakit-clima') < h.indexOf('mediakit-lugares-tapa') && h.indexOf('mediakit-lugares-tapa') < h.indexOf('mediakit-lugares-paginas') && h.indexOf('mediakit-lugares-paginas') < h.indexOf('mediakit-donde'));
-  assert.ok(!/\$ ?\d/.test(JSON.stringify([FOTO_DE_PORTADA, FOTOS_EN_CUERPO])), 'las imágenes no llevan precios');
+  assert.equal((h.match(/<figure( class="f169")?>/g) || []).length, 8, 'la portada y siete láminas adentro');
+  assert.match(h, /fotos-notas\/mediakit-12-portada\.png/);
+  const orden = ['mediakit-12-crecimiento', 'mediakit-12-planes', 'mediakit-bienvenida', 'mediakit-clima', 'mediakit-lugares-tapa', 'mediakit-lugares-paginas', 'mediakit-donde'].map((n) => h.indexOf(n));
+  assert.ok(orden.every((x, i) => x > 0 && (i === 0 || x > orden[i - 1])), 'las láminas van en este orden');
+  // Las descargas: enlaces visibles bajo radarbalcarce.com, con el PDF en el repositorio (el workflow «sitio» los sube a R2).
+  assert.match(h, new RegExp('<a href="' + URL_MEDIA_KIT_PDF.replace(/\./g, '\\.') + '">Bajá el media kit \\(PDF\\)</a>'));
+  assert.match(h, new RegExp('<a href="' + URL_PREGUNTAS_PDF.replace(/\./g, '\\.') + '">Bajá las preguntas para tu nota de bienvenida \\(PDF\\)</a>'));
+  for (const u of [FOTO_DE_PORTADA.url, ...FOTOS_EN_CUERPO.map((f) => f.url), URL_MEDIA_KIT_PDF, URL_PREGUNTAS_PDF]) {
+    assert.ok(u.startsWith('https://radarbalcarce.com/fotos-notas/'), u);
+    assert.ok(existsSync(new URL('./media-kit/' + u.split('/').pop().split('?')[0], import.meta.url)), 'falta el archivo en v3/sitio/media-kit: ' + u);
+  }
+  // La vista previa en un borrador cambia sólo ese borrador y conserva el código de su enlace privado.
+  sqlite.exec("INSERT INTO notas (id, historia_id, creada, titulo, cuerpo, seccion, ficha, estado, origen, slug) VALUES ('rprueba', 'redaccion-rprueba', '2026-12-01T00:00:00.000Z', 'Viejo', '[]', 'Balcarce', '{\"vista\":{\"token\":\"codigo123\"}}', 'borrador', 'redaccion', 'viejo-rprueba')");
+  sqlite.exec(sqlDeVistaPrevia('rprueba'));
+  const b = sqlite.prepare("SELECT * FROM notas WHERE id = 'rprueba'").get();
+  assert.equal(b.titulo, NOTA.titulo); assert.equal(JSON.parse(b.ficha).vista.token, 'codigo123'); assert.equal(b.estado, 'borrador');
+  assert.equal(sqlite.prepare("SELECT titulo FROM notas WHERE id = 'mediakit'").get().titulo, NOTA.titulo, 'la nota publicada no se toca con la vista previa (ya tenía este texto)');
+  assert.ok(JSON.parse(sqlite.prepare("SELECT extra FROM sitio_notas WHERE id = 'rprueba'").get().extra).fotosEnCuerpo.length === 7);
+  assert.throws(() => sqlDeVistaPrevia("x'; DROP TABLE notas; --"), /no válido/);
 });
 
 test('los nombres de los lugares: data-lugar en cada página; en una nota hay un solo aviso local (arriba si hay fijo, si no al pie) y AdSense en el medio', async () => {

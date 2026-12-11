@@ -1,6 +1,6 @@
 # La publicidad en Radar 3.0, de punta a punta
 
-*Para Hernán y Andrés. Escrito el 3/11/2026 leyendo `v3/sitio/vistas/avisos.mjs` (los nombres de los lugares), las vistas del sitio, `v3/sitio/scripts/cargar-aviso.mjs`, `docs/propuestas/PUBLICIDAD-PRIMER-COMERCIO.md`, `MANUAL-AVISOS-3-0.md`, `NOTA-MEDIA-KIT.md` y `PUBLICIDAD.md`. Lo que no se pudo confirmar en el código está marcado **a confirmar**. Los precios son de **noviembre y diciembre de 2026** (promoción); para 2027 «veremos».*
+*Para Hernán y Andrés. Escrito el 3/11/2026 leyendo `v3/sitio/vistas/avisos.mjs` (los nombres de los lugares), las vistas del sitio, `v3/sitio/scripts/cargar-aviso.mjs`, `docs/propuestas/PUBLICIDAD-PRIMER-COMERCIO.md`, `MANUAL-AVISOS-3-0.md`, `NOTA-MEDIA-KIT.md` y `PUBLICIDAD.md`. Lo que no se pudo confirmar en el código está marcado **a confirmar**. Los precios de noviembre y diciembre de 2026 eran de promoción. **Actualizado el 10/12/2026 (Hernán): los precios ($ 10.000, $ 20.000 y $ 45.000 por mes, de diciembre de 2026 a marzo de 2027) ahora SE MUESTRAN en la nota pública, junto con los números de crecimiento; la regla «sin precios» y la de «no mostrar números de audiencia» quedan retiradas.*
 
 ## 1. Lo esencial en 30 segundos
 
@@ -10,7 +10,7 @@
 - Un lugar puede ser **FIJO** (siempre el mismo comercio, no rota; se vende a **uno solo por mes**) o **ROTATIVO** (se reparte entre todos los que pagan).
 - Todo aviso lleva el rótulo chico **«Publicidad»**, está quieto (no parpadea ni se expande), y está separado de las noticias.
 - **Quien paga no decide qué publicamos.** Un aviso no cambia una noticia.
-- Lo que se vende **por mes**: el **clima auspiciado**, las **historias** con las promociones del comercio y el **aviso en el sitio**. La **bienvenida** (una nota, un reel con voz y una historia) es una sola vez y **no se cobra aparte**.
+- Lo que se vende **por mes**: el **clima auspiciado**, las **historias** con las promociones del comercio y el **aviso en el sitio**. La **bienvenida** (una nota, un reel y una historia) es una sola vez y **no se cobra aparte**.
 
 ## 2. Los lugares, uno por uno
 
@@ -52,7 +52,7 @@ Los tres tienen el alto reservado (para que la página no salte), llevan el rót
 
 **Cuándo cambia el aviso en pantalla:** como las páginas se guardan unos minutos, el aviso cambia cuando la página se rearma. Con avisos cargados, la tapa, las secciones y las notas duran **5 minutos** (sin avisos, 1 hora). Un aviso recién cargado se ve en **hasta 5 minutos**.
 
-**Si un lugar no tiene ningún comercio**, nunca queda vacío: sale el aviso propio, **«¿Querés publicitar en el diario y en las redes?»**, con «Clic acá» (lleva a la nota del media kit, sin precios) y el WhatsApp **2266 51-1612**.
+**Si un lugar no tiene ningún comercio**, nunca queda vacío: sale el aviso propio, **«¿Querés publicitar en el diario y en las redes?»**, con «Clic acá» (lleva a la nota del media kit, donde están los planes con su precio) y el WhatsApp **2266 51-1612**.
 
 ### Medidas de las imágenes
 
@@ -185,7 +185,7 @@ El programa **revisa todo antes de tocar la base** (enlace con https, fechas bie
 
 | Pieza | Qué es | Dónde está | Precios |
 |---|---|---|---|
-| **La nota pública «Publicitá en Radar Balcarce»** | Nota firmada «Hernán Accomo» con cinco láminas que muestran dónde va cada espacio (capturas reales con los lugares dibujados). Es a lo que lleva `radarbalcarce.com/publicidad` (redirige) | `radarbalcarce.com/nota/publicita-en-radar-balcarce-mediakit`; texto en `docs/propuestas/NOTA-MEDIA-KIT.md`; se genera con `v3/sitio/scripts/nota-media-kit.mjs` | **Sin precios**: «Los precios, por WhatsApp» |
+| **La nota pública «Publicitá en Radar Balcarce»** | Nota firmada «Hernán Accomo» con la tapa de los tres planes, los números de crecimiento, los planes lado a lado, la bienvenida, el clima y cinco láminas que muestran dónde va cada espacio (capturas reales con los lugares dibujados), más dos descargas en PDF (media kit y preguntas de bienvenida). Es a lo que lleva `radarbalcarce.com/publicidad` (redirige) | `radarbalcarce.com/nota/publicita-en-radar-balcarce-mediakit`; texto en `docs/propuestas/NOTA-MEDIA-KIT.md`; se genera con `v3/sitio/scripts/nota-media-kit.mjs` | **Con precios** (desde el 10/12/2026): $ 10.000, $ 20.000 y $ 45.000 por mes |
 | **El media kit en PDF** | Una hoja con el ícono del sitio, «nos gustaría trabajar con ustedes», la bienvenida, la tabla de planes y los lugares | `docs/propuestas/MEDIA-KIT-2026-11.pdf` (se arma desde `MEDIA-KIT-2026-11.html` con Chrome sin ventana; una versión por comercio con `node scripts/media-kit.mjs docs/propuestas/anunciantes/<comercio>.json`) | **Con precios** |
 | **Las preguntas estándar** | Diez preguntas para la nota del comercio | `docs/propuestas/PREGUNTAS-ESTANDAR.pdf` | — |
 | **Mensaje genérico** | Texto para mandar con los dos PDF | `docs/propuestas/media-kit/mensaje-generico.md` | Cita el plan de $ 5.000 |
@@ -199,7 +199,7 @@ Las **diez preguntas** para la nota del comercio (resumen): quiénes son; cuánd
 
 ### Sí se dice
 
-- «Les hacemos, **sin costo**, una nota sobre su emprendimiento, un reel con voz y una historia.» (La bienvenida.)
+- «Cuando se suman, contamos su historia con una nota, un reel y una historia.» (La bienvenida.)
 - «El plan más económico es de **$ 5.000 por mes**.»
 - «El clima auspiciado: la voz dice *el clima de hoy llega con ustedes* y abajo queda su nombre y su Instagram.» Es lo distintivo.
 - «Los precios de noviembre y diciembre de 2026 son de **promoción**, con más climas de los habituales.»
@@ -212,8 +212,8 @@ Las **diez preguntas** para la nota del comercio (resumen): quiénes son; cuánd
 
 | No | Por qué |
 |---|---|
-| **Números de audiencia** (visitas, seguidores, alcance) en nada que se mande | Decisión del 2/11: «sería medio lamentable mostrar nuestros números». Además hoy el tráfico del sitio incluye mucho de robots (ver línea de base) |
-| **Precios en la web pública** | La página y la nota no muestran precios; van por WhatsApp o en el PDF |
+| ~~Números de audiencia en nada que se mande~~ | **Retirada el 10/12/2026 (Hernán):** la nota del media kit muestra seguidores, vistas y lecturas reales (sin robots: contador propio), con su fecha de corte y diciendo qué redes no se suman |
+| ~~Precios en la web pública~~ | **Retirada el 10/12/2026 (Hernán):** los precios se muestran en la nota del media kit |
 | **Marketing para el comercio** (revisar sus redes, hacerle imágenes, darle consejos) | No se ofrece, a conciencia. Nos quedamos con lo nuestro: la web y nuestras redes |
 | **Pedirles una promoción exclusiva para lectores de Radar** | Se sacó de las preguntas |
 | **Regalar el clima** | Es lo que más se valora; se vende por calendario |

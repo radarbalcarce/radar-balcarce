@@ -59,7 +59,7 @@ function respuesta(cuerpo, { tipo = HTML, estado = 200, cache = null, indexar = 
   return new Response(cuerpo, { status: estado, headers: h });
 }
 
-const TIPOS_DE_ARCHIVO = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', svg: 'image/svg+xml', woff2: 'font/woff2', woff: 'font/woff', css: 'text/css; charset=utf-8' };
+const TIPOS_DE_ARCHIVO = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', svg: 'image/svg+xml', pdf: 'application/pdf', woff2: 'font/woff2', woff: 'font/woff', css: 'text/css; charset=utf-8' };
 const NOMBRE_DE_ARCHIVO = /^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/;
 
 /** /fotos-notas/<archivo> y /fuentes/<archivo>, desde el depósito R2 `radar-fotos` (binding FOTOS). Caché larga; 404 si no está o no hay binding. */
@@ -268,7 +268,7 @@ export function crearSitio({ traer = (...a) => globalThis.fetch(...a), ahora = (
       return { r: respuesta(texto, { tipo: 'text/plain; charset=utf-8', cache: CACHE.robots }), cachear: true };
     }
 
-    // /publicidad no tiene precios ni tabla: lleva a la nota del media kit (Hernán, 3/11).
+    // /publicidad no es una página: lleva a la nota del media kit (Hernán, 3/11), que desde el 10/12/2026 muestra los precios de los planes.
     if (ruta === '/publicidad') return { r: new Response(null, { status: 301, headers: { location: RUTA_MEDIA_KIT, 'cache-control': `public, max-age=${CACHE.nota[1]}` } }), cachear: true };
 
     if (RUTAS_DE_TEXTO.includes(ruta.slice(1))) {
