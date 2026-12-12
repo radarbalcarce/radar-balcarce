@@ -97,10 +97,22 @@ function esDeLaZona(historia, articulos) {
   return articulos.some((a) => a.alcance === 'zona') || (historia.alcances || []).includes('zona');
 }
 
+// Una fuente «internacional»: la dirección cae en la sección del mundo del diario (/el-mundo/, /internacional/, /mundo/, /world/) o el medio es de noticias del exterior (BBC Mundo, DW, Euronews...).
+// Es la señal que no depende de una lista de países: Serbia no estaba en ella y la nota de las explosiones salió como «Argentina» (Hernán, 12/12/2026).
+const RE_SECCION_MUNDO = /\/(el-mundo|internacional|internacionales|mundo|world|exterior|el-mundo-hoy)(\/|$)/;
+const RE_MEDIO_DE_AFUERA = /\b(bbc mundo|bbc news mundo|dw|deutsche welle|euronews|france 24|cnn en espanol|rt en espanol|infobae america)\b/;
+export function esFuenteInternacional(a) {
+  let ruta = '';
+  try { ruta = new URL(a?.url ?? '').pathname.toLowerCase(); } catch { ruta = String(a?.url ?? '').toLowerCase(); }
+  return RE_SECCION_MUNDO.test(ruta) || RE_MEDIO_DE_AFUERA.test(normalizarTexto(a?.medio ?? ''));
+}
+/** ¿TODAS las fuentes de la historia son de secciones internacionales? (con al menos una) */
+export const fuentesInternacionales = (articulos = []) => articulos.length > 0 && articulos.every(esFuenteInternacional);
+
 function esExtranjeroSinArgentino(historia, articulos) {
   if (articulos.some((a) => ['balcarce', 'zona', 'provincia'].includes(a.alcance))) return false;
   const titulos = normalizarTexto(titulosDe(historia, articulos).join(' | '));
-  if (!RE_PAIS.test(titulos)) return false;
+  if (!RE_PAIS.test(titulos) && !fuentesInternacionales(articulos)) return false;
   const arriba = normalizarTexto(titulosDe(historia, articulos).join(' | ') + ' ' + articulos.map((a) => primeraOracion(a.bajada || a.texto)).join(' '));
   return !RE_ARGENTINO.test(arriba);
 }

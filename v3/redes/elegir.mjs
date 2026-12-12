@@ -2,6 +2,7 @@
 // Las reglas en palabras de persona están en REGLAS.md y facebook/REGLAS.md; si esto hace otra cosa, esto está mal.
 
 import { esTragediaParaRedes } from './tono.mjs';
+import { esDelExteriorSinVinculo } from '../nucleo/redactar/extranjero.mjs';
 
 
 export const REGLAS = {
@@ -112,11 +113,25 @@ const NO_ES_NOTICIA = /\b(donde ver|por donde ver|como ver|a que hora juega|a qu
 export const noEsNoticiaAunqueLaCuentenTodos = (titulo = '') => NO_ES_NOTICIA.test(sinTildes(titulo));
 
 /**
+ * Lo de afuera sin vínculo con la Argentina no sale a ninguna red, aunque esté en el sitio (Hernán, 12/12/2026: una nota de explosiones en Serbia, sección «Argentina», llegó a Instagram:
+ * «que no vuelva a pasar, mucho menos que llegue a las redes»). Es el mismo control del núcleo (`esDelExteriorSinVinculo`, `v3/nucleo/redactar/extranjero.mjs`), corrido otra vez sobre la nota
+ * ya guardada, con sus fuentes (`fuentes`: medio y dirección). Lo de la sección Internacional tampoco sale: el núcleo sólo la usa para lo de afuera sin vínculo. No aplica a las notas propias,
+ * a las que una persona mandó a mano (`forzada`) ni a las de Balcarce.
+ */
+export function sinVinculoArgentino(nota) {
+  if (!nota || nota.propia || nota.forzada || nota.seccion === 'Balcarce' || nota.motivo === 'balcarce') return false;
+  if (nota.seccion === 'Internacional') return true;
+  const articulos = (Array.isArray(nota.fuentes) ? nota.fuentes : []).map((f) => ({ medio: f?.medio, url: f?.url }));
+  return esDelExteriorSinVinculo({ seccion: nota.seccion, titulo: nota.titulo, bajada: nota.bajada, cuerpo: nota.cuerpo, enDosLineas: nota.enDosLineas, ficha: { donde: nota.donde, quien: nota.quien } }, articulos);
+}
+
+/**
  * Por qué una nota NO va (o null si va). Primera razón que corta. Sirve a la elección y al informe del día. Con `conPlaca` (el posteo sale con la placa de la marca, que se dibuja aparte),
  * una nota de Balcarce sin ninguna foto no se descarta por «sin-foto»: va con la placa de su sección.
  */
 export function motivoDeExclusion(nota, { ahora, reglas = REGLAS, conPlaca = false } = {}) {
   if (nota.noPublicar) return 'no-publicar';
+  if (sinVinculoArgentino(nota)) return 'sin-vinculo-argentino';
   if (esListaDeSepelios(nota.titulo)) return 'sepelios';
   if (!nota.propia && !nota.forzada && esPosibleAviso(nota)) return 'posible-aviso';
   if (nota.deServicio || nota.id === 'mediakit' || esCotizacionDelDia(nota.titulo)) return 'de-servicio';

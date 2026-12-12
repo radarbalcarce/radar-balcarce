@@ -63,7 +63,7 @@ export async function notasPropiasParaRedes(env, { desdeISO }) {
  */
 async function notasDelNucleo(env, { desdeISO, conBorradores = false }) {
   const estados = conBorradores ? "('publicada', 'borrador')" : "('publicada')";
-  const sql = (extra, filtro) => `SELECT n.id, n.titulo, n.bajada, n.en_dos_lineas, n.seccion, n.foto, n.no_publicar, n.verificacion, n.creada, n.ficha, n.historia_id${extra},
+  const sql = (extra, filtro) => `SELECT n.id, n.titulo, n.bajada, n.cuerpo, n.fuentes, n.en_dos_lineas, n.seccion, n.foto, n.no_publicar, n.verificacion, n.creada, n.ficha, n.historia_id${extra},
             s.slug AS s_slug, s.publicada_en AS s_publicada, h.motivo, h.medios
      FROM notas n
      JOIN historias h ON h.id = n.historia_id
@@ -98,6 +98,8 @@ const nucleoDeFila = (f) => ({
     bajada: f.bajada || '',
     enDosLineas: f.en_dos_lineas || '',
     seccion: f.seccion || '',
+    // Para el freno «sin vínculo argentino» (elegir.mjs, sinVinculoArgentino): el cuerpo, el lugar del hecho y las fuentes con su dirección.
+    cuerpo: analizar(f.cuerpo, []), fuentes: analizar(f.fuentes, []), donde: analizar(f.ficha, null)?.donde ?? '', quien: analizar(f.ficha, null)?.quien ?? '',
     foto: analizar(f.foto, null),
     noPublicar: analizar(f.no_publicar, null),
     posibleAviso: analizar(f.verificacion, null)?.posibleAviso === true, // el núcleo vio un flyer en las fuentes: sigue en la web, no sale a redes (REGLAS § 7)

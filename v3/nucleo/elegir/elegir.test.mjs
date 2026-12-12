@@ -206,3 +206,12 @@ test('extranjero sin argentino pero muy contado (8 medios o más): sale como int
   const a = ['Clarín', 'La Nación', 'Infobae', 'Página 12', 'Perfil', 'TN', 'Ámbito', 'El Cronista'].map((m) => art(m, t));
   assert.deepEqual(elegir(hist(t), a, opc()), { sale: true, motivo: 'internacional' });
 });
+
+test('extranjero sin argentino aunque el país no esté en la lista: lo frenan las fuentes del mundo (Serbia, 12/12/2026)', () => {
+  const t = 'Una serie de explosiones en una fábrica de explosivos dejó al menos 700 heridos';
+  const a = [art('La Nación', t, { url: 'https://www.lanacion.com.ar/el-mundo/explosiones-nid1/' }), art('BBC Mundo', t, { url: 'https://www.bbc.com/mundo/articles/c1' }), art('Infobae', t, { url: 'https://www.infobae.com/america/mundo/2026/12/12/x/' })];
+  assert.deepEqual(elegir(hist(t), a, opc()), { sale: false, motivo: 'extranjero-sin-argentino' });
+  // con algo argentino en el título o con una fuente de la sección Sociedad, sigue su camino
+  const ar = [art('La Nación', t + ' con víctimas argentinas', { url: 'https://www.lanacion.com.ar/el-mundo/x/' }), art('BBC Mundo', t + ' con víctimas argentinas', { url: 'https://www.bbc.com/mundo/articles/c1' }), art('Infobae', t + ' con víctimas argentinas')];
+  assert.notEqual(elegir(hist(t + ' con víctimas argentinas'), ar, opc()).motivo, 'extranjero-sin-argentino');
+});

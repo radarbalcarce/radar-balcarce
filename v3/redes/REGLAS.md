@@ -443,3 +443,12 @@ Cuarto carrusel de la tabla (`carrusel-clima` en `piezas-del-dia.mjs`): **lunes,
 - **Sólo para el service binding de `radar-vigilancia`** (`traerYoutubeTendencias`, `v3/vigilancia/worker.mjs`), que arma con eso el mensaje «Para virales» de las 9, 15 y 21 (`v3/vigilancia/REGLAS.md` § 10). Sólo lee: no publica ni sube nada.
 - **Credenciales:** reusa los secretos del Worker `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` y `YOUTUBE_REFRESH_TOKEN` (con el permiso `youtube.readonly` incluido) y el mismo pedido de access token de `youtube.mjs` (`refrescarToken`, sin duplicar la lógica). Cada llamada es 1 unidad del cupo de lectura (gratis).
 - **Nunca tira:** sin credenciales, con el token vencido o ante cualquier falla de YouTube contesta `{ ok: false, motivo }` (sin secretos) y la vigilancia manda sólo la otra fuente. Hay que desplegar «redes» para que la ruta exista.
+
+
+## 42. Lo de afuera sin vínculo con la Argentina no sale a ninguna red (12/12/2026, Hernán: «que no vuelva a pasar, mucho menos que llegue a las redes»)
+
+- **Qué pasó:** la nota «Una serie de explosiones en una fábrica de explosivos en Serbia dejó al menos 700 heridos» (`gey30pw`, sección «Argentina», fuentes de `/el-mundo/` de La Nación y BBC Mundo) se publicó y salió a Instagram. El freno del núcleo sólo conocía una lista de lugares de afuera y Serbia no estaba (`v3/nucleo/REGLAS.md` § 4).
+- **Segunda llave en las redes:** `motivoDeExclusion` (`elegir.mjs`) corre `sinVinculoArgentino(nota)`, que usa la misma función del núcleo (`esDelExteriorSinVinculo`, `v3/nucleo/redactar/extranjero.mjs`) sobre la nota guardada: lugar del hecho, título, bajada, cuerpo, resumen y las **fuentes con su dirección** (`db.mjs` ahora trae `cuerpo`, `fuentes` y `ficha.donde/quien`). Motivo: `sin-vinculo-argentino`. Vale para posteos, carruseles, historias, reels y repasos, porque todos pasan por `motivoDeExclusion`.
+- **La sección Internacional tampoco sale a redes** (cambia lo de la § 10/12: antes iba última): el núcleo sólo la usa para lo de afuera sin vínculo. Sigue en el sitio.
+- **No aplica** a las notas de Balcarce, a las propias de una persona ni a las que alguien mandó a mano con `/redes` (`forzada`): ahí manda la decisión humana. Tecnología y Ciencia quedan afuera del freno, igual que en el núcleo.
+- Pruebas: `elegir.test.mjs` (caso Serbia, lo que sí pasa). Hay que **desplegar `redes`** para que valga.

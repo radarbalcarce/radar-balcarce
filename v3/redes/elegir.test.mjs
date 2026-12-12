@@ -335,3 +335,27 @@ test('lo de la sección Internacional va último en las redes (Hernán, 10/12/20
   const fuente = await import('node:fs').then((fs) => fs.readFileSync(new URL('./elegir.mjs', import.meta.url), 'utf8'));
   assert.match(fuente, /seccion === 'Internacional'/);
 });
+
+// 12/12/2026: la nota de las explosiones en Serbia (sección «Argentina», fuentes de /el-mundo/) llegó a Instagram. Segunda llave: las redes corren el mismo control del núcleo.
+test('sin vínculo argentino no sale a ninguna red (Serbia), aunque esté en el sitio', () => {
+  const serbia = nacional({
+    seccion: 'Argentina', titulo: 'Una serie de explosiones en una fábrica de explosivos en Serbia dejó al menos 700 heridos', cuerpo: ['Las explosiones sacudieron una fábrica.'],
+    fuentes: [{ medio: 'La Nación', url: 'https://www.lanacion.com.ar/el-mundo/explosiones-nid1/' }, { medio: 'BBC Mundo', url: 'https://www.bbc.com/mundo/articles/c1' }],
+  });
+  assert.equal(motivoDeExclusion(serbia, { ahora: AHORA }), 'sin-vinculo-argentino');
+  assert.equal(motivoDeExclusion({ ...serbia, titulo: 'Explosiones en una fábrica', fuentes: [], donde: 'Serbia' }, { ahora: AHORA }), 'sin-vinculo-argentino');
+  assert.equal(motivoDeExclusion({ ...serbia, seccion: 'Internacional', fuentes: [] }, { ahora: AHORA }), 'sin-vinculo-argentino');
+  // no frena: algo argentino, una fuente nacional, Balcarce, o una nota que una persona mandó a mano
+  assert.equal(motivoDeExclusion({ ...serbia, cuerpo: ['Hay un argentino herido.'] }, { ahora: AHORA }), null);
+  assert.equal(motivoDeExclusion({ ...serbia, fuentes: [serbia.fuentes[0], { medio: 'Clarín', url: 'https://www.clarin.com/sociedad/x.html' }] }, { ahora: AHORA }), null);
+  assert.equal(motivoDeExclusion({ ...serbia, forzada: true, redesElegidas: ['posteo'] }, { ahora: AHORA }), null);
+  assert.equal(motivoDeExclusion(nacional({ titulo: 'Subió la inflación de noviembre' }), { ahora: AHORA }), null);
+  assert.equal(motivoDeExclusion(nota(), { ahora: AHORA }), null);
+});
+
+test('elegirParaFacebook no elige una nota sin vínculo argentino', () => {
+  const serbia = nacional({ seccion: 'Argentina', id: 'gey30pw', titulo: 'Explosiones en una fábrica de Serbia dejaron 700 heridos', fuentes: [{ medio: 'BBC Mundo', url: 'https://www.bbc.com/mundo/articles/c1' }] });
+  const r = elegirParaFacebook({ notas: [serbia], ahora: AHORA });
+  assert.ok(!r.nota, JSON.stringify(r).slice(0, 200));
+  assert.ok(elegirParaFacebook({ notas: [{ ...serbia, fuentes: [], titulo: 'Subió la inflación de noviembre' }], ahora: AHORA }).nota, 'la misma nota sin la marca de afuera sí sale');
+});
