@@ -11,7 +11,7 @@ Las reglas de los virales en sí (marco, sin logo de otro medio, qué temas sirv
 3. **Elige los tramos** (§ 3): el que se puso a mano o, si no, **1 a 3 opciones de 20 a 40 s** que propone la IA y que el programa valida.
 4. **Arma cada opción** con el stock del kit (`v3/redes/kit3/stock/`): `armar-viral.py` con `AUDIO=original` (el video a pantalla completa, línea roja, cápsula radarbalcarce.com, cierre real del kit,
    **con el sonido del video**), y encima los **subtítulos** del kit (`armar-subtitulos.py`) con los tiempos MEDIDOS por Whisper, agrupados con la misma regla del kit (`agruparEnCarteles`).
-   Los carteles van más abajo que en el kit (borde en 1620) para no tapar la cara, pero por encima de la cápsula. Saca una tapa (cuadro de los 0,5 s).
+   Los carteles van a la misma altura que en el kit y en el resto de los reels (borde de abajo en 1306): más abajo, en 1620, los tapaban el nombre de la cuenta, el texto y los botones de Instagram (Hernán, 12/12/2026). Saca una tapa (cuadro de los 0,5 s).
 5. **Si se pidió la nota** (`hacer_nota = si`), la arma en **borrador** (§ 5).
 6. **Sube la vista previa a R2** (`radar-render`, carpeta `viral/<id>/`: `opcion-N.mp4`, `opcion-N-tapa.jpg`, `transcripcion.json`, `nota.json`, `resumen.json`) y **le manda a Hernán por el bot** los enlaces
    (direcciones firmadas que valen 7 días). También quedan como adjunto de la corrida de GitHub («viral-desde-link», 3 días).

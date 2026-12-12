@@ -185,7 +185,7 @@ test('corrida completa: baja, transcribe, la IA elige, arma con audio original y
   assert.equal(viral.length, 2);
   assert.deepEqual(viral[0].op.env, { AUDIO: 'original' });
   assert.match(viral[0].args[4], /original\.mp4@\d+(\.\d+)?\+\d+(\.\d+)?$/);
-  assert.ok(llamadas.some((l) => /armar-subtitulos/.test(l.args[1] ?? '') && l.args[3] === '1620'));
+  assert.ok(llamadas.some((l) => /armar-subtitulos/.test(l.args[1] ?? '') && l.args[3] === '1306'));
   assert.ok(fs.existsSync(path.join(carpeta, 'opcion-1', 'grupos.json')));
   // R2: los dos videos, sus tapas, la transcripción y el resumen.
   const claves = [...r2.guardados.keys()].map((k) => k.replace(`viral/${r.id}/`, '')).sort();

@@ -28,7 +28,7 @@ const RAIZ = path.resolve(AQUI, '..', '..', '..'); // la raíz del repo (para la
 const STOCK = path.join(AQUI, '..', 'kit3', 'stock');
 export const PREFIJO_R2 = 'viral';
 export const DIAS_DEL_ENLACE = 7; // las direcciones firmadas de la vista previa valen 7 días (lo máximo que deja R2)
-export const BASE_SUBTITULOS = 1620; // borde de abajo de los carteles: por encima de la cápsula de radarbalcarce.com (que está en 1658-1742)
+export const BASE_SUBTITULOS = 1306; // borde de abajo de los carteles: el mismo del kit, como el resto de los reels. Más abajo los tapan el nombre de la cuenta, el texto y los botones de Instagram (Hernán, 12/12/2026)
 export const FIRMA_VIRAL = 'Radar Balcarce';
 
 const diaDeBalcarce = (d) => new Date(d.getTime() - 3 * 3600 * 1000).toISOString().slice(0, 10);
